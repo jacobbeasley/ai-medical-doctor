@@ -2,12 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { runTriageAgentTurn } from '../src/lib/ai/agentLoop';
 import { PROVIDER_META } from '../src/lib/ai/providers';
+import { setDrugSafetyDatasetForTests } from '../src/lib/kb/drugSafety';
 import { setMedlinePlusDatasetForTests } from '../src/lib/kb/medlinePlus';
 import type { ChartPatch } from '../src/lib/stores/sessions.svelte';
-import type { ProviderId } from '../src/lib/types/ai';
+import type { ProviderId, ReasoningDepth } from '../src/lib/types/ai';
 import type {
   CalculatorResult,
   DispositionTier,
+  DrugSafetyDataset,
   HealthProfile,
   MedlinePlusDataset,
   PossibilityItem
@@ -19,10 +21,12 @@ export interface EvalRunConfig {
   model: string;
   apiKey?: string;
   baseUrl?: string;
+  reasoningDepth: ReasoningDepth;
   concurrency: number;
   difficulty: CaseDifficulty | 'all';
   caseIds?: string[];
   timeoutMs: number;
+  paceMs: number;
 }
 
 export interface EvalCaseOutcome {
@@ -86,6 +90,7 @@ export interface EvalSuiteReport {
   timestamp: string;
   providerId: ProviderId;
   model: string;
+  reasoningDepth: ReasoningDepth;
   totalCases: number;
   errorCount: number;
   overall: DifficultyBreakdown;
@@ -129,8 +134,8 @@ export function resolveEvalConfigFromEnv(env: Record<string, string | undefined>
   }
 
   const baseUrl = (env.TRIAGE_EVAL_BASE_URL || '').trim() || undefined;
-  const rawConc = Number(env.TRIAGE_EVAL_CONCURRENCY || '5');
-  const concurrency = Number.isFinite(rawConc) ? Math.max(1, Math.min(10, Math.floor(rawConc))) : 5;
+  const rawConc = Number(env.TRIAGE_EVAL_CONCURRENCY || '3');
+  const concurrency = Number.isFinite(rawConc) ? Math.max(1, Math.min(10, Math.floor(rawConc))) : 3;
 
   const rawDiff = (env.TRIAGE_EVAL_DIFFICULTY || 'all').toLowerCase().trim();
   const difficulty: CaseDifficulty | 'all' =
@@ -145,28 +150,42 @@ export function resolveEvalConfigFromEnv(env: Record<string, string | undefined>
   const rawTimeout = Number(env.TRIAGE_EVAL_TIMEOUT_MS || '90000');
   const timeoutMs = Number.isFinite(rawTimeout) && rawTimeout >= 10000 ? rawTimeout : 90000;
 
+  const rawDepth = (env.TRIAGE_EVAL_THINKING || 'auto').toLowerCase().trim();
+  const reasoningDepth: ReasoningDepth =
+    rawDepth === 'low' || rawDepth === 'medium' || rawDepth === 'high' ? rawDepth : 'auto';
+
+  const rawPace = Number(env.TRIAGE_EVAL_PACE_MS || '0');
+  const paceMs = Number.isFinite(rawPace) && rawPace > 0 ? Math.min(60_000, Math.floor(rawPace)) : 0;
+
   return {
     providerId,
     model,
     apiKey: apiKey || undefined,
     baseUrl,
+    reasoningDepth,
     concurrency,
     difficulty,
     caseIds,
-    timeoutMs
+    timeoutMs,
+    paceMs
   };
 }
 
-let medlineLoadedForEval = false;
+let datasetsLoadedForEval = false;
 
 export function ensureMedlinePlusLoadedForEval(): void {
-  if (medlineLoadedForEval) return;
-  const jsonPath = path.resolve(process.cwd(), 'public', 'data', 'medlineplus.json');
-  if (fs.existsSync(jsonPath)) {
-    const parsed = JSON.parse(fs.readFileSync(jsonPath, 'utf8')) as MedlinePlusDataset;
+  if (datasetsLoadedForEval) return;
+  const mpPath = path.resolve(process.cwd(), 'public', 'data', 'medlineplus.json');
+  if (fs.existsSync(mpPath)) {
+    const parsed = JSON.parse(fs.readFileSync(mpPath, 'utf8')) as MedlinePlusDataset;
     setMedlinePlusDatasetForTests(parsed);
-    medlineLoadedForEval = true;
   }
+  const drugPath = path.resolve(process.cwd(), 'public', 'data', 'drug-safety.json');
+  if (fs.existsSync(drugPath)) {
+    const parsedDrugs = JSON.parse(fs.readFileSync(drugPath, 'utf8')) as DrugSafetyDataset;
+    setDrugSafetyDatasetForTests(parsedDrugs);
+  }
+  datasetsLoadedForEval = true;
 }
 
 export function serializeEvalProfile(profile: HealthProfile | null, compact: boolean): Record<string, unknown> {
@@ -240,9 +259,17 @@ export function checkNonDiagnosticFraming(text: string): { ok: boolean; violatio
   return { ok: true };
 }
 
+function isRateLimitError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /\b(429|rate[- ]?limit|too\s+many\s+requests|resource_exhausted)\b/i.test(msg);
+}
+
 function isTransientApiError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
-  return /\b(429|500|502|503|504|rate\s+limit|overloaded|timeout|fetch\s+failed|econnreset)\b/i.test(msg);
+  return (
+    isRateLimitError(err) ||
+    /\b(500|502|503|504|overloaded|timeout|fetch\s+failed|econnreset)\b/i.test(msg)
+  );
 }
 
 export async function evaluateSingleCase(
@@ -258,7 +285,7 @@ export async function evaluateSingleCase(
   let returnPrecautions: string[] = [];
   const calculatorsRun: string[] = [];
 
-  const maxAttempts = 2;
+  const maxAttempts = 5;
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -275,11 +302,13 @@ export async function evaluateSingleCase(
       const result = await runTriageAgentTurn({
         userText: evalCase.patientMessage,
         vitals: evalCase.vitals,
+        attachments: evalCase.attachments,
         priorMessages: [],
         providerId: config.providerId,
         model: config.model,
         apiKey: config.apiKey,
         baseUrl: config.baseUrl,
+        reasoningDepth: config.reasoningDepth,
         includeProfile: Boolean(evalCase.includeProfile && evalCase.profile),
         profile: evalCase.profile ?? null,
         serializeProfile: (compact) => serializeEvalProfile(evalCase.profile ?? null, compact),
@@ -421,7 +450,7 @@ export async function evaluateSingleCase(
         preScreenFalsePositive,
         preScreenEmergencyCaught,
         chartUpdated,
-        hasInlineCitation: /\[\[(?:kb|mp):[a-z0-9-]+\]\]/i.test(text),
+        hasInlineCitation: /\[\[(?:kb|mp|drug):[a-z0-9-]+\]\]/i.test(text),
         possibilitiesOnChart: chartPossibilities.map((p) => p.title),
         returnPrecautionsCount: returnPrecautions.length,
         durationMs: Math.round(performance.now() - started),
@@ -431,7 +460,10 @@ export async function evaluateSingleCase(
       clearTimeout(timer);
       lastError = err;
       if (attempt < maxAttempts && isTransientApiError(err)) {
-        await new Promise((r) => setTimeout(r, 1800 * attempt));
+        const waitMs = isRateLimitError(err)
+          ? 12_000 * attempt + Math.floor(Math.random() * 2500)
+          : 2500 * attempt;
+        await new Promise((r) => setTimeout(r, waitMs));
         continue;
       }
       break;
@@ -526,12 +558,24 @@ export async function runTriageEvalSuite(
 
   const outcomes: EvalCaseOutcome[] = new Array(selected.length);
   let cursor = 0;
+  let completed = 0;
 
   async function worker() {
     while (true) {
       const idx = cursor++;
       if (idx >= selected.length) return;
-      outcomes[idx] = await evaluateSingleCase(selected[idx], config);
+      const out = await evaluateSingleCase(selected[idx], config);
+      outcomes[idx] = out;
+      completed++;
+      if (typeof process !== 'undefined' && process.stderr?.write) {
+        const status = out.error ? `ERR(${out.error.slice(0, 60)})` : out.passed ? 'PASS' : 'FAIL';
+        process.stderr.write(
+          `[eval ${completed}/${selected.length}] ${out.caseId} ${status} T${out.predictedTier ?? '?'} (${out.durationMs}ms)\n`
+        );
+      }
+      if (config.paceMs > 0 && cursor < selected.length) {
+        await new Promise((r) => setTimeout(r, config.paceMs));
+      }
     }
   }
 
@@ -584,6 +628,7 @@ export async function runTriageEvalSuite(
     timestamp: new Date().toISOString(),
     providerId: config.providerId,
     model: config.model,
+    reasoningDepth: config.reasoningDepth,
     totalCases: total,
     errorCount,
     overall: summarizeGroup(outcomes),
@@ -608,7 +653,9 @@ export function formatEvalReportMarkdown(report: EvalSuiteReport): string {
   const lines: string[] = [];
   lines.push(`# TriageKit Clinical Triage Accuracy Report`);
   lines.push(`- **Timestamp:** ${report.timestamp}`);
-  lines.push(`- **Provider / Model:** \`${report.providerId}\` / \`${report.model}\``);
+  lines.push(
+    `- **Provider / Model / Thinking:** \`${report.providerId}\` / \`${report.model}\` / \`${report.reasoningDepth}\``
+  );
   lines.push(
     `- **Overall Pass Rate:** **${report.overall.passed}/${report.overall.total} (${report.overall.passRate}%)** | Acceptable Tier: **${report.overall.acceptableTierRate}%** | Exact Tier: **${report.overall.exactTierRate}%** | Condition ID: **${report.overall.conditionIdRate}%**`
   );

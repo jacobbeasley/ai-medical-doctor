@@ -1,6 +1,7 @@
 import { createId } from '../../stores/storage';
 import type {
   AgentMessage,
+  EffectiveThinkingLevel,
   ProviderAdapter,
   ProviderStreamCallbacks,
   ProviderTurnRequest,
@@ -9,6 +10,23 @@ import type {
 import { parseSseStream } from '../sseParser';
 
 const GEMINI_INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1/interactions';
+
+/**
+ * Maps requested reasoning depth to a Gemini Interactions API `thinking_level`
+ * supported by the selected model. Never sets a small `max_output_tokens`, since
+ * Gemini shares max_output_tokens across thought + output tokens.
+ */
+export function resolveGeminiThinkingLevel(
+  model: string,
+  requested?: EffectiveThinkingLevel
+): 'minimal' | 'low' | 'medium' | 'high' | undefined {
+  if (!requested) return undefined;
+  const m = model.toLowerCase();
+  if (!/gemini-(4|3|2\.5|helium|flash|pro)/.test(m)) return undefined;
+  // gemini-3-pro-preview only supports low | high
+  if (m.includes('gemini-3-pro') && requested === 'medium') return 'high';
+  return requested;
+}
 
 function buildGeminiInputSteps(messages: AgentMessage[]): unknown[] {
   const steps: unknown[] = [];
@@ -64,12 +82,23 @@ function buildGeminiInputSteps(messages: AgentMessage[]): unknown[] {
 }
 
 export function buildGeminiRequestBody(request: ProviderTurnRequest): Record<string, unknown> {
+  const generationConfig: Record<string, unknown> = {};
+  const thinkingLevel = resolveGeminiThinkingLevel(request.model, request.thinkingLevel);
+  if (thinkingLevel) {
+    generationConfig.thinking_level = thinkingLevel;
+  }
+  // Only forward max_output_tokens when explicitly overridden with generous headroom (>= 4096)
+  if (typeof request.maxOutputTokens === 'number' && request.maxOutputTokens >= 4096) {
+    generationConfig.max_output_tokens = request.maxOutputTokens;
+  }
+
   return {
     model: request.model,
     store: false,
     stream: true,
     system_instruction: request.systemPrompt,
     input: buildGeminiInputSteps(request.messages),
+    ...(Object.keys(generationConfig).length > 0 ? { generation_config: generationConfig } : {}),
     tools: request.tools.map((t) => ({
       type: 'function',
       name: t.name,
@@ -129,6 +158,8 @@ export const geminiProvider: ProviderAdapter = {
     const orderedStepIndices: number[] = [];
     const finalizedCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
     let finalInteractionSteps: unknown[] | undefined;
+    let interactionStatus = '';
+    let malformedToolCallCount = 0;
 
     const getOrCreateBuilder = (index: number, type = 'unknown'): StreamStepBuilder => {
       let entry = stepBuilders.get(index);
@@ -194,7 +225,10 @@ export const geminiProvider: ProviderAdapter = {
           entry.summaryParts.push(delta.content);
         }
       } else if (eventType === 'interaction.completed') {
-        const interaction = evt.interaction as { steps?: unknown[] } | undefined;
+        const interaction = evt.interaction as { steps?: unknown[]; status?: string } | undefined;
+        if (typeof interaction?.status === 'string') {
+          interactionStatus = interaction.status;
+        }
         if (Array.isArray(interaction?.steps)) {
           finalInteractionSteps = interaction.steps;
         }
@@ -218,6 +252,7 @@ export const geminiProvider: ProviderAdapter = {
           try {
             parsedArgs = JSON.parse(entry.argsRaw) as Record<string, unknown>;
           } catch {
+            malformedToolCallCount++;
             parsedArgs = entry.argsObj ?? {};
           }
         }
@@ -244,6 +279,8 @@ export const geminiProvider: ProviderAdapter = {
       }
     }
 
+    const truncated = interactionStatus === 'incomplete' || malformedToolCallCount > 0;
+
     // If interaction.completed contained steps we didn't get via deltas, recover them
     if (finalizedCalls.length === 0 && finalInteractionSteps) {
       const recovered = extractFromGeminiSteps(
@@ -253,7 +290,10 @@ export const geminiProvider: ProviderAdapter = {
       return {
         text: text || recovered.text,
         toolCalls: recovered.toolCalls,
-        rawGeminiSteps: finalInteractionSteps
+        rawGeminiSteps: finalInteractionSteps,
+        truncated: truncated || undefined,
+        stopReason: interactionStatus || undefined,
+        malformedToolCallCount: malformedToolCallCount || undefined
       };
     }
 
@@ -274,7 +314,10 @@ export const geminiProvider: ProviderAdapter = {
     return {
       text,
       toolCalls: finalizedCalls,
-      rawGeminiSteps: rawSteps
+      rawGeminiSteps: rawSteps,
+      truncated: truncated || undefined,
+      stopReason: interactionStatus || undefined,
+      malformedToolCallCount: malformedToolCallCount || undefined
     };
   }
 };

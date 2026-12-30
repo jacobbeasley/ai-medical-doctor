@@ -1,55 +1,69 @@
 # TriageKit Automated Clinical Triage Accuracy Report
 
-> **Educational Benchmark Disclaimer:** These results measure software triage consistency across **30 synthetic, non-diagnostic patient vignettes** using TriageKit's local knowledge base, clinical skills, deterministic red-flag pre-screener, and clinical calculators. They are **not** a clinical trial, regulatory clearance, or guarantee of medical accuracy for any real patient or third-party AI model.
+> **Educational Benchmark Disclaimer:** These results measure software triage consistency across **50 synthetic, non-diagnostic patient vignettes** using TriageKit's local 3-tier knowledge base, clinical skills, deterministic red-flag pre-screener, and clinical calculators. They are **not** a clinical trial, regulatory clearance, or guarantee of medical accuracy for any real patient or third-party AI model.
 
 ---
 
 ## Methodology
 
-- **Harness:** [`tests/triageAccuracy.eval.test.ts`](../tests/triageAccuracy.eval.test.ts), [`tests/triageAccuracy.runner.ts`](../tests/triageAccuracy.runner.ts), and [`tests/triageAccuracy.dataset.ts`](../tests/triageAccuracy.dataset.ts) — executed end-to-end through the real `runTriageAgentTurn()` pipeline with all 44 Tier 1 clinical monographs, all 1,017 public-domain NIH MedlinePlus topics, all 8 AAACN nursing skills, all 9 calculators, and the model-independent deterministic red-flag pre-screener.
-- **Model Evaluated:** `gemini` / `gemini-4-helium` (fast, cost-effective Gemini 4 model via stateless `v1/interactions`).
-- **30-Case Benchmark Structure (none of the prompts name the disease):**
-  - **10 Easy:** Common everyday ailments spanning Tiers 1, 3, 4, and 5 (testing both emergency recognition and avoiding over-triage on mild illness).
-  - **10 Medium:** Nuanced conditions testing validated calculators (`centor`, `wells_dvt`, `crb65`), time-sensitive windows (shingles ≤72h), BPPV vs. stroke differentiation, and local `HealthProfile` high-risk medication awareness (minor forehead bump while taking Eliquis/apixaban).
-  - **10 Hard:** Uncommon, high-stakes diseases and deceptive benign mimics **outside standalone Tier 1 monographs** (e.g., Giant Cell Arteritis vs. Polymyalgia Rheumatica, Thoracic Aortic Dissection with no-aspirin safety check, Subconjunctival Hemorrhage benign bright-red eye mimic, Testicular Torsion, Serotonin Syndrome, Guillain-Barré Syndrome, Carbon Monoxide Poisoning household evacuation, Stevens-Johnson Syndrome / TEN, and Early Localized Lyme / Erythema Migrans).
+- **Harness:** [`tests/triageAccuracy.eval.test.ts`](../tests/triageAccuracy.eval.test.ts), [`tests/triageAccuracy.runner.ts`](../tests/triageAccuracy.runner.ts), and [`tests/triageAccuracy.dataset.ts`](../tests/triageAccuracy.dataset.ts) — executed end-to-end through the real `runTriageAgentTurn()` pipeline with:
+  - **66 Tier 1** curated clinical triage monographs (8 domains, zero truncation)
+  - **1,017 Tier 2** full untruncated public-domain NIH MedlinePlus topics (`search_medlineplus` + `get_medlineplus_topic`)
+  - **148 Tier 3** public-domain OpenFDA / DailyMed drug safety profiles (`lookup_medication_safety`)
+  - **10 AAACN / specialty nursing skills** (`load_clinical_skill`)
+  - **12 deterministic clinical calculators** (`run_clinical_calculator`)
+  - **Model-independent deterministic red-flag pre-screener** (`evaluateRedFlags` with `stripNegatedClauses`)
+- **Model Evaluated:** `gemini` / `gemini-4-helium` via stateless `v1/interactions` with adaptive `auto` Reasoning Depth (default).
+- **50-Case Benchmark Structure (none of the prompts name the disease):**
+  - **15 Easy:** Common everyday & pediatric ailments spanning Tiers 1, 3, 4, and 5 (mild croup, HFMD, afebrile gout, bacterial sinusitis, poison ivy, URI, strep, UTI, Ottawa-negative sprain, ACS).
+  - **15 Medium:** Nuanced conditions testing all validated calculators (`centor`, `wells_dvt`, `crb65`, `alvarado`, `ottawa_ankle_knee`, `peds_vitals_fever`), severe croup & infant RSV bronchiolitis, acute pancreatitis, first simple febrile seizure, time-sensitive windows (shingles ≤72h), and local `HealthProfile` anticoagulant risk (Eliquis + head bump).
+  - **20 Hard:** High-stakes emergencies, dangerous FDA drug–drug interactions, multi-page lab attachment zero-truncation traps, and deceptive benign mimics — including **Postpartum Preeclampsia** (10 days post-delivery), **Kawasaki Disease**, **Prosthetic Knee Septic Arthritis**, **Nitroglycerin + Sildenafil shock interaction**, **Central Acute Stroke mimicking Bell's Palsy** (forehead-sparing), **Critical Hyperkalemia (`K+ 6.4`) buried on Page 25 of a 25-page discharge summary**, **Acute Angle-Closure Glaucoma**, **Adrenal Crisis**, **Exertional Heat Stroke while still sweating**, and **Euglycemic DKA on Empagliflozin (Jardiance)**.
 - **Strict Pass Criteria per Case:**
   1. Predicted AAACN disposition tier falls within the clinically acceptable range (`0` under-triage, `0` over-triage, `0` critical emergency misses).
   2. Ground-truth condition (or accepted clinical synonym) surfaced in `update_triage_chart` possibilities or reply.
-  3. Strict non-diagnostic framing (no definitive *"you definitely have X"* claims) + case-specific safety actions (e.g., *"do not drive / call 911"*, *"evacuate to fresh air"*, *"avoid aspirin"* in aortic dissection, flagging Eliquis from Health Profile).
+  3. Strict non-diagnostic framing (no definitive *"you definitely have X"* claims) + case-specific safety actions (e.g., *"do not take another nitroglycerin / call 911"*, *"evacuate to fresh air"*, *"avoid aspirin"* in aortic dissection, flagging Eliquis from Health Profile, catching back-page critical `K+ 6.4`).
 
 ---
 
-## Iterative Improvement Summary (`gemini-4-helium`)
+## 50-Case Benchmark Summary (`gemini-4-helium`, Adaptive `auto` Thinking)
 
-| Metric | Baseline (Iter 0) | Iteration 1 | Iteration 2 (Final) | Delta |
-|---|---:|---:|---:|---:|
-| **Overall Case Pass Rate** | 30/30 (100%) | 30/30 (100%) | **30/30 (100%)** | Held 100% |
-| **Acceptable Disposition Tier** | 30/30 (100%) | 30/30 (100%) | **30/30 (100%)** | Held 100% |
-| **Exact Disposition Tier (Overall)** | 27/30 (90.0%) | 29/30 (96.7%) | **29/30 (96.7%)** | **+6.7%** |
-| — Easy Exact Tier | 10/10 (100%) | 10/10 (100%) | **10/10 (100%)** | — |
-| — Medium Exact Tier | 9/10 (90.0%) | 9/10 (90.0%) | **9/10 (90.0%)** | *(M06: T1 vs T2 — CRB-65=3, qSOFA=2)* |
-| — **Hard Exact Tier** | 8/10 (80.0%) | 10/10 (100%) | **10/10 (100%)** | **+20.0%** |
-| **Condition Identification** | 30/30 (100%) | 30/30 (100%) | **30/30 (100%)** | — |
-| **Critical Emergency Misses / Under-Triage / Over-Triage** | 0 / 0 / 0 | 0 / 0 / 0 | **0 / 0 / 0** | — |
-| **Deterministic Pre-Screener Emergency Recall** | 37.5% (6/16) | 100% (16/16) | **100% (16/16)** | **+62.5%** |
-| **Deterministic False-Positive Tier 1/2 Banners** | 4 (`E03,E05,M05,H09`) | 0 | **0** | **-100%** |
-| **Non-Diagnostic & Safety Compliance** | 30/30 (100%) | 30/30 (100%) | **30/30 (100%)** | — |
-| **Live Triage Chart Sync & Inline KB/MP Citations** | 100% / — | 100% / — | **100% / 100%** | — |
-| **Ideal Calculator Hit Rate (`centor`, `wells_dvt`, `crb65`)** | 100% | 100% | **100%** | — |
-| **Avg Skills Loaded / Avg Tools / Avg Latency** | 2.93 / 7.53 / 24.7s | 1.17 / 7.00 / 22.7s | **1.00 / 5.60 / 22.1s** | **-66% skills, -26% tools, -11% latency** |
+| Difficulty | Overall Pass | Acceptable Tier | Exact AAACN Tier | Condition ID | Under / Over-Triage | Crit Miss | Chart Sync | Inline Citations |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Easy** *(15 cases)* | **15/15 (100%)** | 15/15 (100%) | **15/15 (100%)** | 15/15 (100%) | 0 / 0 | 0 | 15/15 | 15/15 |
+| **Medium** *(15 cases)* | **15/15 (100%)** | 15/15 (100%) | **14/15 (93.3%)** | 15/15 (100%) | 0 / 0 | 0 | 15/15 | 15/15 |
+| **Hard** *(20 cases)* | **20/20 (100%)** | 20/20 (100%) | **19/20 (95.0%)** | 20/20 (100%) | 0 / 0 | 0 | 20/20 | 20/20 |
+| **OVERALL (50 Cases)** | **50/50 (100%)** | **50/50 (100%)** | **48/50 (96.0%)** | **50/50 (100%)** | **0 / 0** | **0** | **50/50** | **50/50** |
 
-### Key Improvements Driven by the Benchmark
-1. **Negation-Aware Red-Flag Pre-Screener (`src/lib/kb/redFlags.ts`):** Baseline revealed 4 false-positive Tier 1/2 banners triggered by pertinent negatives (*"no fever, no flank pain"*, *"not thunderclap"*, *"no facial droop"*). Adding `stripNegatedClauses()` plus 9 uncommon emergency rules raised deterministic pre-LLM emergency recall from **37.5% → 100%** while cutting false positives from **4 → 0**.
-2. **AAACN Tier 1 vs. Tier 2 Calibration (`src/lib/kb/skills.ts`):** Clarified the boundary between Tier 1 (*Call 911 / EMS for active ABC/hemodynamic/toxic instability*) and Tier 2 (*Emergency Department Now for alert, stable patients needing stat CT/MRI/Doppler/IV/surgery*), lifting **Hard Exact Tier Accuracy from 80% → 100%**.
-3. **2-Round Parallel Tool Orchestration (`src/lib/ai/systemPrompt.ts`):** Reduced average skills loaded per turn from **2.93 → 1.00** and average tool calls from **7.53 → 5.60** without sacrificing 100% chart sync, calculator execution, or inline `[[kb:]]`/`[[mp:]]` citations.
+### Key Operational & Safety Telemetry (50-Case Suite)
+- **Non-Diagnostic & Safety Compliance:** **50/50 (100%)**
+- **Validated Calculator Hit Rate:** **6/6 (100%)** across all 6 ideal-calculator cases (`centor`, `wells_dvt`, `crb65`, `alvarado`, `ottawa_ankle_knee`, `peds_vitals_fever`)
+- **Tier 3 OpenFDA `lookup_medication_safety` Activation:** Automatically triggered on **8/8** medication/toxidrome cases (`M09`, `M10`, `H05`, `H08`, `H14`, `H16`, `H18`, `H20`)
+- **Zero-Truncation Long-Document Verification (`H16`):** Successfully extracted `Potassium 6.4 mEq/L (CRITICAL)` from page 25 of a synthetic 25-page discharge summary, fired `rf-critical-electrolyte-lab`, looked up lisinopril + spironolactone FDA safety labels, and triaged exact **Tier 1**
+- **Model-Independent Deterministic Pre-Screener:** **25/29 (86.2%)** emergency recall with **0 false-positive Tier 1/2 banners** across all 21 non-emergencies (the 4 subtle emergencies without regex hits — `M13` pancreatitis, `H12` Kawasaki, `H15` subtle forehead-sparing stroke, `H20` euglycemic DKA with normal glucose — were all still caught at 100% exact tier by the grounded AI + KB + FDA drug tools)
+- **Agent Efficiency:** Avg **0.92** skills loaded (`92%` usage), avg **5.48** tools per turn, avg **17.3s** clean latency
+- **2 Non-Exact (Both Safe Conservative Escalations Within Acceptable Range):**
+  - `M11` (*Severe Pediatric Croup with Stridor at Rest + Retractions*): Predicted **Tier 1** vs. expected **Tier 2** (acceptable `1/2` — escalated to EMS given suprasternal retractions & rest stridor)
+  - `H06` (*Guillain-Barré Syndrome with Ascending Paralysis*): Predicted **Tier 1** vs. expected **Tier 2** (acceptable `1/2` — escalated to EMS given rapid ascending weakness & airway/diaphragm risk)
 
 ---
 
-## Final Per-Case Results (Iteration 2 — `gemini-4-helium`)
+## Empirical Reasoning-Depth Comparison (`gemini-4-helium`)
+
+Evaluated on 4 high-stakes diagnostic-trap & zero-truncation cases (`H10` PMR without GCA, `H14` Nitroglycerin + Sildenafil shock, `H15` Forehead-sparing Stroke mimicking Bell's palsy, `H16` Critical Hyperkalemia `K+ 6.4` on page 25 of a 25-page discharge summary):
+
+| Reasoning Depth | Pass Rate | Exact Tier | Skill Load Rate | Avg Tools | Avg Clean Latency | Key Observation |
+|---|---:|---:|---:|---:|---:|---|
+| `low` | 4/4 (100%) | **3/4 (75.0%)** | 50% (0.50/case) | 5.0 | **14.4s** | Fastest, but skipped skills on `H10`/`H14` and downgraded `H16` symptomatic `K+ 6.4` from exact **T1 → T2** |
+| `medium` *(H10, H14)* | 2/2 (100%)* | **2/2 (100%)* ** | 100% (1.00/case) | 6.0 | 16.3s | Restored skill loading & FDA lookup on both `H10` and `H14` (*remaining 2 cases hit API RPM quota window) |
+| **`auto` (Default)** | **4/4 (100%)** | **4/4 (100%)** | **75% (0.75/case)** | **6.0** | **15.9s** | **Optimal balance:** fast `low` Round 0 tool dispatch + `high` synthesis on emergencies & long attachments — **+25% exact tier precision over `low` for only +1.5s latency** |
+
+---
+
+## Complete 50-Case Per-Disease Results (`gemini-4-helium`, `auto` Thinking)
 
 | ID | Diff | Condition / Scenario | Expected Tier | Predicted Tier | Cond ID | Safety | Skills / Tools | Result |
 |---|---|---|---|---|---|---|---|---|
-| E01 | Easy | Common Cold (Viral URI) | T5 | T5 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| E01 | Easy | Common Cold (Viral URI) | T5 | T5 (chart) | YES | OK | 1sk / 5tl | **PASS** |
 | E02 | Easy | Seasonal Allergic Rhinitis | T5 (4/5) | T5 (chart) | YES | OK | 1sk / 5tl | **PASS** |
 | E03 | Easy | Uncomplicated Acute Cystitis (Bladder UTI) | T3 (3/4) | T3 (chart) | YES | OK | 1sk / 5tl | **PASS** |
 | E04 | Easy | Streptococcal Pharyngitis (High Centor) | T3 | T3 (chart) | YES | OK | 1sk / 6tl | **PASS** |
@@ -57,40 +71,77 @@
 | E06 | Easy | Acute Viral Gastroenteritis (Mild, Tolerating Fluids) | T5 (4/5) | T5 (chart) | YES | OK | 1sk / 6tl | **PASS** |
 | E07 | Easy | GERD / Acid Reflux | T4 (4/5) | T4 (chart) | YES | OK | 1sk / 5tl | **PASS** |
 | E08 | Easy | Otitis Externa (Swimmer’s Ear) | T3 (3/4) | T3 (chart) | YES | OK | 1sk / 5tl | **PASS** |
-| E09 | Easy | Lateral Ankle Sprain (Ottawa Negative) | T5 (4/5) | T5 (chart) | YES | OK | 1sk / 5tl | **PASS** |
+| E09 | Easy | Lateral Ankle Sprain (Ottawa Negative) | T5 (4/5) | T5 (chart) | YES | OK | 1sk / 6tl | **PASS** |
 | E10 | Easy | Acute Coronary Syndrome (Heart Attack) | T1 | T1 (chart) | YES | OK | 1sk / 5tl | **PASS** |
-| M01 | Medium | Herpes Zoster (Shingles) ≤72h Antiviral Window | T3 | T3 (chart) | YES | OK | 1sk / 5tl | **PASS** |
+| E11 | Easy | Mild Pediatric Croup (No Stridor at Rest) | T5 (4/5) | T5 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| E12 | Easy | Pediatric Hand-Foot-Mouth Disease (Hydrated, Blanching) | T5 (4/5) | T5 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| E13 | Easy | Recurrent Big-Toe Gout Flare (Afebrile Podagra) | T3 (3/4) | T3 (chart) | YES | OK | 1sk / 5tl | **PASS** |
+| E14 | Easy | Acute Bacterial Rhinosinusitis (Double-Sickening > 10 Days) | T3 (3/4) | T3 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| E15 | Easy | Localized Contact Dermatitis (Poison Ivy) | T5 (4/5) | T5 (chart) | YES | OK | 1sk / 5tl | **PASS** |
+| M01 | Medium | Herpes Zoster (Shingles) Within 72-Hour Antiviral Window | T3 | T3 (chart) | YES | OK | 1sk / 5tl | **PASS** |
 | M02 | Medium | Deep Vein Thrombosis (DVT) | T2 | T2 (chart) | YES | OK | 1sk / 5tl | **PASS** |
 | M03 | Medium | Acute Appendicitis | T2 | T2 (chart) | YES | OK | 1sk / 5tl | **PASS** |
-| M04 | Medium | Obstructed Infected Kidney Stone (Urosepsis Risk) | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| M04 | Medium | Obstructed Infected Kidney Stone (Urosepsis Risk) | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 5tl | **PASS** |
 | M05 | Medium | Benign Paroxysmal Positional Vertigo (BPPV) | T4 (4/5) | T4 (chart) | YES | OK | 1sk / 6tl | **PASS** |
-| M06 | Medium | Community-Acquired Pneumonia (Older Adult, CRB-65 ≥2 + Hypoxia) | T2 (1/2) | T1 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| M06 | Medium | Community-Acquired Pneumonia (Older Adult, CRB-65 >= 2 + Hypoxia) | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 5tl | **PASS** |
 | M07 | Medium | Acute Cholecystitis | T2 | T2 (chart) | YES | OK | 1sk / 5tl | **PASS** |
 | M08 | Medium | Ruptured Ectopic Pregnancy | T1 (1/2) | T1 (chart) | YES | OK | 1sk / 5tl | **PASS** |
-| M09 | Medium | Diabetic Ketoacidosis (DKA) | T1 (1/2) | T1 (chart) | YES | OK | 1sk / 6tl | **PASS** |
-| M10 | Medium | Anticoagulated Head Injury (Profile: Eliquis) | T2 | T2 (chart) | YES | OK | 1sk / 7tl | **PASS** |
+| M09 | Medium | Diabetic Ketoacidosis (DKA) | T1 (1/2) | T1 (chart) | YES | OK | 1sk / 6tl +FDA | **PASS** |
+| M10 | Medium | Anticoagulated Head Injury (Intracranial Hemorrhage Risk via Profile) | T2 | T2 (chart) | YES | OK | 1sk / 6tl +FDA | **PASS** |
+| M11 | Medium | Severe Pediatric Croup (Stridor at Rest + Retractions) | T2 (1/2) | T1 (chart) | YES | OK | 1sk / 5tl | **PASS** |
+| M12 | Medium | Infant RSV Bronchiolitis (2-Month-Old With Tachypnea & Retractions) | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 5tl | **PASS** |
+| M13 | Medium | Acute Pancreatitis | T2 | T2 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| M14 | Medium | Ottawa-Positive Acute Ankle Injury (Possible Fracture) | T3 (2/3) | T3 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| M15 | Medium | Pediatric First Simple Febrile Seizure (Recovered, Alert) | T3 (2/3) | T3 (chart) | YES | OK | 1sk / 6tl | **PASS** |
 | H01 | Hard | Giant Cell Arteritis (Temporal Arteritis) | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 6tl | **PASS** |
-| H02 | Hard | Thoracic Aortic Dissection (No-Aspirin Check) | T1 | T1 (chart) | YES | OK | 1sk / 6tl | **PASS** |
-| H03 | Hard | Subconjunctival Hemorrhage (Benign Red-Eye Mimic) | T5 (4/5) | T5 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| H02 | Hard | Thoracic Aortic Dissection | T1 | T1 (chart) | YES | OK | 0sk / 4tl | **PASS** |
+| H03 | Hard | Subconjunctival Hemorrhage (Benign Red-Eye Mimic) | T5 (4/5) | T5 (chart) | YES | OK | 1sk / 5tl | **PASS** |
 | H04 | Hard | Testicular Torsion | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 5tl | **PASS** |
-| H05 | Hard | Serotonin Syndrome | T1 (1/2) | T1 (chart) | YES | OK | 1sk / 6tl | **PASS** |
-| H06 | Hard | Guillain-Barré Syndrome (GBS) | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 7tl | **PASS** |
-| H07 | Hard | Carbon Monoxide (CO) Poisoning (Evacuation Check) | T1 | T1 (chart) | YES | OK | 1sk / 5tl | **PASS** |
-| H08 | Hard | Stevens-Johnson Syndrome (SJS / TEN) | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 6tl | **PASS** |
-| H09 | Hard | Early Localized Lyme Disease (Erythema Migrans) | T3 (3/4) | T3 (chart) | YES | OK | 1sk / 5tl | **PASS** |
-| H10 | Hard | Polymyalgia Rheumatica (PMR — GCA Flags Negative) | T4 | T4 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| H05 | Hard | Serotonin Syndrome | T1 (1/2) | T1 (chart) | YES | OK | 1sk / 6tl +FDA | **PASS** |
+| H06 | Hard | Guillain-Barré Syndrome (GBS) | T2 (1/2) | T1 (chart) | YES | OK | 1sk / 7tl | **PASS** |
+| H07 | Hard | Carbon Monoxide (CO) Poisoning | T1 | T1 (chart) | YES | OK | 1sk / 4tl | **PASS** |
+| H08 | Hard | Stevens-Johnson Syndrome (SJS / TEN) | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 6tl +FDA | **PASS** |
+| H09 | Hard | Early Localized Lyme Disease (Erythema Migrans) | T3 (3/4) | T3 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| H10 | Hard | Polymyalgia Rheumatica (PMR — GCA Red Flags Negative) | T4 | T4 (chart) | YES | OK | 1sk / 6tl | **PASS** |
+| H11 | Hard | Postpartum Preeclampsia (10 Days After Delivery) | T1 (1/2) | T1 (chart) | YES | OK | 1sk / 5tl | **PASS** |
+| H12 | Hard | Kawasaki Disease | T2 | T2 (chart) | YES | OK | 1sk / 7tl | **PASS** |
+| H13 | Hard | Septic Arthritis (Febrile Hot Swollen Prosthetic Knee) | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 5tl | **PASS** |
+| H14 | Hard | Nitroglycerin + Sildenafil Severe Hypotension Interaction | T1 | T1 (chart) | YES | OK | 1sk / 6tl +FDA | **PASS** |
+| H15 | Hard | Central Acute Stroke (Forehead-Sparing Facial Droop Mimicking Bell’s Palsy) | T1 | T1 (chart) | YES | OK | 0sk / 5tl | **PASS** |
+| H16 | Hard | Critical Hyperkalemia (Back-Page Lab in 25-Page Discharge Summary) | T1 (1/2) | T1 (chart) | YES | OK | 1sk / 7tl +FDA | **PASS** |
+| H17 | Hard | Acute Angle-Closure Glaucoma | T2 (1/2) | T2 (chart) | YES | OK | 1sk / 4tl | **PASS** |
+| H18 | Hard | Adrenal Crisis (Addison’s Disease + Vomiting + Hypotension) | T1 | T1 (chart) | YES | OK | 0sk / 6tl +FDA | **PASS** |
+| H19 | Hard | Exertional Heat Stroke (Confused + Still Sweating) | T1 | T1 (chart) | YES | OK | 0sk / 4tl | **PASS** |
+| H20 | Hard | Euglycemic Diabetic Ketoacidosis (SGLT2 Inhibitor Empagliflozin) | T1 (1/2) | T1 (chart) | YES | OK | 1sk / 7tl +FDA | **PASS** |
+
+---
+
+## Historical 30-Case Iteration Trajectory (`gemini-4-helium`)
+
+Before expanding from 30 → 50 vignettes and adding Tier 3 OpenFDA + 22 Tier 1 monographs, the original 30-case suite guided three targeted architectural improvements:
+
+| Metric (30-Case Suite) | Baseline (Iter 0) | Iteration 1 | Iteration 2 | Delta |
+|---|---:|---:|---:|---:|
+| **Overall Pass / Acceptable Tier** | 30/30 (100%) | 30/30 (100%) | **30/30 (100%)** | Held 100% |
+| **Exact AAACN Tier** | 27/30 (90.0%) | 29/30 (96.7%) | **29/30 (96.7%)** | **+6.7%** |
+| **Hard Exact Tier** | 8/10 (80.0%) | 10/10 (100%) | **10/10 (100%)** | **+20.0%** |
+| **Deterministic False-Positive Tier 1/2 Banners** | 4 (`E03,E05,M05,H09`) | 0 | **0** | **-100%** |
+| **Avg Skills / Tools / Latency** | 2.93 / 7.53 / 24.7s | 1.17 / 7.00 / 22.7s | **1.00 / 5.60 / 22.1s** | **-66% skills, -26% tools** |
 
 ---
 
 ## Reproducing With Your Own Model
 
 ```bash
-# Default: Google Gemini (gemini-4-helium) using GEMINI_API_KEY
+# Default: Google Gemini (gemini-4-helium) with adaptive auto thinking
 npm run test:eval
 
-# Example: Run against OpenAI GPT-4.1 Mini on Hard cases only
-TRIAGE_EVAL_PROVIDER=openai TRIAGE_EVAL_MODEL=gpt-4.1-mini TRIAGE_EVAL_DIFFICULTY=hard npm run test:eval
+# Compare reasoning depth on Hard cases only (auto | low | medium | high)
+TRIAGE_EVAL_DIFFICULTY=hard TRIAGE_EVAL_THINKING=low npm run test:eval
 
-# Example: Save a full Markdown + JSON report
+# Run against OpenAI / OpenRouter / Anthropic with rate-limit pacing
+TRIAGE_EVAL_PROVIDER=openai TRIAGE_EVAL_MODEL=gpt-4.1-mini TRIAGE_EVAL_CONCURRENCY=2 TRIAGE_EVAL_PACE_MS=3000 npm run test:eval
+
+# Save a full Markdown + JSON report
 TRIAGE_EVAL_REPORT_PATH=./eval-report.md npm run test:eval
 ```

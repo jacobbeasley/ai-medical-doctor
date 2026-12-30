@@ -4,6 +4,8 @@ import { cardiopulmonaryArticles } from './articles/cardiopulmonary';
 import { gastroRenalArticles } from './articles/gastroRenal';
 import { neuroHeentArticles } from './articles/neuroHeent';
 import { mskDermArticles } from './articles/mskDerm';
+import { pediatricObArticles } from './articles/pediatricOb';
+import { toxSpecialtyArticles } from './articles/toxSpecialty';
 import { systemicAndCareArticles } from './articles/systemicAndCare';
 
 export const MEDICAL_ARTICLES: MedicalArticle[] = [
@@ -12,6 +14,8 @@ export const MEDICAL_ARTICLES: MedicalArticle[] = [
   ...gastroRenalArticles,
   ...neuroHeentArticles,
   ...mskDermArticles,
+  ...pediatricObArticles,
+  ...toxSpecialtyArticles,
   ...systemicAndCareArticles
 ];
 
@@ -48,6 +52,16 @@ export const CATEGORY_META: Record<
     shortLabel: 'Bones & Skin',
     description: 'Back pain red flags, joint sprains, skin infections, rashes, shingles, and wounds.'
   },
+  pediatric_ob: {
+    label: 'Pediatrics, OB/GYN & Urology',
+    shortLabel: 'Peds, OB & GU',
+    description: 'Childhood airway/fever/rashes, pregnancy & postpartum preeclampsia, and acute scrotal/pelvic triage.'
+  },
+  tox_specialty: {
+    label: 'Toxicology, Vascular & Specialty Emergencies',
+    shortLabel: 'Tox & Specialty',
+    description: 'Aortic dissection, GCA/PMR, GBS, Bell’s palsy, eye emergencies, CO/serotonin/SJS, Lyme, gout & endocrine crises.'
+  },
   systemic_care: {
     label: 'Systemic, Mental Health & OTC Safety',
     shortLabel: 'Systemic & OTC',
@@ -71,6 +85,8 @@ export function getCategoryCounts(): Record<MedicalCategory, number> {
     gastro_renal: 0,
     neuro_heent: 0,
     msk_derm: 0,
+    pediatric_ob: 0,
+    tox_specialty: 0,
     systemic_care: 0
   };
   for (const a of MEDICAL_ARTICLES) {

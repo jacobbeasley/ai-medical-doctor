@@ -6,8 +6,10 @@ import type {
   AgentMessage,
   ChatAttachment,
   ChatMessage,
+  EffectiveThinkingLevel,
   ProviderAdapter,
   ProviderId,
+  ReasoningDepth,
   SafetyIntercept,
   ToolCallRecord
 } from '../types/ai';
@@ -16,6 +18,7 @@ import type {
   HealthProfile,
   MemoryProposal,
   RedFlagAlert,
+  TriageChart,
   VitalSigns
 } from '../types/medical';
 import { formatAttachmentsForAgent } from '../utils/attachments';
@@ -33,6 +36,8 @@ export interface RunAgentTurnOptions {
   model: string;
   apiKey?: string;
   baseUrl?: string;
+  reasoningDepth?: ReasoningDepth;
+  currentChart?: TriageChart;
   includeProfile: boolean;
   profile: HealthProfile | null;
   serializeProfile: (compact: boolean) => Record<string, unknown>;
@@ -46,7 +51,7 @@ export interface RunAgentTurnOptions {
   onTextDelta?: (fullTextSoFar: string) => void;
   onCalculatorResult?: (result: CalculatorResult) => void;
   onChartPatch?: (patch: ChartPatch) => void;
-  onCitation?: (kind: 'kb' | 'mp', id: string) => void;
+  onCitation?: (kind: 'kb' | 'mp' | 'drug', id: string) => void;
   onMemoryProposal?: (proposal: MemoryProposal) => void;
 }
 
@@ -61,10 +66,61 @@ export interface RunAgentTurnResult {
   aborted?: boolean;
 }
 
+export function resolveEffectiveThinkingLevel(opts: {
+  reasoningDepth?: ReasoningDepth;
+  round: number;
+  hasCriticalFlags: boolean;
+  hasAttachments: boolean;
+  priorToolsCount: number;
+}): EffectiveThinkingLevel {
+  const depth = opts.reasoningDepth ?? 'auto';
+  if (depth === 'low' || depth === 'medium' || depth === 'high') {
+    return depth;
+  }
+  // Auto mode: fast 'low' reasoning for Round 0 parallel tool dispatch;
+  // elevate to 'high' for emergencies, uploaded PDFs/photos/labs, or deep multi-round synthesis;
+  // otherwise balanced 'medium'.
+  if (opts.round === 0 && opts.priorToolsCount === 0 && !opts.hasAttachments) {
+    return 'low';
+  }
+  if (opts.hasCriticalFlags || opts.hasAttachments || opts.round >= 2) {
+    return 'high';
+  }
+  return 'medium';
+}
+
+function summarizeChartForSystemContext(chart?: TriageChart): string | undefined {
+  if (!chart) return undefined;
+  const parts: string[] = [];
+  if (chart.chiefComplaint) parts.push(`Chief complaint: ${chart.chiefComplaint}`);
+  if (chart.dispositionTier) {
+    parts.push(`Current provisional tier: Tier ${chart.dispositionTier} (${chart.dispositionSummary || 'in progress'})`);
+  }
+  const oc = Object.entries(chart.oldCarts)
+    .filter(([, v]) => Boolean(v))
+    .map(([k, v]) => `${k}=${v}`);
+  if (oc.length) parts.push(`OLD CARTS: ${oc.join('; ')}`);
+  const vitals = Object.entries(chart.vitals)
+    .filter(([, v]) => v !== undefined)
+    .map(([k, v]) => `${k}=${v}`);
+  if (vitals.length) parts.push(`Logged vitals: ${vitals.join(', ')}`);
+  if (chart.calculatorResults.length) {
+    parts.push(
+      `Scores run: ${chart.calculatorResults.map((c) => `${c.name}=${c.score}`).join('; ')}`
+    );
+  }
+  if (chart.possibilitiesToDiscuss.length) {
+    parts.push(
+      `Tracked possibilities: ${chart.possibilitiesToDiscuss.map((p) => p.title).join(', ')}`
+    );
+  }
+  return parts.length > 0 ? parts.join('\n') : undefined;
+}
+
 function buildPriorAgentMessages(prior: ChatMessage[], compactMode: boolean): AgentMessage[] {
   const relevant = prior
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && !m.redactedByWatchdog)
-    .slice(compactMode ? -8 : -20);
+    .slice(compactMode ? -12 : -40);
 
   return relevant.map((m) => {
     let content = m.content;
@@ -142,10 +198,13 @@ export async function runTriageAgentTurn(
   const maxRounds = compactMode ? 4 : 8;
   const adapter = options.adapterOverride ?? getProviderAdapter(options.providerId);
 
+  const sessionSummary = summarizeChartForSystemContext(options.currentChart);
+
   const systemPrompt = buildTriageSystemPrompt({
     compactMode,
     profileEnabled: options.includeProfile,
-    preScreenAlerts
+    preScreenAlerts,
+    sessionSummary
   });
 
   const vitalsSuffix =
@@ -168,6 +227,8 @@ export async function runTriageAgentTurn(
   const proposals: MemoryProposal[] = [];
   const seenCallSignatures = new Set<string>();
   let finalAssistantText = '';
+  let continuationUsed = false;
+  let malformedRetries = 0;
 
   const watchdogController = new AbortController();
   const forwardAbort = () => watchdogController.abort();
@@ -194,6 +255,15 @@ export async function runTriageAgentTurn(
       );
 
       let roundText = '';
+      const hasCriticalFlags = preScreenAlerts.some((a) => a.tier <= 2);
+      const thinkingLevel = resolveEffectiveThinkingLevel({
+        reasoningDepth: options.reasoningDepth,
+        round,
+        hasCriticalFlags,
+        hasAttachments: (options.attachments?.length ?? 0) > 0,
+        priorToolsCount: executedToolRecords.length
+      });
+
       const turnResult = await adapter.runTurn(
         {
           model: options.model,
@@ -202,21 +272,25 @@ export async function runTriageAgentTurn(
           systemPrompt,
           messages: agentMessages,
           tools: CLINICAL_TOOLS,
-          compactMode
+          compactMode,
+          thinkingLevel
         },
         {
           onStatus: options.onStatus,
           onDownloadProgress: options.onDownloadProgress,
           onTextDelta: (delta) => {
             roundText += delta;
+            const combinedSoFar = finalAssistantText
+              ? `${finalAssistantText}\n${roundText}`
+              : roundText;
             // Layer 3: Real-Time Streaming Output Watchdog
-            const check = evaluateOutputWatchdog(roundText);
+            const check = evaluateOutputWatchdog(combinedSoFar);
             if (check) {
               watchdogIntercept = check;
               watchdogController.abort();
               return;
             }
-            options.onTextDelta?.(roundText);
+            options.onTextDelta?.(combinedSoFar);
           }
         },
         watchdogController.signal
@@ -234,7 +308,10 @@ export async function runTriageAgentTurn(
       }
 
       // Final full-text watchdog verification
-      const postCheck = evaluateOutputWatchdog(turnResult.text);
+      const combinedPostText = finalAssistantText
+        ? `${finalAssistantText}\n${turnResult.text}`.trim()
+        : turnResult.text;
+      const postCheck = evaluateOutputWatchdog(combinedPostText);
       if (postCheck) {
         return {
           preScreenAlerts,
@@ -246,8 +323,35 @@ export async function runTriageAgentTurn(
         };
       }
 
+      // Truncated / malformed tool-call JSON recovery: NEVER silently execute corrupt `{}` tool calls!
+      if ((turnResult.malformedToolCallCount ?? 0) > 0 && malformedRetries < 1) {
+        malformedRetries++;
+        agentMessages.push({
+          role: 'user',
+          content:
+            'Your previous tool call JSON was truncated before finishing. Retry with concise, valid JSON arguments (or synthesize your complete response directly).'
+        });
+        continue;
+      }
+
       if (turnResult.toolCalls.length === 0) {
-        finalAssistantText = turnResult.text;
+        finalAssistantText = combinedPostText;
+        // If response hit model output limit mid-answer, seamlessly continue once so return precautions never get lost
+        if (turnResult.truncated && turnResult.text && !continuationUsed && round < maxRounds - 1) {
+          continuationUsed = true;
+          agentMessages.push({
+            role: 'assistant',
+            content: turnResult.text,
+            rawGeminiSteps: turnResult.rawGeminiSteps,
+            rawAnthropicBlocks: turnResult.rawAnthropicBlocks
+          });
+          agentMessages.push({
+            role: 'user',
+            content:
+              'Your previous response was cut off at the token limit. Continue cleanly from where you left off so your triage guidance and return precautions are complete (do not repeat what you already wrote).'
+          });
+          continue;
+        }
         break;
       }
 
@@ -256,7 +360,8 @@ export async function runTriageAgentTurn(
         role: 'assistant',
         content: turnResult.text,
         toolCalls: turnResult.toolCalls,
-        rawGeminiSteps: turnResult.rawGeminiSteps
+        rawGeminiSteps: turnResult.rawGeminiSteps,
+        rawAnthropicBlocks: turnResult.rawAnthropicBlocks
       });
 
       let allDuplicates = true;

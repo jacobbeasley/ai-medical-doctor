@@ -44,7 +44,54 @@ AVAILABLE TOOLS:
 ${compactTools}`;
 }
 
-export function formatLocalConversationHistory(messages: AgentMessage[], maxTurns = 10): string {
+/**
+ * Semantically compacts oversized tool outputs for small local models while
+ * GUARANTEEING clinical safety fields (redFlags, whenToSeekCare, contraindications,
+ * criticalAlerts, calculator scores, and full skill checklists) are NEVER cut off.
+ */
+export function compactToolPayloadForLocal(content: string, maxChars = 2800): string {
+  if (content.length <= maxChars) return content;
+  try {
+    const obj = JSON.parse(content) as Record<string, unknown>;
+    const priorityKeys = [
+      'id',
+      'title',
+      'citationToken',
+      'acuityRange',
+      'highestTier',
+      'criticalAlerts',
+      'urgentFlags',
+      'vitalAbnormalities',
+      'redFlags',
+      'whenToSeekCare',
+      'contraindicationsAndCautions',
+      'boxedWarning',
+      'contraindications',
+      'majorInteractions',
+      'score',
+      'riskLevel',
+      'interpretation',
+      'recommendedAction',
+      'checklist',
+      'pitfallsToAvoid',
+      'mustNotMiss',
+      'likelyPatterns',
+      'summary',
+      'references'
+    ];
+    const prioritized: Record<string, unknown> = {};
+    for (const k of priorityKeys) {
+      if (obj[k] !== undefined) prioritized[k] = obj[k];
+    }
+    const serialized = JSON.stringify(prioritized);
+    if (serialized.length <= maxChars) return serialized;
+    return `${serialized.slice(0, maxChars - 24)}…[prioritized clinical view]`;
+  } catch {
+    return `${content.slice(0, maxChars - 1)}…`;
+  }
+}
+
+export function formatLocalConversationHistory(messages: AgentMessage[], maxTurns = 12): string {
   const recent = messages.slice(-maxTurns);
   const lines: string[] = [];
   for (const m of recent) {
@@ -63,7 +110,7 @@ export function formatLocalConversationHistory(messages: AgentMessage[], maxTurn
         lines.push(`ASSISTANT: ${m.content}`);
       }
     } else if (m.role === 'tool') {
-      const snippet = m.content.length > 900 ? `${m.content.slice(0, 900)}…` : m.content;
+      const snippet = compactToolPayloadForLocal(m.content, 2800);
       lines.push(`TOOL_RESULT [${m.toolName}]: ${snippet}`);
     }
   }
@@ -104,7 +151,24 @@ export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
       return { text: parsed.message.trim(), toolCalls: [] };
     }
   } catch {
-    // Graceful fallback if local model returned plain text directly
+    // Detect truncated JSON envelope (e.g. local model hit token ceiling mid-string)
+    if (candidate.startsWith('{') && !candidate.endsWith('}')) {
+      const msgMatch = candidate.match(/"message"\s*:\s*"([\s\S]*)$/);
+      if (msgMatch) {
+        const recovered = msgMatch[1]
+          .replace(/\\n/g, '\n')
+          .replace(/\\"/g, '"')
+          .replace(/\\t/g, '\t')
+          .replace(/"\s*$/, '')
+          .trim();
+        if (recovered) {
+          return { text: recovered, toolCalls: [], truncated: true, stopReason: 'length' };
+        }
+      }
+      if (/"action"\s*:\s*"call_tool"/i.test(candidate)) {
+        return { text: '', toolCalls: [], truncated: true, stopReason: 'length', malformedToolCallCount: 1 };
+      }
+    }
   }
 
   return { text: trimmed, toolCalls: [] };

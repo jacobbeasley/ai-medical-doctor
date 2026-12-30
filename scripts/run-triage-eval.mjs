@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Cross-platform runner for the 30-case clinical triage accuracy benchmark.
+ * Cross-platform runner for the 50-case clinical triage accuracy benchmark.
  *
  * Environment variables:
  *   TRIAGE_EVAL_PROVIDER      gemini (default) | openai | openrouter | anthropic
  *   TRIAGE_EVAL_MODEL         gemini-4-helium (default for gemini) or any model ID
+ *   TRIAGE_EVAL_THINKING      auto (default) | low | medium | high
  *   TRIAGE_EVAL_API_KEY       Optional override (otherwise uses GEMINI_API_KEY / OPENAI_API_KEY / etc.)
  *   TRIAGE_EVAL_BASE_URL      Optional custom base URL for OpenAI-compatible servers
  *   TRIAGE_EVAL_DIFFICULTY    all (default) | easy | medium | hard

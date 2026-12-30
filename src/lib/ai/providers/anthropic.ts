@@ -38,17 +38,23 @@ export function buildAnthropicMessages(messages: AgentMessage[]): unknown[] {
       }
       pushBlock('user', { type: 'text', text: m.content });
     } else if (m.role === 'assistant') {
-      if (m.content) {
-        pushBlock('assistant', { type: 'text', text: m.content });
-      }
-      if (m.toolCalls?.length) {
-        for (const tc of m.toolCalls) {
-          pushBlock('assistant', {
-            type: 'tool_use',
-            id: tc.id,
-            name: tc.name,
-            input: tc.arguments
-          });
+      if (m.rawAnthropicBlocks && m.rawAnthropicBlocks.length > 0) {
+        for (const blk of m.rawAnthropicBlocks) {
+          pushBlock('assistant', blk);
+        }
+      } else {
+        if (m.content) {
+          pushBlock('assistant', { type: 'text', text: m.content });
+        }
+        if (m.toolCalls?.length) {
+          for (const tc of m.toolCalls) {
+            pushBlock('assistant', {
+              type: 'tool_use',
+              id: tc.id,
+              name: tc.name,
+              input: tc.arguments
+            });
+          }
         }
       }
     } else if (m.role === 'tool') {
@@ -75,9 +81,16 @@ export const anthropicProvider: ProviderAdapter = {
       throw new Error('Anthropic API key is missing. Add your key in AI Provider Settings.');
     }
 
-    const body = {
+    const supportsExtendedThinking = /claude-(?:sonnet-4|opus-4|3-7-sonnet)/i.test(request.model);
+    const enableThinking = supportsExtendedThinking && request.thinkingLevel === 'high';
+    const thinkingBudget = 4096;
+    const maxTokens = enableThinking
+      ? Math.max(request.maxOutputTokens ?? 16384, thinkingBudget + 4096)
+      : Math.max(request.maxOutputTokens ?? 8192, 4096);
+
+    const body: Record<string, unknown> = {
       model: request.model,
-      max_tokens: 2048,
+      max_tokens: maxTokens,
       stream: true,
       system: request.systemPrompt,
       messages: buildAnthropicMessages(request.messages),
@@ -87,6 +100,9 @@ export const anthropicProvider: ProviderAdapter = {
         input_schema: t.parameters
       }))
     };
+    if (enableThinking) {
+      body.thinking = { type: 'enabled', budget_tokens: thinkingBudget };
+    }
 
     const res = await fetch(ANTHROPIC_URL, {
       method: 'POST',
@@ -130,7 +146,11 @@ export const anthropicProvider: ProviderAdapter = {
 
     let text = '';
     const activeToolBlocks = new Map<number, { id: string; name: string; jsonRaw: string }>();
+    const activeThinkingBlocks = new Map<number, { thinking: string; signature: string }>();
+    const rawBlocks: unknown[] = [];
     const finalizedCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
+    let stopReason = '';
+    let malformedToolCallCount = 0;
 
     for await (const sse of parseSseStream(res.body, signal)) {
       if (!sse.data || sse.data === '[DONE]') continue;
@@ -152,6 +172,11 @@ export const anthropicProvider: ProviderAdapter = {
             name: String(blk.name ?? ''),
             jsonRaw: ''
           });
+        } else if (blk?.type === 'thinking') {
+          activeThinkingBlocks.set(idx, {
+            thinking: typeof blk.thinking === 'string' ? blk.thinking : '',
+            signature: typeof blk.signature === 'string' ? blk.signature : ''
+          });
         }
       } else if (type === 'content_block_delta') {
         const delta = evt.delta as Record<string, unknown> | undefined;
@@ -161,8 +186,23 @@ export const anthropicProvider: ProviderAdapter = {
         } else if (delta?.type === 'input_json_delta' && typeof delta.partial_json === 'string') {
           const entry = activeToolBlocks.get(idx);
           if (entry) entry.jsonRaw += delta.partial_json;
+        } else if (delta?.type === 'thinking_delta' && typeof delta.thinking === 'string') {
+          const entry = activeThinkingBlocks.get(idx);
+          if (entry) entry.thinking += delta.thinking;
+        } else if (delta?.type === 'signature_delta' && typeof delta.signature === 'string') {
+          const entry = activeThinkingBlocks.get(idx);
+          if (entry) entry.signature += delta.signature;
         }
       } else if (type === 'content_block_stop') {
+        const thinkEntry = activeThinkingBlocks.get(idx);
+        if (thinkEntry) {
+          rawBlocks.push({
+            type: 'thinking',
+            thinking: thinkEntry.thinking,
+            ...(thinkEntry.signature ? { signature: thinkEntry.signature } : {})
+          });
+          activeThinkingBlocks.delete(idx);
+        }
         const entry = activeToolBlocks.get(idx);
         if (entry) {
           let args: Record<string, unknown> = {};
@@ -170,11 +210,18 @@ export const anthropicProvider: ProviderAdapter = {
             try {
               args = JSON.parse(entry.jsonRaw) as Record<string, unknown>;
             } catch {
+              malformedToolCallCount++;
               args = {};
             }
           }
           finalizedCalls.push({ id: entry.id, name: entry.name, arguments: args });
+          rawBlocks.push({ type: 'tool_use', id: entry.id, name: entry.name, input: args });
           activeToolBlocks.delete(idx);
+        }
+      } else if (type === 'message_delta') {
+        const delta = evt.delta as { stop_reason?: string } | undefined;
+        if (typeof delta?.stop_reason === 'string') {
+          stopReason = delta.stop_reason;
         }
       }
     }
@@ -185,12 +232,27 @@ export const anthropicProvider: ProviderAdapter = {
         try {
           args = JSON.parse(entry.jsonRaw) as Record<string, unknown>;
         } catch {
+          malformedToolCallCount++;
           args = {};
         }
       }
       finalizedCalls.push({ id: entry.id, name: entry.name, arguments: args });
+      rawBlocks.push({ type: 'tool_use', id: entry.id, name: entry.name, input: args });
     }
 
-    return { text, toolCalls: finalizedCalls };
+    if (text) {
+      // Preserve text alongside thinking/tool blocks if present
+      rawBlocks.push({ type: 'text', text });
+    }
+
+    const truncated = stopReason === 'max_tokens' || malformedToolCallCount > 0;
+    return {
+      text,
+      toolCalls: finalizedCalls,
+      rawAnthropicBlocks: rawBlocks.length > 0 ? rawBlocks : undefined,
+      truncated: truncated || undefined,
+      stopReason: stopReason || undefined,
+      malformedToolCallCount: malformedToolCallCount || undefined
+    };
   }
 };

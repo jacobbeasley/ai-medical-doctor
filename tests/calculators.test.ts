@@ -118,4 +118,68 @@ describe('All 9 Deterministic Clinical Calculators', () => {
       runClinicalCalculator('dehydration', { lethargy_or_confusion: true }).riskLevel
     ).toBe('critical');
   });
+
+  it('Alvarado score stratifies appendicitis probability accurately', () => {
+    const high = runClinicalCalculator('alvarado', {
+      migration_to_rlq: true,
+      anorexia: true,
+      nausea_or_vomiting: true,
+      rlq_tenderness: true,
+      elevated_temp_over_37_3c: true,
+      wbc_k_ul: 14.5
+    });
+    expect(high.score).toBe(8);
+    expect(high.riskLevel).toBe('critical');
+
+    const low = runClinicalCalculator('alvarado', { nausea_or_vomiting: true });
+    expect(low.score).toBe(1);
+    expect(low.riskLevel).toBe('low');
+  });
+
+  it('Ottawa Ankle & Knee Rules separate negative sprains from X-ray positive injuries', () => {
+    const neg = runClinicalCalculator('ottawa_ankle_knee', { joint: 'ankle' });
+    expect(neg.score).toBe('NEGATIVE (0)');
+    expect(neg.riskLevel).toBe('low');
+
+    const pos = runClinicalCalculator('ottawa_ankle_knee', {
+      joint: 'ankle',
+      malleolar_bone_tenderness: true,
+      unable_to_bear_weight_4_steps: true
+    });
+    expect(pos.score).toBe('POSITIVE (2)');
+    expect(pos.riskLevel).toBe('moderate');
+
+    const kneePos = runClinicalCalculator('ottawa_ankle_knee', {
+      joint: 'knee',
+      age_years: 60,
+      unable_to_flex_knee_90: true
+    });
+    expect(kneePos.score).toBe('POSITIVE (2)');
+  });
+
+  it('Pediatric Vitals & Fever Classifier enforces infant < 3mo fever and stridor/retractions', () => {
+    const infant = runClinicalCalculator('peds_vitals_fever', {
+      age_months: 1.5,
+      tempF: 100.6,
+      hr: 150,
+      rr: 44
+    });
+    expect(infant.riskLevel).toBe('critical');
+
+    const croupDistress = runClinicalCalculator('peds_vitals_fever', {
+      age_months: 24,
+      tempF: 100.2,
+      retractions_or_stridor_at_rest: true
+    });
+    expect(croupDistress.riskLevel).toBe('critical');
+
+    const healthyToddler = runClinicalCalculator('peds_vitals_fever', {
+      age_months: 24,
+      tempF: 98.8,
+      hr: 110,
+      rr: 24,
+      spo2: 99
+    });
+    expect(healthyToddler.riskLevel).toBe('low');
+  });
 });

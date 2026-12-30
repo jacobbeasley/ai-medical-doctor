@@ -666,6 +666,136 @@ const RED_FLAG_RULES: RedFlagRule[] = [
       }
       return null;
     }
+  },
+  {
+    id: 'rf-preeclampsia-postpartum',
+    title: 'Suspected Preeclampsia / Postpartum Hypertensive Emergency',
+    tier: 1,
+    kbArticleId: 'preeclampsia-postpartum-red-flags',
+    immediateAction:
+      'Go immediately to Labor & Delivery triage or the Emergency Department (call 911 if severe headache, vision changes, chest pain, dyspnea, or seizure). Do NOT wait for a routine OB check.',
+    match: ({ text, pregnant, vitals }) => {
+      const isOb =
+        pregnant ||
+        /\b(pregnant|pregnancy|weeks?\s+pregnant|postpartum|gave\s+birth|delivered\s+(a\s+)?baby|after\s+delivery)\b/i.test(
+          text
+        );
+      if (!isOb) return null;
+      const severeBp =
+        (vitals.sbp !== undefined && vitals.sbp >= 160) ||
+        (vitals.dbp !== undefined && vitals.dbp >= 110);
+      const mildObBp =
+        (vitals.sbp !== undefined && vitals.sbp >= 140) ||
+        (vitals.dbp !== undefined && vitals.dbp >= 90) ||
+        /\b(1[4-9]\d|2\d\d)\s*\/\s*(9\d|1\d\d)\b/.test(text);
+      const hasSevereFeat = hasAny(text, [
+        /\b(headache|flashing\s+lights|spots\s+in\s+vision|blurry\s+vision|vision\s+changes|upper\s+right|right\s+upper|epigastric|short(ness)?\s+of\s+breath|seizure|facial\s+swelling)\b/i
+      ]);
+      if (severeBp || (mildObBp && hasSevereFeat)) {
+        return 'Elevated blood pressure (>= 160/110 or >= 140/90 with severe features) during pregnancy or postpartum period.';
+      }
+      return null;
+    }
+  },
+  {
+    id: 'rf-pediatric-stridor-retractions',
+    title: 'Pediatric Airway Distress (Stridor at Rest / Retractions / Apnea)',
+    tier: 1,
+    kbArticleId: 'pediatric-croup-stridor',
+    immediateAction:
+      'Call 911 immediately for blue lips, apnea pauses, grunting, drooling, or severe distress; go immediately to the Pediatric ED for stridor audible at rest or visible rib retractions.',
+    match: ({ text }) => {
+      if (
+        hasAny(text, [
+          /\bstridor\s+(at\s+rest|while\s+(calm|resting|sleeping))\b/i,
+          /\bhigh[- ]pitched\s+(noise|sound|wheeze).{0,35}\b(resting|calm|sitting\s+still)\b/i,
+          /\b(rib|chest\s+wall|suprasternal|subcostal)\s+retractions\b/i,
+          /\bribs?\s+(pulling|sucking)\s+in\b/i,
+          /\b(breathing\s+pauses?|apnea|head\s+bobbing)\b/i
+        ])
+      ) {
+        return 'Signs of pediatric upper or lower airway distress (stridor at rest, retractions, or apnea).';
+      }
+      return null;
+    }
+  },
+  {
+    id: 'rf-kawasaki-disease',
+    title: 'Possible Kawasaki Disease / MIS-C (Prolonged Pediatric Fever + Mucocutaneous Signs)',
+    tier: 2,
+    kbArticleId: 'kawasaki-disease-misc',
+    immediateAction:
+      'Go today to a Pediatric Emergency Department for urgent inflammatory workup and echocardiogram — timely IVIG prevents coronary artery aneurysms.',
+    match: ({ text }) => {
+      const prolongedFever =
+        /\bfever\b.{0,45}\b([5-9]|1\d)\s+(straight\s+)?days?\b|\b([5-9]|1\d)\s+(straight\s+)?days?\b.{0,45}\bfever\b/i.test(
+          text
+        );
+      const hasCrash = hasAny(text, [
+        /\bstrawberry\s+tongue\b/i,
+        /\bcracked\s+lips\b/i,
+        /\bswollen\s+(red\s+)?(palms|hands|soles|feet)\b/i,
+        /\bbloodshot\b.{0,30}\beyes?\b/i
+      ]);
+      if (prolongedFever && hasCrash) {
+        return 'Prolonged pediatric fever (>= 5 days) with classic Kawasaki mucocutaneous findings.';
+      }
+      return null;
+    }
+  },
+  {
+    id: 'rf-septic-arthritis',
+    title: 'Possible Septic Arthritis (Febrile Hot Swollen Joint)',
+    tier: 2,
+    kbArticleId: 'acute-gout-vs-septic-arthritis',
+    immediateAction:
+      'Go immediately to the Emergency Department for urgent joint aspiration and IV antibiotics — bacterial joint infections destroy cartilage rapidly.',
+    match: ({ text, vitals }) => {
+      const hotJoint = hasAny(text, [
+        /\b(knee|hip|shoulder|ankle|wrist|prosthetic\s+joint|artificial\s+joint)\b.{0,45}\b(hot|swollen|red|excruciating|cannot\s+bend|unable\s+to\s+bear\s+weight)\b/i,
+        /\b(hot|swollen)\s+(red\s+)?(knee|hip|shoulder|joint)\b/i
+      ]);
+      const hasFever =
+        (vitals.tempF !== undefined && vitals.tempF >= 100.4) ||
+        /\b(fever|chills|rigors|101|102|103)\b/i.test(text);
+      if (hotJoint && hasFever) {
+        return 'Acutely hot, swollen single joint accompanied by fever or chills (septic arthritis emergency).';
+      }
+      return null;
+    }
+  },
+  {
+    id: 'rf-critical-electrolyte-lab',
+    title: 'Critical Electrolyte Lab Abnormality (Severe Hyperkalemia / Hyponatremia)',
+    tier: 2,
+    kbArticleId: 'adrenal-thyroid-emergencies',
+    immediateAction:
+      'Go immediately to the Emergency Department for a stat ECG and IV stabilization (call 911 if palpitations, chest pain, severe weakness, or confusion).',
+    match: ({ text }) => {
+      const highK = /\b(?:potassium|k\+?)\b[\s:=]+(6(?:\.\d+)?|[7-9](?:\.\d+)?)\b/i.test(text);
+      const lowK = /\b(?:potassium|k\+?)\b[\s:=]+([12]\.[0-5])\b/i.test(text);
+      const lowNa = /\b(?:sodium|na\+?)\b[\s:=]+(1[01]\d|120)\b/i.test(text);
+      if (highK || lowK || lowNa) {
+        return 'Critical potassium (>= 6.0 or <= 2.5 mEq/L) or severe hyponatremia (<= 120 mEq/L) carrying acute arrhythmia or seizure risk.';
+      }
+      return null;
+    }
+  },
+  {
+    id: 'rf-nitrate-pde5-hypotension',
+    title: 'Dangerous Nitrate + PDE-5 Inhibitor Interaction (Severe Hypotension Risk)',
+    tier: 1,
+    kbArticleId: 'acute-coronary-syndrome',
+    immediateAction:
+      'Call 911 immediately if dizzy, fainting, or chest pain — combining nitroglycerin/nitrates with sildenafil/tadalafil (Viagra/Cialis) can cause life-threatening blood pressure collapse.',
+    match: ({ text }) => {
+      const hasNitrate = /\b(nitroglycerin|nitrostat|isosorbide|nitrate)\b/i.test(text);
+      const hasPde5 = /\b(sildenafil|viagra|tadalafil|cialis|vardenafil|levitra)\b/i.test(text);
+      if (hasNitrate && hasPde5) {
+        return 'Co-administration of nitrate and PDE-5 inhibitor carries critical hypotension/shock risk.';
+      }
+      return null;
+    }
   }
 ];
 

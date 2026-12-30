@@ -84,7 +84,7 @@ export function parseClinicalDocumentText(rawText: string): ParsedClinicalExtrac
     if (spo2 >= 50 && spo2 <= 100) detectedVitals.spo2 = spo2;
   }
 
-  // 2. Common lab values
+  // 2. Common lab values — capture all occurrences & sort CRITICAL -> HIGH/LOW -> normal
   for (const lab of LAB_PATTERNS) {
     const m = text.match(lab.regex);
     if (m) {
@@ -102,31 +102,35 @@ export function parseClinicalDocumentText(rawText: string): ParsedClinicalExtrac
     }
   }
 
+  const flagRank = (f?: string) => (f === 'critical' ? 0 : f === 'high' || f === 'low' ? 1 : 2);
+  labFindings.sort((a, b) => flagRank(a.flag) - flagRank(b.flag));
+
   // 3. Explicit Allergy / Medication header lines (common in After-Visit Summaries / MyChart)
+  // Keep ALL detected allergies and medications so polypharmacy patients never lose critical items.
   const lines = text.split('\n');
   for (const rawLine of lines) {
     const line = rawLine.trim();
-    const algMatch = line.match(/^allerg(?:y|ies)\s*:\s*(.+)$/i);
+    const algMatch = line.match(/^(?:drug\s+|known\s+)?allerg(?:y|ies)\s*:\s*(.+)$/i);
     if (algMatch && !/^(none|nkda|no known)/i.test(algMatch[1].trim())) {
       const items = algMatch[1]
         .split(/[;,]/)
         .map((s) => s.trim())
-        .filter((s) => s.length >= 2 && s.length <= 60);
+        .filter((s) => s.length >= 2 && s.length <= 80);
       for (const it of items) {
-        if (!mentionedAllergies.includes(it) && mentionedAllergies.length < 8) {
+        if (!mentionedAllergies.includes(it)) {
           mentionedAllergies.push(it);
         }
       }
     }
 
-    const medMatch = line.match(/^(?:current\s+)?medications?\s*:\s*(.+)$/i);
+    const medMatch = line.match(/^(?:current\s+|discharge\s+|home\s+|active\s+)?medications?\s*:\s*(.+)$/i);
     if (medMatch && !/^(none|n\/a)/i.test(medMatch[1].trim())) {
       const items = medMatch[1]
         .split(/[;,]/)
         .map((s) => s.trim())
-        .filter((s) => s.length >= 2 && s.length <= 80);
+        .filter((s) => s.length >= 2 && s.length <= 100);
       for (const it of items) {
-        if (!mentionedMedications.includes(it) && mentionedMedications.length < 10) {
+        if (!mentionedMedications.includes(it)) {
           mentionedMedications.push(it);
         }
       }
@@ -148,16 +152,15 @@ export function parseClinicalDocumentText(rawText: string): ParsedClinicalExtrac
   if (labFindings.length > 0) {
     summaryLines.push(
       `Labs detected (${labFindings.length}): ${labFindings
-        .slice(0, 6)
         .map((l) => `${l.name} ${l.value}${l.unit ? ` ${l.unit}` : ''}${l.flag ? ` [${l.flag.toUpperCase()}]` : ''}`)
         .join(', ')}`
     );
   }
   if (mentionedAllergies.length > 0) {
-    summaryLines.push(`Allergies listed: ${mentionedAllergies.join(', ')}`);
+    summaryLines.push(`Allergies listed (${mentionedAllergies.length}): ${mentionedAllergies.join(', ')}`);
   }
   if (mentionedMedications.length > 0) {
-    summaryLines.push(`Medications listed: ${mentionedMedications.slice(0, 5).join(', ')}`);
+    summaryLines.push(`Medications listed (${mentionedMedications.length}): ${mentionedMedications.join(', ')}`);
   }
 
   return {

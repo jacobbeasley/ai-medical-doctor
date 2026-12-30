@@ -8,8 +8,8 @@ export const LARGE_PASTE_LINE_THRESHOLD = 12;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 5;
 export const MAX_FILE_SIZE_MB = 20;
 const MAX_IMAGE_EDGE_PX = 1280;
-const MAX_PDF_PAGES_TEXT = 25;
-const MAX_SCANNED_PDF_PAGES_RENDER = 3;
+const MAX_PDF_PAGES_TEXT = 60;
+const MAX_SCANNED_PDF_PAGES_RENDER = 6;
 
 export const MULTIMODAL_IMAGE_PROVIDERS: ReadonlySet<ProviderId> = new Set([
   'gemini',
@@ -356,6 +356,19 @@ export function splitDataUrl(dataUrl: string): { mimeType: string; base64Data: s
   return { mimeType: match[1], base64Data: match[2] };
 }
 
+/**
+ * Preserves head (65%) + tail (35%) when an extraordinarily long document exceeds
+ * a model's budget (e.g., compact on-device models), ensuring discharge medications,
+ * abnormal labs, and follow-up plans near the back of a report are NEVER dropped.
+ */
+export function budgetDocumentText(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  const headChars = Math.floor(maxChars * 0.65);
+  const tailChars = maxChars - headChars;
+  const omitted = text.length - maxChars;
+  return `${text.slice(0, headChars)}\n\n...[middle ${omitted.toLocaleString()} chars omitted for local context budget; all vitals, abnormal labs, allergies, and medications from the full document are listed above]...\n\n${text.slice(text.length - tailChars)}`;
+}
+
 export function formatAttachmentsForAgent(
   attachments: ChatAttachment[],
   compactMode: boolean
@@ -369,7 +382,8 @@ export function formatAttachmentsForAgent(
     return { promptBlock: '', images: [], extractedVitals: {}, rawCombinedText: '' };
   }
 
-  const maxCharsPerDoc = compactMode ? 4200 : 22000;
+  // Cloud models have 128K-1M context windows; preserve full multi-page reports without cutting back pages!
+  const maxCharsPerDoc = compactMode ? 8000 : 120000;
   const blocks: string[] = [];
   const images: AgentImagePart[] = [];
   const extractedVitals: VitalSigns = {};
@@ -394,15 +408,12 @@ export function formatAttachmentsForAgent(
       const meta = `${att.pageCount ?? '?'} page(s)`;
       if (att.extractedText && att.extractedText.trim().length > 0) {
         rawTexts.push(att.extractedText);
-        const truncated =
-          att.extractedText.length > maxCharsPerDoc
-            ? `${att.extractedText.slice(0, maxCharsPerDoc)}\n...[truncated from ${att.extractedText.length} chars]`
-            : att.extractedText;
+        const budgeted = budgetDocumentText(att.extractedText, maxCharsPerDoc);
         const summaryHeader = att.clinicalExtract?.summaryLines.length
-          ? `Client-Side Clinical Highlights:\n- ${att.clinicalExtract.summaryLines.join('\n- ')}\n\n`
+          ? `Client-Side Clinical Highlights (Extracted Across Entire Document):\n- ${att.clinicalExtract.summaryLines.join('\n- ')}\n\n`
           : '';
         blocks.push(
-          `[Attached PDF Document: "${att.name}" (${meta})]\n${summaryHeader}Extracted Text:\n${truncated}`
+          `[Attached PDF Document: "${att.name}" (${meta})]\n${summaryHeader}Extracted Text:\n${budgeted}`
         );
       } else if (att.scannedPageImages && att.scannedPageImages.length > 0) {
         for (let i = 0; i < att.scannedPageImages.length; i++) {
@@ -423,15 +434,12 @@ export function formatAttachmentsForAgent(
       }
     } else if ((att.kind === 'pasted_text' || att.kind === 'text_file') && att.extractedText) {
       rawTexts.push(att.extractedText);
-      const truncated =
-        att.extractedText.length > maxCharsPerDoc
-          ? `${att.extractedText.slice(0, maxCharsPerDoc)}\n...[truncated from ${att.extractedText.length} chars]`
-          : att.extractedText;
+      const budgeted = budgetDocumentText(att.extractedText, maxCharsPerDoc);
       const summaryHeader = att.clinicalExtract?.summaryLines.length
-        ? `Client-Side Clinical Highlights:\n- ${att.clinicalExtract.summaryLines.join('\n- ')}\n\n`
+        ? `Client-Side Clinical Highlights (Extracted Across Entire Document):\n- ${att.clinicalExtract.summaryLines.join('\n- ')}\n\n`
         : '';
       blocks.push(
-        `[Attached ${att.kind === 'pasted_text' ? 'Pasted Clinical Text' : 'Text File'}: "${att.name}" (${att.charCount ?? att.extractedText.length} chars)]\n${summaryHeader}${truncated}`
+        `[Attached ${att.kind === 'pasted_text' ? 'Pasted Clinical Text' : 'Text File'}: "${att.name}" (${att.charCount ?? att.extractedText.length} chars)]\n${summaryHeader}${budgeted}`
       );
     }
   }
@@ -456,9 +464,9 @@ export function compactAttachmentsForStorage(attachments?: ChatAttachment[]): Ch
     if (copy.scannedPageImages && copy.scannedPageImages.length > 1) {
       copy.scannedPageImages = copy.scannedPageImages.slice(0, 1);
     }
-    // Cap persisted extracted text to 35k chars per attachment
-    if (copy.extractedText && copy.extractedText.length > 35000) {
-      copy.extractedText = `${copy.extractedText.slice(0, 35000)}\n…[truncated in local history]`;
+    // Cap persisted extracted text to 120k chars per attachment (head+tail if larger)
+    if (copy.extractedText && copy.extractedText.length > 120000) {
+      copy.extractedText = budgetDocumentText(copy.extractedText, 120000);
     }
     // If single image data URL is very large (> 320 KB base64), mark previewOnly after initial turn
     if (copy.imageDataUrl && copy.imageDataUrl.length > 320000) {

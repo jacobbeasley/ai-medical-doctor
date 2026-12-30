@@ -1,4 +1,5 @@
 import { getArticleById } from '../kb';
+import { getCachedDrugById } from '../kb/drugSafety';
 import { getCachedMedlineTopicById } from '../kb/medlinePlus';
 import type { ChatSession } from '../types/ai';
 import type { DispositionTier, HealthProfile } from '../types/medical';
@@ -170,7 +171,7 @@ export function generateSbarMarkdown(session: ChatSession, profile: HealthProfil
     }
   }
 
-  if (c.citedKbIds.length > 0 || c.citedMedlineIds.length > 0) {
+  if (c.citedKbIds.length > 0 || c.citedMedlineIds.length > 0 || (c.citedDrugIds?.length ?? 0) > 0) {
     lines.push('');
     lines.push('## Sources & Clinical References Consulted');
     for (const kbId of c.citedKbIds) {
@@ -186,6 +187,14 @@ export function generateSbarMarkdown(session: ChatSession, profile: HealthProfil
         lines.push(`- **NIH MedlinePlus: ${mp.title}** (${mp.url})`);
       } else {
         lines.push(`- **NIH MedlinePlus:** \`${mpId}\``);
+      }
+    }
+    for (const drId of c.citedDrugIds ?? []) {
+      const dr = getCachedDrugById(drId);
+      if (dr) {
+        lines.push(`- **FDA Drug Safety (DailyMed): ${dr.genericName}** (${dr.dailymedUrl})`);
+      } else {
+        lines.push(`- **FDA Drug Safety:** \`${drId}\``);
       }
     }
   }

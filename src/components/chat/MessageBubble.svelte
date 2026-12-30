@@ -13,6 +13,7 @@
   }
 
   let { sessionId, message }: Props = $props();
+  let fullDocIds = $state<Record<string, boolean>>({});
 
   let renderedHtml = $derived(renderClinicalMarkdown(message.content));
 
@@ -24,6 +25,8 @@
     if (!id) return;
     if (kind === 'mp') {
       appState.openMedlineTopic(id, true);
+    } else if (kind === 'drug') {
+      appState.openDrugSafety(id, true);
     } else if (kind === 'skill') {
       appState.openWikiSkills(true);
     } else {
@@ -76,7 +79,18 @@
                     </div>
                   {/if}
                   {#if att.extractedText}
-                    <pre class="msg-doc-pre">{att.extractedText.slice(0, 1500)}{att.extractedText.length > 1500 ? '\n…' : ''}</pre>
+                    <pre class="msg-doc-pre">{fullDocIds[att.id] || att.extractedText.length <= 2400 ? att.extractedText : `${att.extractedText.slice(0, 2400)}\n…`}</pre>
+                    {#if att.extractedText.length > 2400}
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        onclick={() => (fullDocIds = { ...fullDocIds, [att.id]: !fullDocIds[att.id] })}
+                      >
+                        {fullDocIds[att.id]
+                          ? 'Show less'
+                          : `Show full text (${att.extractedText.length.toLocaleString()} chars)`}
+                      </button>
+                    {/if}
                   {:else if att.imageDataUrl}
                     <img src={att.imageDataUrl} alt="{att.name} page 1" class="msg-att-img" />
                   {/if}

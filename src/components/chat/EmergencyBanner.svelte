@@ -38,7 +38,7 @@
       <p class="em-action">{topAlert.immediateAction}</p>
       {#if alerts.length > 1}
         <ul class="em-extra">
-          {#each alerts.slice(1, 4) as extra}
+          {#each [...alerts].sort((a, b) => a.tier - b.tier).slice(1) as extra}
             <li><strong>[Tier {extra.tier}]</strong> {extra.title} — {extra.reason}</li>
           {/each}
         </ul>

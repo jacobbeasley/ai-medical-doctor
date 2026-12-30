@@ -479,10 +479,15 @@ class ProfileStore {
 
   serializeForAI(compact = false): Record<string, unknown> {
     const p = this.profile;
-    const pinnedAndRecent = [...p.memories]
-      .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt))
-      .slice(0, compact ? 5 : 15)
-      .map((m) => `[${m.category}] ${m.note}`);
+    const pinned = p.memories.filter((m) => m.pinned);
+    const unpinned = p.memories
+      .filter((m) => !m.pinned)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    // Always preserve ALL pinned memories (even in compact mode) + generous recent history
+    const selectedMemories = compact
+      ? [...pinned, ...unpinned.slice(0, 8)]
+      : [...pinned, ...unpinned.slice(0, Math.max(0, 50 - pinned.length))];
 
     return {
       enabled: true,
@@ -497,9 +502,9 @@ class ProfileStore {
         highRiskFlag: m.highRiskFlag !== 'none' ? m.highRiskFlag : undefined
       })),
       chronicConditions: p.chronicConditions,
-      pastSurgeries: compact ? undefined : p.pastSurgeries,
+      pastSurgeries: p.pastSurgeries.length ? p.pastSurgeries : undefined,
       baselineVitals: p.baselineVitals.bp || p.baselineVitals.restingHr ? p.baselineVitals : undefined,
-      savedMemories: pinnedAndRecent
+      savedMemories: selectedMemories.map((m) => `[${m.category}${m.pinned ? ' · PINNED' : ''}] ${m.note}`)
     };
   }
 }

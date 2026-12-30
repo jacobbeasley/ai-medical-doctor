@@ -7,6 +7,7 @@
   }
 
   let { toolCalls }: Props = $props();
+  let expandedJsonIds = $state<Record<string, boolean>>({});
 
   function toolMeta(name: string): { icon: string; label: string } {
     switch (name) {
@@ -18,6 +19,10 @@
         return { icon: '📖', label: 'Read Triage Monograph' };
       case 'search_medlineplus':
         return { icon: '🏛️', label: 'NIH MedlinePlus Lookup' };
+      case 'get_medlineplus_topic':
+        return { icon: '📚', label: 'Read Full NIH MedlinePlus Topic' };
+      case 'lookup_medication_safety':
+        return { icon: '💊', label: 'FDA Drug Safety Lookup' };
       case 'load_clinical_skill':
         return { icon: '📋', label: 'Loaded Nursing Skill' };
       case 'check_symptom_differential':
@@ -50,10 +55,14 @@
           ? `${urg} urgent flag(s)`
           : '0 critical triggers';
     }
-    if (tc.name === 'search_medical_kb' || tc.name === 'search_medlineplus') {
+    if (
+      tc.name === 'search_medical_kb' ||
+      tc.name === 'search_medlineplus' ||
+      tc.name === 'lookup_medication_safety'
+    ) {
       return `${r.count ?? 0} match(es)`;
     }
-    if (tc.name === 'get_kb_article' && typeof r.title === 'string') {
+    if ((tc.name === 'get_kb_article' || tc.name === 'get_medlineplus_topic') && typeof r.title === 'string') {
       return r.title;
     }
     if (tc.name === 'load_clinical_skill' && typeof r.title === 'string') {
@@ -88,6 +97,30 @@
     if (tc.name !== 'get_kb_article' || !tc.result || typeof tc.result !== 'object') return [];
     const r = tc.result as { references?: unknown };
     return Array.isArray(r.references) ? r.references.map(String) : [];
+  }
+
+  function getMedlineSingleResult(tc: ToolCallRecord): { title?: string; url?: string } {
+    if (!tc.result || typeof tc.result !== 'object') return {};
+    const r = tc.result as { title?: unknown; url?: unknown };
+    return {
+      title: typeof r.title === 'string' ? r.title : undefined,
+      url: typeof r.url === 'string' ? r.url : undefined
+    };
+  }
+
+  function getDrugMatches(tc: ToolCallRecord): Array<{ id: string; genericName: string; dailymedUrl: string }> {
+    if (tc.name !== 'lookup_medication_safety' || !tc.result || typeof tc.result !== 'object') return [];
+    const r = tc.result as { matches?: Array<{ id?: string; genericName?: string; dailymedUrl?: string }> };
+    if (!Array.isArray(r.matches)) return [];
+    return r.matches
+      .filter((m): m is { id: string; genericName: string; dailymedUrl: string } =>
+        Boolean(m && typeof m.id === 'string' && typeof m.genericName === 'string')
+      )
+      .slice(0, 3);
+  }
+
+  function formatResultJson(result: unknown): string {
+    return JSON.stringify(result, null, 2);
   }
 </script>
 
@@ -136,6 +169,24 @@
               >
                 Open Calculator in Wiki →
               </button>
+            {:else if tc.name === 'get_medlineplus_topic' && typeof tc.arguments.topic_id === 'string'}
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() => appState.openMedlineTopic(String(tc.arguments.topic_id), true)}
+              >
+                📚 Open {getMedlineSingleResult(tc).title || 'NIH Topic'} in Wiki →
+              </button>
+              {#if getMedlineSingleResult(tc).url}
+                <a
+                  href={getMedlineSingleResult(tc).url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-sm"
+                >
+                  NIH ↗
+                </a>
+              {/if}
             {:else if tc.name === 'search_medlineplus'}
               {#each getMedlineMatches(tc) as mpMatch}
                 <button
@@ -156,6 +207,26 @@
                   </a>
                 {/if}
               {/each}
+            {:else if tc.name === 'lookup_medication_safety'}
+              {#each getDrugMatches(tc) as dMatch}
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onclick={() => appState.openDrugSafety(dMatch.id, true)}
+                >
+                  💊 {dMatch.genericName} (Wiki)
+                </button>
+                {#if dMatch.dailymedUrl}
+                  <a
+                    href={dMatch.dailymedUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-sm"
+                  >
+                    FDA / DailyMed ↗
+                  </a>
+                {/if}
+              {/each}
             {/if}
           </div>
 
@@ -172,7 +243,18 @@
           {#if tc.result !== undefined}
             <div class="json-block">
               <div class="json-label">Deterministic Output {tc.durationMs !== undefined ? `(${tc.durationMs}ms)` : ''}</div>
-              <pre>{JSON.stringify(tc.result, null, 2).slice(0, 1200)}</pre>
+              <pre>{expandedJsonIds[tc.id] || formatResultJson(tc.result).length <= 2000 ? formatResultJson(tc.result) : `${formatResultJson(tc.result).slice(0, 2000)}\n…`}</pre>
+              {#if formatResultJson(tc.result).length > 2000}
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onclick={() => (expandedJsonIds = { ...expandedJsonIds, [tc.id]: !expandedJsonIds[tc.id] })}
+                >
+                  {expandedJsonIds[tc.id]
+                    ? 'Show compact JSON'
+                    : `Show full output (${formatResultJson(tc.result).length.toLocaleString()} chars)`}
+                </button>
+              {/if}
             </div>
           {/if}
         </div>

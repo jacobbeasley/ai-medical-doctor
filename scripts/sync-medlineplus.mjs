@@ -28,7 +28,8 @@ function decodeXmlEntities(str) {
 
 function stripHtmlToPlainText(html) {
   const decoded = decodeXmlEntities(html);
-  const full = decoded
+  // Preserve 100% of the official NIH MedlinePlus full-summary (zero length truncation!)
+  return decoded
     .replace(/<\/(p|li|h[1-6]|div|br)>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<li[^>]*>/gi, '• ')
@@ -39,11 +40,6 @@ function stripHtmlToPlainText(html) {
     .map((line) => line.trim())
     .filter(Boolean)
     .join('\n');
-
-  if (full.length <= 1500) return full;
-  const sliced = full.slice(0, 1500);
-  const lastStop = Math.max(sliced.lastIndexOf('. '), sliced.lastIndexOf('.\n'));
-  return lastStop > 400 ? sliced.slice(0, lastStop + 1).trim() : `${sliced.trim()}…`;
 }
 
 function slugify(str) {
@@ -98,7 +94,7 @@ function parseMedlinePlusXml(xml) {
     let r;
     while ((r = relRegex.exec(body)) !== null) {
       const val = decodeXmlEntities(r[1]).trim();
-      if (val && !relatedTopics.includes(val) && relatedTopics.length < 8) {
+      if (val && !relatedTopics.includes(val)) {
         relatedTopics.push(val);
       }
     }
@@ -116,8 +112,8 @@ function parseMedlinePlusXml(xml) {
     topics.push({
       id,
       title,
-      aliases: aliases.slice(0, 8),
-      groups: groups.slice(0, 5),
+      aliases,
+      groups,
       summary,
       url,
       relatedTopics

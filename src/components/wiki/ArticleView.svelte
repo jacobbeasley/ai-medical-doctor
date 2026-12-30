@@ -25,6 +25,26 @@
     }))
   );
 
+  function resolveReferenceUrl(ref: string): string | null {
+    const r = ref.toLowerCase();
+    if (r.includes('medlineplus')) {
+      const topic = ref.replace(/^.*medlineplus[:\s-]*/i, '').trim();
+      return topic
+        ? `https://vsearch.nlm.nih.gov/vivisimo/cgi-bin/query-meta?v%3Aproject=medlineplus&query=${encodeURIComponent(topic)}`
+        : 'https://medlineplus.gov/';
+    }
+    if (r.includes('cdc')) return 'https://www.cdc.gov/';
+    if (r.includes('who')) return 'https://www.who.int/';
+    if (r.includes('aha') || r.includes('acc')) return 'https://www.heart.org/';
+    if (r.includes('acog')) return 'https://www.acog.org/';
+    if (r.includes('aap')) return 'https://www.aap.org/';
+    if (r.includes('idsa')) return 'https://www.idsociety.org/';
+    if (r.includes('ninds')) return 'https://www.ninds.nih.gov/';
+    if (r.includes('fda')) return 'https://open.fda.gov/';
+    if (r.includes('ahrq')) return 'https://www.ahrq.gov/';
+    return null;
+  }
+
   function startTriageOnArticle() {
     const fresh = sessionsStore.createSession(true);
     sessionsStore.patchTriageChart(fresh.id, {
@@ -238,7 +258,15 @@
     {/if}
 
     <div class="refs">
-      <strong>Guideline References:</strong> {article.references.join(' · ')}
+      <strong>Guideline References:</strong>
+      {#each article.references as ref, i}
+        {#if i > 0} · {/if}
+        {#if resolveReferenceUrl(ref)}
+          <a href={resolveReferenceUrl(ref)} target="_blank" rel="noopener noreferrer">{ref} ↗</a>
+        {:else}
+          <span>{ref}</span>
+        {/if}
+      {/each}
     </div>
   </footer>
 </article>

@@ -14,6 +14,7 @@
   let { attachments, onRemove, onMoveTextToComposer }: Props = $props();
 
   let expandedId = $state<string | null>(null);
+  let fullTextIds = $state<Record<string, boolean>>({});
 
   let hasVisualAttachment = $derived(
     attachments.some(
@@ -107,7 +108,18 @@
           {/if}
 
           {#if expandedId === att.id && att.extractedText}
-            <pre class="att-preview">{att.extractedText.slice(0, 1800)}{att.extractedText.length > 1800 ? '\n…[preview truncated; full parsed text shared with AI]' : ''}</pre>
+            <pre class="att-preview">{fullTextIds[att.id] || att.extractedText.length <= 2400 ? att.extractedText : `${att.extractedText.slice(0, 2400)}\n…`}</pre>
+            {#if att.extractedText.length > 2400}
+              <button
+                type="button"
+                class="mini-btn"
+                onclick={() => (fullTextIds = { ...fullTextIds, [att.id]: !fullTextIds[att.id] })}
+              >
+                {fullTextIds[att.id]
+                  ? 'Collapse preview'
+                  : `Show full text (${att.extractedText.length.toLocaleString()} chars)`}
+              </button>
+            {/if}
           {/if}
         </div>
       {/each}

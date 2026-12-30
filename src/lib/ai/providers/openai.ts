@@ -61,7 +61,10 @@ export async function runOpenAiCompatibleTurn(
   callbacks: ProviderStreamCallbacks,
   signal?: AbortSignal
 ): Promise<ProviderTurnResult> {
-  const body = {
+  const isReasoningModel = /(?:^|\/)(?:o[134](?:-|$)|gpt-5|deepseek-r1|qwq)/i.test(request.model);
+  const isOpenRouter = endpointUrl.includes('openrouter.ai');
+
+  const body: Record<string, unknown> = {
     model: request.model,
     stream: true,
     messages: buildOpenAiMessages(request.systemPrompt, request.messages),
@@ -75,6 +78,20 @@ export async function runOpenAiCompatibleTurn(
     })),
     tool_choice: 'auto'
   };
+
+  if (isOpenRouter) {
+    body.max_tokens = request.maxOutputTokens ?? 8192;
+    if (isReasoningModel && request.thinkingLevel) {
+      body.reasoning = { effort: request.thinkingLevel };
+    }
+  } else if (isReasoningModel) {
+    body.max_completion_tokens = request.maxOutputTokens ?? 16384;
+    if (request.thinkingLevel) {
+      body.reasoning_effort = request.thinkingLevel;
+    }
+  } else {
+    body.max_tokens = request.maxOutputTokens ?? 8192;
+  }
 
   const res = await fetch(endpointUrl, {
     method: 'POST',
@@ -123,12 +140,15 @@ export async function runOpenAiCompatibleTurn(
   }
 
   let text = '';
+  let finishReason = '';
+  let malformedToolCallCount = 0;
   const partialCalls = new Map<number, { id: string; name: string; argsRaw: string }>();
 
   for await (const sse of parseSseStream(res.body, signal)) {
     if (!sse.data || sse.data === '[DONE]') continue;
     let chunk: {
       choices?: Array<{
+        finish_reason?: string | null;
         delta?: {
           content?: string | null;
           tool_calls?: Array<{
@@ -145,7 +165,11 @@ export async function runOpenAiCompatibleTurn(
       continue;
     }
 
-    const delta = chunk.choices?.[0]?.delta;
+    const choice = chunk.choices?.[0];
+    if (typeof choice?.finish_reason === 'string' && choice.finish_reason) {
+      finishReason = choice.finish_reason;
+    }
+    const delta = choice?.delta;
     if (!delta) continue;
 
     if (typeof delta.content === 'string' && delta.content) {
@@ -177,6 +201,7 @@ export async function runOpenAiCompatibleTurn(
         try {
           args = JSON.parse(entry.argsRaw) as Record<string, unknown>;
         } catch {
+          malformedToolCallCount++;
           args = {};
         }
       }
@@ -188,7 +213,14 @@ export async function runOpenAiCompatibleTurn(
     })
     .filter((tc) => tc.name.length > 0);
 
-  return { text, toolCalls };
+  const truncated = finishReason === 'length' || malformedToolCallCount > 0;
+  return {
+    text,
+    toolCalls,
+    truncated: truncated || undefined,
+    stopReason: finishReason || undefined,
+    malformedToolCallCount: malformedToolCallCount || undefined
+  };
 }
 
 export const openaiProvider: ProviderAdapter = {

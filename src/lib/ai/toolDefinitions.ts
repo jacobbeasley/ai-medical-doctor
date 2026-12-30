@@ -20,6 +20,8 @@ export const CLINICAL_TOOLS: ToolDefinition[] = [
             'gastro_renal',
             'neuro_heent',
             'msk_derm',
+            'pediatric_ob',
+            'tox_specialty',
             'systemic_care'
           ],
           description: 'Optional body-system category filter.'
@@ -72,7 +74,7 @@ export const CLINICAL_TOOLS: ToolDefinition[] = [
   {
     name: 'search_medlineplus',
     description:
-      'Search the Tier 2 public-domain NIH MedlinePlus encyclopedia (~1,000+ English health topics) for broader conditions outside Tier 1 triage protocols.',
+      'Search the Tier 2 public-domain NIH MedlinePlus encyclopedia (1,017 English health topics) for conditions outside Tier 1 triage protocols.',
     parameters: {
       type: 'object',
       properties: {
@@ -83,6 +85,40 @@ export const CLINICAL_TOOLS: ToolDefinition[] = [
         limit: {
           type: 'integer',
           description: 'Maximum results (1–5, default 3).'
+        }
+      },
+      required: ['query']
+    }
+  },
+  {
+    name: 'get_medlineplus_topic',
+    description:
+      'Retrieve the complete, untruncated NIH MedlinePlus topic summary, all aliases, related topics, and official medlineplus.gov URL by topic_id.',
+    parameters: {
+      type: 'object',
+      properties: {
+        topic_id: {
+          type: 'string',
+          description: 'Exact MedlinePlus topic ID returned by search_medlineplus (e.g., "mp-giant-cell-arteritis").'
+        }
+      },
+      required: ['topic_id']
+    }
+  },
+  {
+    name: 'lookup_medication_safety',
+    description:
+      'Search the Tier 3 public-domain FDA Drug Labeling (openFDA / DailyMed) safety index (~148 top Rx & OTC meds) for Boxed Warnings, contraindications, major drug interactions, pregnancy cautions, and high-risk flags.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Generic name, brand name, or drug class (e.g., "Eliquis", "sertraline", "linezolid", "lamotrigine", "ibuprofen").'
+        },
+        limit: {
+          type: 'integer',
+          description: 'Maximum results (1–4, default 2).'
         }
       },
       required: ['query']
@@ -105,7 +141,9 @@ export const CLINICAL_TOOLS: ToolDefinition[] = [
             'top-down-disposition',
             'teach-back-safety-netting',
             'sbar-clinical-handoff',
-            'symptom-pathways'
+            'symptom-pathways',
+            'pediatric-and-ob-triage',
+            'medication-and-toxidrome-screen'
           ],
           description: 'ID of the clinical triage skill to load.'
         }
@@ -191,7 +229,10 @@ export const CLINICAL_TOOLS: ToolDefinition[] = [
             'qsofa',
             'befast',
             'vitals_check',
-            'dehydration'
+            'dehydration',
+            'alvarado',
+            'ottawa_ankle_knee',
+            'peds_vitals_fever'
           ],
           description: 'Calculator identifier.'
         },

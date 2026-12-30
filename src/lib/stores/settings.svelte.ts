@@ -3,6 +3,7 @@ import type {
   KeyStorageMode,
   ProviderId,
   ProviderSettings,
+  ReasoningDepth,
   WebGPUCapability
 } from '../types/ai';
 import {
@@ -29,6 +30,7 @@ export function createDefaultSettings(): ProviderSettings {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     activeProvider: 'gemini',
     keyStorageMode: 'local',
+    reasoningDepth: 'auto',
     models: { ...DEFAULT_MODELS },
     openaiBaseUrl: 'https://api.openai.com/v1',
     keys: {
@@ -65,10 +67,19 @@ function loadInitialSettings(): ProviderSettings {
     openai: (keyStorageMode === 'session' ? sessionKeys?.openai : saved?.keys?.openai) || ''
   };
 
+  const validDepth =
+    saved?.reasoningDepth === 'auto' ||
+    saved?.reasoningDepth === 'low' ||
+    saved?.reasoningDepth === 'medium' ||
+    saved?.reasoningDepth === 'high'
+      ? saved.reasoningDepth
+      : 'auto';
+
   return {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     activeProvider: saved?.activeProvider ?? def.activeProvider,
     keyStorageMode,
+    reasoningDepth: validDepth,
     models: {
       ...def.models,
       ...(saved?.models ?? {})
@@ -184,6 +195,11 @@ class SettingsStore {
 
   setKeyStorageMode(mode: KeyStorageMode): void {
     this.data.keyStorageMode = mode;
+    this.persist();
+  }
+
+  setReasoningDepth(depth: ReasoningDepth): void {
+    this.data.reasoningDepth = depth;
     this.persist();
   }
 

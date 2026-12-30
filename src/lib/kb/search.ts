@@ -44,7 +44,31 @@ const CLINICAL_SYNONYMS: Record<string, string[]> = {
   'aleve': ['naproxen', 'nsaid', 'otc', 'analgesics', 'safety'],
   'heartburn': ['gerd', 'acid', 'reflux', 'peptic', 'ulcer'],
   'gallbladder': ['cholecystitis', 'biliary', 'colic', 'gallstones'],
-  'appendix': ['appendicitis', 'right', 'lower', 'quadrant']
+  'appendix': ['appendicitis', 'right', 'lower', 'quadrant'],
+  'barking cough': ['croup', 'stridor', 'pediatric', 'laryngotracheobronchitis'],
+  'croup': ['croup', 'stridor', 'barking', 'pediatric'],
+  'rsv': ['rsv', 'bronchiolitis', 'infant', 'wheezing'],
+  'kawasaki': ['kawasaki', 'strawberry', 'tongue', 'misc', 'pediatric'],
+  'preeclampsia': ['preeclampsia', 'postpartum', 'pregnancy', 'hypertension', 'hellp'],
+  'testicle pain': ['testicular', 'torsion', 'scrotal', 'epididymitis'],
+  'ripping chest': ['aortic', 'dissection', 'thoracic', 'tearing'],
+  'temporal arteritis': ['giant', 'cell', 'arteritis', 'gca', 'polymyalgia', 'pmr'],
+  'polymyalgia': ['polymyalgia', 'rheumatica', 'pmr', 'giant', 'cell', 'arteritis'],
+  'guillain barre': ['guillain', 'barre', 'gbs', 'ascending', 'weakness'],
+  'bells palsy': ['bells', 'palsy', 'facial', 'paralysis', 'stroke'],
+  'broken blood vessel eye': ['subconjunctival', 'hemorrhage', 'eye', 'glaucoma'],
+  'glaucoma': ['angle', 'closure', 'glaucoma', 'eye', 'halos'],
+  'carbon monoxide': ['carbon', 'monoxide', 'co', 'poisoning', 'heater'],
+  'serotonin syndrome': ['serotonin', 'syndrome', 'toxicity', 'clonus', 'nms'],
+  'stevens johnson': ['stevens', 'johnson', 'sjs', 'ten', 'blistering', 'drug'],
+  'heat stroke': ['heat', 'stroke', 'exhaustion', 'hypothermia'],
+  'bullseye rash': ['lyme', 'erythema', 'migrans', 'tick'],
+  'tick bite': ['lyme', 'erythema', 'migrans', 'tick'],
+  'gout': ['gout', 'podagra', 'septic', 'arthritis', 'hot', 'joint'],
+  'septic arthritis': ['septic', 'arthritis', 'gout', 'hot', 'swollen', 'joint'],
+  'pancreatitis': ['pancreatitis', 'epigastric', 'back', 'lipase'],
+  'thyroid storm': ['thyroid', 'storm', 'adrenal', 'crisis', 'hyperkalemia'],
+  'high potassium': ['hyperkalemia', 'potassium', 'electrolyte', 'adrenal']
 };
 
 export function tokenize(text: string): string[] {

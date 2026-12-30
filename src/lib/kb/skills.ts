@@ -221,6 +221,61 @@ export const CLINICAL_SKILLS: ClinicalSkill[] = [
     ],
     exitCriteria:
       'Pathway-specific must-not-miss articles consulted and applicable calculators executed.'
+  },
+  {
+    id: 'pediatric-and-ob-triage',
+    title: 'Pediatric, Pregnancy & Postpartum High-Risk Triage',
+    phase: 'assess',
+    standardRef: 'AAP Pediatric Triage · ACOG / CDC Hear Her Maternal Safety',
+    whenToLoad:
+      'Whenever triaging an infant/child (< 18 yrs) OR anyone who could be pregnant or within 12 weeks postpartum.',
+    summary:
+      'Applies strict age-band pediatric vital/airway rules and lower obstetric/postpartum emergency thresholds that differ sharply from standard adult triage.',
+    checklist: [
+      'Infants < 3 months (< 90 days): ANY fever >= 100.4°F (38°C) or hypothermia <= 96.8°F = immediate Tier 2 ED sepsis workup — NO home waiting.',
+      'Pediatric Airway & Breathing: Run peds_vitals_fever; distinguish croup stridor AT REST (Tier 1/2) vs. quiet resting barking cough, and infant RSV apnea/grunting/retractions (Tier 1/2).',
+      'Pediatric Persistent Fever & Rashes: >= 5 days high fever + red non-pus eyes / strawberry tongue / swollen hands-feet / rash = Kawasaki Disease ([[kb:kawasaki-disease-misc]], Tier 2 ED); non-blanching petechiae (glass test) = Tier 1/2.',
+      'Early Pregnancy: Missed/late period + unilateral pelvic pain, spotting, shoulder-tip pain, or dizziness = Ectopic Pregnancy ([[kb:acute-abdomen-ectopic]], Tier 1/2).',
+      'Late Pregnancy & Postpartum (up to 6–12 weeks AFTER delivery!): BP >= 160/110 (even without symptoms) OR BP >= 140/90 with headache, vision flashes/blur, RUQ/epigastric pain, or dyspnea = Preeclampsia emergency ([[kb:preeclampsia-postpartum-red-flags]], Tier 1/2); postpartum period also carries 5–20x PE/DVT risk.',
+      'Pediatric Medication Cautions: Never advise aspirin in children/teens (Reye syndrome), honey < 1 yr (botulism), or OTC cough/cold syrups < 4 yrs; never advise NSAIDs in pregnancy.'
+    ],
+    keyQuestions: [
+      'For infants/children: How old in weeks/months, how many wet diapers in 24h, and are ribs pulling in or noisy breathing audible while calm?',
+      'For pregnancy/postpartum: How many weeks pregnant or weeks postpartum, and what is your current blood pressure?'
+    ],
+    pitfallsToAvoid: [
+      'Never use adult hypertension thresholds (180/120) in pregnancy/postpartum — obstetric danger starts at 140/90 with symptoms or 160/110!',
+      'Never dismiss "heartburn" (epigastric/RUQ pain) in late pregnancy or postpartum without ruling out preeclampsia/HELLP.'
+    ],
+    exitCriteria:
+      'Age-band pediatric or obstetric/postpartum red flags explicitly screened and documented.'
+  },
+  {
+    id: 'medication-and-toxidrome-screen',
+    title: 'Medication Interaction, Boxed Warning & Toxidrome Screening',
+    phase: 'determine',
+    standardRef: 'FDA SPL / DailyMed Safety · Clinical Toxicology Triage Standards',
+    whenToLoad:
+      'Whenever symptoms follow starting/combining medications, an attached med list/pill bottle/lab report is shared, or toxic/environmental exposure is suspected.',
+    summary:
+      'Pairs Tier 3 FDA Drug Labeling lookup (lookup_medication_safety) with rapid recognition of high-mortality drug reactions and environmental toxidromes.',
+    checklist: [
+      'Always call lookup_medication_safety for high-risk drugs disclosed in chat, Health Profile, or pasted/PDF discharge medication lists (anticoagulants, SSRIs/linezolid/tramadol, lamotrigine/sulfa/allopurinol, nitrates + PDE-5 inhibitors, NSAIDs, insulin/SGLT2i, immunosuppressants).',
+      'Serotonin Syndrome / NMS ([[kb:serotonin-syndrome-nms]]): SSRI/SNRI + linezolid/MAOI/tramadol/DXM with agitation, sweating, fever, rigidity, or ankle clonus -> Tier 1 911/ED.',
+      'Stevens-Johnson Syndrome / TEN ([[kb:stevens-johnson-syndrome-ten]]): New drug (1–4 wks, e.g., lamotrigine/Bactrim/allopurinol/carbamazepine) + fever + painful dusky rash + mouth/lip/eye sores or peeling skin -> Tier 2 ED Now.',
+      'Dangerous Combinations: Nitroglycerin + sildenafil/tadalafil (fatal hypotension -> Tier 1); Anticoagulant (Eliquis/Xarelto/warfarin) + NSAID/head bump/GI bleed -> Tier 2 ED; ACEi + lip/tongue swelling (angioedema -> Tier 1); SGLT2i + vomiting/malaise (euglycemic DKA even with normal glucose!).',
+      'Environmental Toxicology: Indoor fuel heater/generator + simultaneous household/pet headache/nausea = Carbon Monoxide ([[kb:carbon-monoxide-inhalational]] -> EVACUATE TO FRESH AIR + 911; standard SpO2 oximeters read falsely normal!).',
+      'Never advise stopping prescribed medications abruptly on your own — advise contacting the prescribing clinician/pharmacist or going to the ED if severe.'
+    ],
+    keyQuestions: [
+      'What prescription medications, over-the-counter drugs (including cough syrups/NSAIDs), or herbal supplements were started or changed in the past 4 weeks?'
+    ],
+    pitfallsToAvoid: [
+      'Never miss linezolid’s MAOI interaction with SSRIs or euglycemic DKA on SGLT2 inhibitors (empagliflozin/dapagliflozin).',
+      'Always include Poison Control (1-800-222-1222 in the U.S.) alongside 911/ED guidance for toxic exposures.'
+    ],
+    exitCriteria:
+      'Relevant FDA boxed warnings and major drug interactions verified via lookup_medication_safety and cited with [[drug:id]].'
   }
 ];
 

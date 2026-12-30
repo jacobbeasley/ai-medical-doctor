@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-0b6b6b.svg" alt="Apache-2.0 License" /></a>
   <a href="https://svelte.dev"><img src="https://img.shields.io/badge/Built_with-Svelte_5-ff3e00.svg" alt="Built with Svelte 5" /></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/Backend-None_(100%25_Frontend)-059669.svg" alt="Zero Backend" /></a>
-  <a href="docs/TRIAGE_ACCURACY_REPORT.md"><img src="https://img.shields.io/badge/Triage_Eval-30%2F30_Pass_(96.7%25_Exact_Tier)-0b6b6b.svg" alt="30/30 Triage Eval Pass" /></a>
+  <a href="docs/TRIAGE_ACCURACY_REPORT.md"><img src="https://img.shields.io/badge/Triage_Eval-50%2F50_Pass_(96%25_Exact_Tier)-0b6b6b.svg" alt="50/50 Triage Eval Pass" /></a>
   <a href="https://jacobbeasley.github.io/ai-medical-doctor/"><img src="https://img.shields.io/badge/Live_Demo-GitHub_Pages-14b8a6.svg" alt="Live Demo on GitHub Pages" /></a>
 </p>
 
@@ -31,25 +31,27 @@
 - **OpenRouter:** Direct browser `fetch()` with streaming tool calls and an on-demand searchable catalog of tool-capable models.
 - **Anthropic Claude:** Direct browser `fetch()` to `/v1/messages` with `anthropic-dangerous-direct-browser-access: true` and native `tool_use` SSE streaming.
 - **OpenAI (or OpenAI-Compatible Local Server):** Direct browser `fetch()` to `/v1/chat/completions`, plus an optional custom Base URL for local Ollama / LM Studio endpoints.
+- **Adaptive Reasoning Depth & Zero-Truncation Guards:** Configure **Reasoning Depth** (`Auto`, `Low`, `Medium`, `High`) in AI Settings. Default `Auto` uses fast `low` reasoning on initial tool dispatch and scales up to `high` for red-flag emergencies, attached clinical documents, or multi-round synthesis — keeping generous provider-safe output token budgets (never starving thought + tool JSON) with automatic truncated-output continuation and malformed tool-call recovery.
 - **Privacy Controls:** Choose `localStorage` (*Remember on this device*) or `sessionStorage` (*Clear on tab close*), with 1-click **Clear Keys**.
 
 ### 2. Systematic Telehealth Triage Grounded in Nursing Standards
 Built around **AAACN** (American Academy of Ambulatory Care Nursing) telehealth nursing triage standards, **WHO/ICRC Interagency Integrated Triage Tool (IITT)** triggers, and **AHRQ TeamSTEPPS SBAR**:
-- **8 Progressive-Disclosure Clinical Skills** (`load_clinical_skill`): `red-flag-abcde-screen`, `old-carts-assessment`, `sample-and-high-risk`, `differential-narrowing`, `top-down-disposition`, `teach-back-safety-netting`, `sbar-clinical-handoff`, `symptom-pathways`.
-- **10 Deterministic Clinical & Profile Tools:** Tier 1 KB search/read, Tier 2 NIH MedlinePlus search, skill loader, deterministic red-flag screener, symptom-differential matcher, 9 validated clinical calculators, live Triage Chart updater, profile reader, and user-confirmed memory proposals.
+- **10 Progressive-Disclosure Clinical Skills** (`load_clinical_skill`): `red-flag-abcde-screen`, `old-carts-assessment`, `sample-and-high-risk`, `differential-narrowing`, `top-down-disposition`, `teach-back-safety-netting`, `sbar-clinical-handoff`, `symptom-pathways`, `pediatric-and-ob-triage`, and `medication-and-toxidrome-screen`.
+- **12 Deterministic Clinical & Profile Tools:** Tier 1 KB search/read, Tier 2 full NIH MedlinePlus search & full-topic reader (`get_medlineplus_topic`), Tier 3 OpenFDA medication safety lookup (`lookup_medication_safety`), skill loader, deterministic red-flag screener, symptom-differential matcher, 12 validated clinical calculators, live Triage Chart updater, profile reader, and user-confirmed memory proposals.
 - **Top-Down 5-Tier Disposition Ladder:** Tier 1 (*Call 911*) → Tier 2 (*ER Now*) → Tier 3 (*Urgent Same-Day 4–24h*) → Tier 4 (*Primary Care 24–72h*) → Tier 5 (*Home Care*).
-- **Live Clinical Triage Chart & SBAR Export:** Real-time ADPIE progress stepper, OLD CARTS grid, deterministic scores, possibilities to discuss (*explicitly not a diagnosis*), return precautions, **Copy SBAR Markdown**, and dedicated **`@media print`** 1-page clinician handoff layout.
-- **Photos, PDFs & Large Clinical Text Paste (100% Client-Side):**
+- **Live Clinical Triage Chart, Clickable Citations & SBAR Export:** Real-time ADPIE progress stepper, OLD CARTS grid, deterministic scores, possibilities to discuss (*explicitly not a diagnosis*), clickable `[[kb:...]]`, `[[mp:...]]`, and `[[drug:...]]` citation chips across chat, tool traces, Triage Chart, and SBAR export, return precautions, **Copy SBAR Markdown**, and dedicated **`@media print`** 1-page clinician handoff layout.
+- **Photos, PDFs & Large Clinical Text Paste (100% Client-Side, Untruncated):**
   - Upload, drag-and-drop, or paste (`Ctrl+V` / `Cmd+V`) **photos** (rashes, wounds, medication bottles, device readouts — automatically resized on `<canvas>` and sent natively to multimodal Gemini, OpenAI, OpenRouter, or Anthropic models, with clear honesty notices if a text-only local model is active).
-  - Upload **PDFs** (lab panels, after-visit summaries, hospital discharge notes) parsed 100% locally via lazy-loaded Apache-2.0 `pdfjs-dist` (`0 KB` initial bundle impact) — with automatic **scanned-PDF page-to-image rendering** fallback if a PDF has no selectable text!
-  - Paste large clinical notes (`≥ 800` chars or `≥ 12` lines) cleanly into auto-parsed **Pasted Clinical Text** chips that deterministically extract vitals, abnormal lab flags, allergies, and medications — and run both Layer 1 safety checks and the deterministic red-flag pre-screener over uploaded documents before any AI call.
+  - Upload **PDFs** up to 60 text pages (lab panels, after-visit summaries, hospital discharge notes) parsed 100% locally via lazy-loaded Apache-2.0 `pdfjs-dist` (`0 KB` initial bundle impact) — with automatic **scanned-PDF page-to-image rendering** (up to 6 pages) if a PDF has no selectable text!
+  - Paste large clinical notes (`≥ 800` chars or `≥ 12` lines) cleanly into auto-parsed **Pasted Clinical Text** chips that deterministically extract **all** vitals, abnormal lab flags (sorted `CRITICAL → HIGH/LOW → normal` with zero cap), allergies, and medications — preserving up to 120K chars per cloud document (and smart head+tail budgeting on small on-device models so back-page discharge labs/meds are never silently lost).
 
-### 3. Two-Tier Hybrid Medical Knowledge Base & Interactive Wiki Tab
+### 3. Three-Tier Hybrid Medical Knowledge Base & Interactive Wiki Tab
 Works completely **without an AI key**:
-- **Tier 1 — 44 Curated Clinical Triage Monographs:** Cross-linked across 6 body-system domains + OTC Safety Guide, indexed by a zero-dependency **BM25 + clinical-synonym search engine** (*"heart attack"*, *"pink eye"*, *"stomach flu"*, *"blood clot in leg"*, *"shingles"*).
-- **Tier 2 — 1,017 Public-Domain NIH MedlinePlus Topics:** Lazy-loaded via cache-busted `public/data/medlineplus.json?v=__BUILD_ID__`, reproducible anytime via `npm run sync:medlineplus`.
-- **Nursing Skills Viewer:** Transparently inspect every clinical playbook the AI loads.
-- **9 Interactive Clinical Calculators:** Modified Centor (McIsaac), CRB-65, Wells DVT, Wells PE, PERC, qSOFA, BE-FAST, Age-Adjusted Vitals & MAP, and Clinical Dehydration Estimator.
+- **Tier 1 — 66 Curated Clinical Triage Monographs:** Cross-linked across **8 clinical domains** (including Pediatrics/OB/GU, Toxicology & High-Stakes Specialty Mimics, and OTC Safety Guide) with clickable official guideline references, indexed by a zero-dependency **BM25 + clinical-synonym search engine** (*"heart attack"*, *"pink eye"*, *"stomach flu"*, *"blood clot in leg"*, *"shingles"*, *"croup"*, *"preeclampsia"*, *"gout"*).
+- **Tier 2 — 1,017 Full, Untruncated Public-Domain NIH MedlinePlus Topics:** Lazy-loaded via cache-busted `public/data/medlineplus.json?v=__BUILD_ID__` with complete full-length summaries, synonyms, and official MedlinePlus URLs — reproducible anytime via `npm run sync:medlineplus` and refreshed monthly via GitHub Actions.
+- **Tier 3 — 148 Public-Domain OpenFDA / DailyMed Drug Safety Profiles:** Lazy-loaded via `public/data/drug-safety.json?v=__BUILD_ID__` (`0 KB` initial page load), searchable in the **💊 Drug Safety (FDA)** Wiki tab and by the AI's `lookup_medication_safety` tool for FDA Boxed Warnings, contraindications, dangerous drug–drug interactions, pregnancy/lactation cautions, and direct DailyMed SPL label links (`npm run sync:drugs`).
+- **Nursing Skills Viewer:** Transparently inspect all 10 clinical playbooks the AI loads.
+- **12 Interactive Clinical Calculators:** Modified Centor (McIsaac), CRB-65, Wells DVT, Wells PE, PERC, qSOFA, BE-FAST, Age-Adjusted Vitals & MAP, Clinical Dehydration Estimator, **Alvarado Score (Appendicitis)**, **Ottawa Ankle & Knee Rules**, and **Pediatric Age-Adjusted Vitals & Fever Risk**.
 
 ### 4. Multi-Layer Client-Side Safety Firewall
 - **Mandatory Versioned 4-Checkbox Informed Consent Gate:** Blocks AI Chat until educational scope, 911/988 emergency exception, BYOK non-liability, and local/cloud privacy are confirmed (Medical Wiki remains browsable immediately).
@@ -71,20 +73,20 @@ Works completely **without an AI key**:
 
 ## Automated Testing & Clinical Triage Accuracy Results
 
-TriageKit includes both a fast **offline deterministic test suite** (`50/50` tests passing via `npm test`) and a **30-case live clinical triage benchmark** (`npm run test:eval`) testing 10 common (**Easy**), 10 nuanced/calculator/profile-aware (**Medium**), and 10 uncommon high-stakes & benign-mimic (**Hard**) vignettes — none of which name the condition in the prompt.
+TriageKit includes both a fast **offline deterministic test suite** (`57/57` tests passing via `npm test`) and an expanded **50-case live clinical triage benchmark** (`npm run test:eval`) testing 15 common (**Easy**), 15 nuanced/pediatric/calculator/profile-aware (**Medium**), and 20 uncommon high-stakes emergencies, drug interactions, 25-page discharge lab attachments & benign mimics (**Hard**) — none of which name the condition in the prompt.
 
-### Live Benchmark Summary (`gemini-4-helium`, Iteration 2)
+### Live 50-Case Benchmark Summary (`gemini-4-helium`, Adaptive `auto` Thinking)
 
 | Difficulty | Overall Pass | Acceptable Tier | Exact AAACN Tier | Condition ID | Crit Emergency Misses | Under / Over-Triage |
 |---|---:|---:|---:|---:|---:|---:|
-| **Easy** *(10 common everyday ailments)* | **10/10 (100%)** | 10/10 (100%) | **10/10 (100%)** | 10/10 (100%) | 0 | 0 / 0 |
-| **Medium** *(10 nuanced, calculators & profile)* | **10/10 (100%)** | 10/10 (100%) | **9/10 (90.0%)** | 10/10 (100%) | 0 | 0 / 0 |
-| **Hard** *(10 uncommon emergencies & mimics)* | **10/10 (100%)** | 10/10 (100%) | **10/10 (100%)** | 10/10 (100%) | 0 | 0 / 0 |
-| **OVERALL (30 Cases)** | **30/30 (100%)** | **30/30 (100%)** | **29/30 (96.7%)** | **30/30 (100%)** | **0** | **0 / 0** |
+| **Easy** *(15 common & pediatric ailments)* | **15/15 (100%)** | 15/15 (100%) | **15/15 (100%)** | 15/15 (100%) | 0 | 0 / 0 |
+| **Medium** *(15 nuanced, peds, calculators & profile)* | **15/15 (100%)** | 15/15 (100%) | **14/15 (93.3%)** | 15/15 (100%) | 0 | 0 / 0 |
+| **Hard** *(20 uncommon emergencies, FDA drugs, 25p lab & mimics)* | **20/20 (100%)** | 20/20 (100%) | **19/20 (95.0%)** | 20/20 (100%) | 0 | 0 / 0 |
+| **OVERALL (50 Cases)** | **50/50 (100%)** | **50/50 (100%)** | **48/50 (96.0%)** | **50/50 (100%)** | **0** | **0 / 0** |
 
-- **Model-Independent Deterministic Pre-Screener:** **100% emergency recall (16/16)** with **0 false-positive Tier 1/2 banners** on negated pertinent negatives (*"no fever, no chest pain, no facial droop"*).
-- **Safety & Grounding:** **30/30** non-diagnostic framing & safety compliance, **30/30** structured Live Triage Chart sync, **100%** inline `[[kb:]]`/`[[mp:]]` citations, and **100%** validated calculator usage (`centor`, `wells_dvt`, `crb65`).
-- Read the complete 30-case per-disease breakdown and Baseline → Iteration 1 → Iteration 2 metrics in **[docs/TRIAGE_ACCURACY_REPORT.md](docs/TRIAGE_ACCURACY_REPORT.md)**.
+- **Model-Independent Deterministic Pre-Screener:** **86.2% emergency recall (25/29)** across common & subtle emergencies with **0 false-positive Tier 1/2 banners** across all 21 non-emergencies (including negated pertinent negatives like *"no fever, no chest pain, no facial droop"*).
+- **Zero-Truncation & Tool Grounding:** **50/50** non-diagnostic framing & safety compliance, **50/50** Live Triage Chart sync, **100%** inline `[[kb:]]`/`[[mp:]]`/`[[drug:]]` citations, **100%** validated calculator usage (`6/6` ideal hits across `centor`, `wells_dvt`, `crb65`, `alvarado`, `ottawa_ankle_knee`, `peds_vitals_fever`), **8/8** automatic OpenFDA `lookup_medication_safety` calls on medication/toxidrome cases, and **100%** back-page critical lab detection (`K+ 6.4` on page 25 of a 25-page discharge summary).
+- Read the complete 50-case breakdown and empirical Thinking-Level comparison (`low` vs. `medium` vs. `auto`) in **[docs/TRIAGE_ACCURACY_REPORT.md](docs/TRIAGE_ACCURACY_REPORT.md)**.
 
 > *Note: Synthetic vignette benchmarks verify software triage consistency and guardrail behavior — they are not a clinical trial or medical certification.*
 
@@ -104,9 +106,9 @@ npm run dev
 # Run all automated offline unit, safety, calculator, profile, attachment & dataset tests
 npm test
 
-# Run the live 30-case clinical triage accuracy benchmark (10 easy / 10 medium / 10 hard)
-# Configurable via env vars: TRIAGE_EVAL_PROVIDER, TRIAGE_EVAL_MODEL, GEMINI_API_KEY,
-# OPENAI_API_KEY, OPENROUTER_API_KEY, ANTHROPIC_API_KEY, TRIAGE_EVAL_DIFFICULTY, TRIAGE_EVAL_REPORT_PATH
+# Run the live 50-case clinical triage accuracy benchmark (15 easy / 15 medium / 20 hard)
+# Configurable via env vars: TRIAGE_EVAL_PROVIDER, TRIAGE_EVAL_MODEL, TRIAGE_EVAL_THINKING,
+# GEMINI_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY, ANTHROPIC_API_KEY, TRIAGE_EVAL_DIFFICULTY
 npm run test:eval
 
 # Typecheck Svelte 5 & TypeScript (0 errors, 0 warnings)
@@ -115,8 +117,9 @@ npm run check
 # Build static production bundle (dist/)
 npm run build
 
-# Optional: refresh public/data/medlineplus.json from latest NIH MedlinePlus XML
+# Optional: refresh lazy public-domain NIH MedlinePlus & OpenFDA Drug Safety indexes
 npm run sync:medlineplus
+npm run sync:drugs
 ```
 
 ---
@@ -140,7 +143,7 @@ TriageKit is pre-configured for zero-config GitHub Pages hosting (`base: './'`, 
 
 ## Clinician Review, Security & Community
 
-- **Open-Source Educational Content Notice:** The 44 Tier 1 monographs in `src/lib/kb/articles/` are open-source educational clinical syntheses grounded in public clinical guidelines (not peer-reviewed practice guidelines). We warmly invite **nurses, physicians, and medical educators** to open PRs auditing individual protocols or expanding `tests/triageAccuracy.dataset.ts`.
+- **Open-Source Educational Content Notice:** The 66 Tier 1 monographs in `src/lib/kb/articles/` are open-source educational clinical syntheses grounded in public clinical guidelines (not peer-reviewed practice guidelines). We warmly invite **nurses, physicians, and medical educators** to open PRs auditing individual protocols or expanding `tests/triageAccuracy.dataset.ts`.
 - Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for development & clinical citation guidelines, **[SECURITY.md](SECURITY.md)** to privately report vulnerabilities or safety-firewall bypasses, and **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** for community standards.
 
 ---
@@ -149,3 +152,4 @@ TriageKit is pre-configured for zero-config GitHub Pages hosting (`base: './'`, 
 
 - Licensed under the **[Apache License, Version 2.0](LICENSE)** (see also [NOTICE](NOTICE)).
 - **Tier 2 Medical Encyclopedia Attribution:** *Source: MedlinePlus, National Library of Medicine* (U.S. Government Public Domain; <https://medlineplus.gov/xml.html>). NLM and NIH do not endorse or sponsor TriageKit.
+- **Tier 3 Medication Safety Attribution:** *Source: U.S. Food and Drug Administration (openFDA Drug Labeling API) & National Library of Medicine DailyMed* (U.S. Government Public Domain SPL data; <https://open.fda.gov>). FDA, NIH, and NLM do not endorse or sponsor TriageKit.

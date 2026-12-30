@@ -46,6 +46,7 @@ export function createEmptyTriageChart(): TriageChart {
     sbarNotes: {},
     citedKbIds: [],
     citedMedlineIds: [],
+    citedDrugIds: [],
     updatedAt: new Date().toISOString()
   };
 }
@@ -281,10 +282,18 @@ class SessionsStore {
     this.persist();
   }
 
-  addCitation(sessionId: string, kind: 'kb' | 'mp', id: string): void {
+  addCitation(sessionId: string, kind: 'kb' | 'mp' | 'drug', id: string): void {
     const session = this.sessions.find((s) => s.id === sessionId);
     if (!session) return;
-    const arr = kind === 'kb' ? session.chart.citedKbIds : session.chart.citedMedlineIds;
+    if (kind === 'drug' && !session.chart.citedDrugIds) {
+      session.chart.citedDrugIds = [];
+    }
+    const arr =
+      kind === 'kb'
+        ? session.chart.citedKbIds
+        : kind === 'mp'
+          ? session.chart.citedMedlineIds
+          : (session.chart.citedDrugIds as string[]);
     if (!arr.includes(id)) {
       arr.push(id);
       this.persist();

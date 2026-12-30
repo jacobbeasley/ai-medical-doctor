@@ -16,6 +16,7 @@ interface MinimalMLCEngine {
     completions: {
       create: (req: Record<string, unknown>) => Promise<{
         choices?: Array<{
+          finish_reason?: string | null;
           message?: {
             content?: string | null;
           };
@@ -160,27 +161,31 @@ export const webllmProvider: ProviderAdapter = {
       ];
 
       let rawContent = '';
+      let hitLengthCap = false;
+      const localMaxTokens = Math.max(request.maxOutputTokens ?? 2048, 1536);
       try {
         const res = await engine.chat.completions.create({
           messages,
           temperature: 0.2,
-          max_tokens: 900,
+          max_tokens: localMaxTokens,
           response_format: {
             type: 'json_object',
             schema: JSON.stringify(LOCAL_TOOL_RESPONSE_SCHEMA)
           }
         });
         rawContent = res.choices?.[0]?.message?.content ?? '';
+        hitLengthCap = res.choices?.[0]?.finish_reason === 'length';
       } catch (schemaErr) {
         if (signal?.aborted) throw schemaErr;
         // Fallback to plain json_object if schema constraint fails on a given model build
         const res = await engine.chat.completions.create({
           messages,
           temperature: 0.2,
-          max_tokens: 900,
+          max_tokens: localMaxTokens,
           response_format: { type: 'json_object' }
         });
         rawContent = res.choices?.[0]?.message?.content ?? '';
+        hitLengthCap = res.choices?.[0]?.finish_reason === 'length';
       }
 
       if (signal?.aborted) {
@@ -188,6 +193,10 @@ export const webllmProvider: ProviderAdapter = {
       }
 
       const parsed = parseLocalEnvelopeOutput(rawContent);
+      if (hitLengthCap) {
+        parsed.truncated = true;
+        parsed.stopReason = 'length';
+      }
       if (parsed.text && parsed.toolCalls.length === 0) {
         callbacks.onTextDelta?.(parsed.text);
       }

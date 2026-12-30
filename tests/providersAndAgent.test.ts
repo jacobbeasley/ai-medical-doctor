@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runTriageAgentTurn } from '../src/lib/ai/agentLoop';
+import { resolveEffectiveThinkingLevel, runTriageAgentTurn } from '../src/lib/ai/agentLoop';
 import { anthropicProvider } from '../src/lib/ai/providers/anthropic';
 import { browserAiProvider, checkBrowserAiAvailability } from '../src/lib/ai/providers/browserAi';
 import { geminiProvider } from '../src/lib/ai/providers/gemini';
@@ -333,5 +333,67 @@ describe('End-to-End Multi-Round Agent Tool Loop', () => {
     expect(chartTier).toBe(3);
     expect(props[0]?.status).toBe('pending');
     expect(result.assistantText).toContain('[[kb:acute-pharyngitis]]');
+  });
+
+  it('tunes adaptive thinking levels and recovers seamlessly from truncated responses or broken tool JSON', async () => {
+    expect(
+      resolveEffectiveThinkingLevel({
+        reasoningDepth: 'auto',
+        round: 0,
+        hasCriticalFlags: false,
+        hasAttachments: false,
+        priorToolsCount: 0
+      })
+    ).toBe('low');
+    expect(
+      resolveEffectiveThinkingLevel({
+        reasoningDepth: 'auto',
+        round: 1,
+        hasCriticalFlags: true,
+        hasAttachments: false,
+        priorToolsCount: 2
+      })
+    ).toBe('high');
+    expect(
+      resolveEffectiveThinkingLevel({
+        reasoningDepth: 'medium',
+        round: 0,
+        hasCriticalFlags: true,
+        hasAttachments: true,
+        priorToolsCount: 0
+      })
+    ).toBe('medium');
+
+    // Verify seamless continuation when a provider signals truncated output (e.g., max_tokens / incomplete)
+    let callNum = 0;
+    const truncatingAdapter: ProviderAdapter = {
+      id: 'anthropic',
+      async runTurn(_req, callbacks) {
+        callNum++;
+        if (callNum === 1) {
+          const part1 = 'Based on your symptoms, possibilities include viral URI [[kb:upper-respiratory-infection]].';
+          callbacks.onTextDelta?.(part1);
+          return { text: part1, toolCalls: [], truncated: true, stopReason: 'max_tokens' };
+        }
+        const part2 = 'Return Precautions: Go to the ER immediately if breathing becomes difficult.';
+        callbacks.onTextDelta?.(part2);
+        return { text: part2, toolCalls: [], truncated: false };
+      }
+    };
+
+    const res = await runTriageAgentTurn({
+      userText: 'Mild runny nose for 2 days.',
+      priorMessages: [],
+      providerId: 'anthropic',
+      model: 'claude-sonnet-4-6',
+      includeProfile: false,
+      profile: null,
+      serializeProfile: () => ({}),
+      adapterOverride: truncatingAdapter
+    });
+
+    expect(callNum).toBe(2);
+    expect(res.assistantText).toContain('viral URI');
+    expect(res.assistantText).toContain('Return Precautions');
   });
 });

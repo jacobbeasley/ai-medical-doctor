@@ -99,6 +99,38 @@
     lethargy_or_confusion: false
   });
 
+  let alvarado = $state({
+    migration_to_rlq: true,
+    anorexia: true,
+    nausea_or_vomiting: false,
+    rlq_tenderness: true,
+    rebound_pain: false,
+    elevated_temp_over_37_3c: true,
+    leukocytosis: false,
+    left_shift_neutrophils: false
+  });
+
+  let ottawa = $state({
+    joint: 'ankle',
+    age_years: 30,
+    malleolar_bone_tenderness: false,
+    midfoot_navicular_or_5th_mt_tenderness: false,
+    unable_to_bear_weight_4_steps: false,
+    isolated_patella_tenderness: false,
+    fibular_head_tenderness: false,
+    unable_to_flex_knee_90: false
+  });
+
+  let peds = $state({
+    age_months: 18,
+    tempF: 101.2,
+    hr: 128,
+    rr: 30,
+    spo2: 98,
+    retractions_or_stridor_at_rest: false,
+    lethargy_or_poor_perfusion: false
+  });
+
   let currentParams = $derived.by<Record<string, unknown>>(() => {
     switch (activeCalc) {
       case 'centor':
@@ -119,6 +151,12 @@
         return { ...vitals };
       case 'dehydration':
         return { ...dehydration };
+      case 'alvarado':
+        return { ...alvarado };
+      case 'ottawa_ankle_knee':
+        return { ...ottawa };
+      case 'peds_vitals_fever':
+        return { ...peds };
     }
   });
 
@@ -239,6 +277,53 @@
         <label class="chk"><input type="checkbox" bind:checked={dehydration.no_urine_over_8_12h} /> No urination &gt;8–12 hours (+3)</label>
         <label class="chk"><input type="checkbox" bind:checked={dehydration.unable_to_keep_fluids_down} /> Unable to keep small sips down (+3)</label>
         <label class="chk"><input type="checkbox" bind:checked={dehydration.lethargy_or_confusion} /> Confusion, extreme drowsiness, or limpness (+4)</label>
+      {:else if activeCalc === 'alvarado'}
+        <label class="chk"><input type="checkbox" bind:checked={alvarado.migration_to_rlq} /> Pain migrated from belly button to right lower abdomen (+1)</label>
+        <label class="chk"><input type="checkbox" bind:checked={alvarado.anorexia} /> Loss of appetite / anorexia (+1)</label>
+        <label class="chk"><input type="checkbox" bind:checked={alvarado.nausea_or_vomiting} /> Nausea or vomiting (+1)</label>
+        <label class="chk"><input type="checkbox" bind:checked={alvarado.rlq_tenderness} /> Right lower quadrant tenderness / cough pain (+2)</label>
+        <label class="chk"><input type="checkbox" bind:checked={alvarado.rebound_pain} /> Rebound tenderness (+1)</label>
+        <label class="chk"><input type="checkbox" bind:checked={alvarado.elevated_temp_over_37_3c} /> Elevated temp &ge; 99.1°F / 37.3°C (+1)</label>
+        <label class="chk"><input type="checkbox" bind:checked={alvarado.leukocytosis} /> Lab WBC &gt; 10 K/uL if known (+2)</label>
+        <label class="chk"><input type="checkbox" bind:checked={alvarado.left_shift_neutrophils} /> Lab neutrophils &gt; 75% if known (+1)</label>
+      {:else if activeCalc === 'ottawa_ankle_knee'}
+        <div class="num-row">
+          <div>
+            <label class="field-label" for="ot-joint">Injured Joint</label>
+            <select id="ot-joint" class="field-select" bind:value={ottawa.joint}>
+              <option value="ankle">Ankle / Midfoot</option>
+              <option value="knee">Knee</option>
+            </select>
+          </div>
+          {#if ottawa.joint === 'knee'}
+            <div>
+              <label class="field-label" for="ot-age">Age (yrs)</label>
+              <input id="ot-age" type="number" class="field-input" bind:value={ottawa.age_years} />
+            </div>
+          {/if}
+        </div>
+        {#if ottawa.joint === 'ankle'}
+          <label class="chk"><input type="checkbox" bind:checked={ottawa.malleolar_bone_tenderness} /> Bone tenderness at posterior edge/tip of lateral or medial malleolus</label>
+          <label class="chk"><input type="checkbox" bind:checked={ottawa.midfoot_navicular_or_5th_mt_tenderness} /> Bone tenderness at base of 5th metatarsal or navicular</label>
+          <label class="chk"><input type="checkbox" bind:checked={ottawa.unable_to_bear_weight_4_steps} /> Unable to bear weight for 4 steps</label>
+        {:else}
+          <label class="chk"><input type="checkbox" bind:checked={ottawa.isolated_patella_tenderness} /> Isolated tenderness of patella (kneecap)</label>
+          <label class="chk"><input type="checkbox" bind:checked={ottawa.fibular_head_tenderness} /> Tenderness at head of fibula</label>
+          <label class="chk"><input type="checkbox" bind:checked={ottawa.unable_to_flex_knee_90} /> Unable to flex knee to 90°</label>
+          <label class="chk"><input type="checkbox" bind:checked={ottawa.unable_to_bear_weight_4_steps} /> Unable to bear weight for 4 steps</label>
+        {/if}
+      {:else if activeCalc === 'peds_vitals_fever'}
+        <div class="num-row">
+          <div><label class="field-label" for="pv-age">Age (months)</label><input id="pv-age" type="number" step="0.5" class="field-input" bind:value={peds.age_months} /></div>
+          <div><label class="field-label" for="pv-temp">Temp (°F)</label><input id="pv-temp" type="number" step="0.1" class="field-input" bind:value={peds.tempF} /></div>
+          <div><label class="field-label" for="pv-hr">HR (bpm)</label><input id="pv-hr" type="number" class="field-input" bind:value={peds.hr} /></div>
+        </div>
+        <div class="num-row">
+          <div><label class="field-label" for="pv-rr">Resp Rate (/min)</label><input id="pv-rr" type="number" class="field-input" bind:value={peds.rr} /></div>
+          <div><label class="field-label" for="pv-spo2">SpO2 (%)</label><input id="pv-spo2" type="number" class="field-input" bind:value={peds.spo2} /></div>
+        </div>
+        <label class="chk"><input type="checkbox" bind:checked={peds.retractions_or_stridor_at_rest} /> Stridor at rest or visible rib/neck retractions</label>
+        <label class="chk"><input type="checkbox" bind:checked={peds.lethargy_or_poor_perfusion} /> Extreme lethargy, limpness, or mottled perfusion</label>
       {/if}
     </div>
 

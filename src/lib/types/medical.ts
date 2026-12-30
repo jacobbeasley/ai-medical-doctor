@@ -4,6 +4,8 @@ export type MedicalCategory =
   | 'gastro_renal'
   | 'neuro_heent'
   | 'msk_derm'
+  | 'pediatric_ob'
+  | 'tox_specialty'
   | 'systemic_care';
 
 export type DispositionTier = 1 | 2 | 3 | 4 | 5;
@@ -67,6 +69,33 @@ export interface MedlinePlusDataset {
   topics: MedlinePlusTopic[];
 }
 
+export interface DrugSafetyEntry {
+  id: string;
+  genericName: string;
+  fullGenericName: string;
+  brandNames: string[];
+  aliases: string[];
+  category: string;
+  pharmClass: string[];
+  highRiskFlag: HighRiskMedFlag;
+  boxedWarning: string;
+  contraindications: string;
+  drugInteractions: string;
+  warnings: string;
+  pregnancyCaution: string;
+  adverseReactions: string;
+  indications: string;
+  dailymedUrl: string;
+}
+
+export interface DrugSafetyDataset {
+  source: string;
+  attribution: string;
+  dateGenerated: string;
+  count: number;
+  drugs: DrugSafetyEntry[];
+}
+
 export type SkillId =
   | 'red-flag-abcde-screen'
   | 'old-carts-assessment'
@@ -75,7 +104,9 @@ export type SkillId =
   | 'top-down-disposition'
   | 'teach-back-safety-netting'
   | 'sbar-clinical-handoff'
-  | 'symptom-pathways';
+  | 'symptom-pathways'
+  | 'pediatric-and-ob-triage'
+  | 'medication-and-toxidrome-screen';
 
 export interface ClinicalSkill {
   id: SkillId;
@@ -99,7 +130,10 @@ export type CalculatorId =
   | 'qsofa'
   | 'befast'
   | 'vitals_check'
-  | 'dehydration';
+  | 'dehydration'
+  | 'alvarado'
+  | 'ottawa_ankle_knee'
+  | 'peds_vitals_fever';
 
 export interface CalculatorResult {
   calculator: CalculatorId;
@@ -183,6 +217,7 @@ export interface TriageChart {
   sbarNotes: SbarNotes;
   citedKbIds: string[];
   citedMedlineIds: string[];
+  citedDrugIds?: string[];
   updatedAt: string;
 }
 

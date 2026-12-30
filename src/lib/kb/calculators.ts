@@ -84,6 +84,30 @@ export const CALCULATOR_LIST: CalculatorMeta[] = [
     category: 'GI & Fluid Balance',
     purpose: 'Grades dehydration severity (mild, moderate, severe) to distinguish oral rehydration vs. urgent IV fluids.',
     relatedArticleId: 'dehydration-rehydration'
+  },
+  {
+    id: 'alvarado',
+    name: 'Alvarado Appendicitis Score',
+    shortName: 'Alvarado (Appendicitis)',
+    category: 'Gastrointestinal / Surgical',
+    purpose: 'Stratifies clinical probability of acute appendicitis from symptoms, exam clues, and optional WBC labs.',
+    relatedArticleId: 'acute-appendicitis'
+  },
+  {
+    id: 'ottawa_ankle_knee',
+    name: 'Ottawa Ankle & Knee Rules',
+    shortName: 'Ottawa Ankle/Knee',
+    category: 'Musculoskeletal',
+    purpose: 'Validated clinical decision rule determining whether an X-ray is needed after acute ankle or knee injury.',
+    relatedArticleId: 'ankle-joint-sprains'
+  },
+  {
+    id: 'peds_vitals_fever',
+    name: 'Pediatric Age-Stratified Vitals & Fever Classifier',
+    shortName: 'Pediatric Vitals & Fever',
+    category: 'Pediatrics',
+    purpose: 'Evaluates infant and child temperature, heart rate, respiratory rate, and SpO2 across exact pediatric age bands.',
+    relatedArticleId: 'fever-evaluation'
   }
 ];
 
@@ -596,6 +620,213 @@ export function runClinicalCalculator(
         interpretation,
         recommendedAction,
         breakdown: breakdown.length ? breakdown : ['0 dehydration signs reported'],
+        disclaimer: CALC_DISCLAIMER,
+        timestamp
+      };
+    }
+
+    case 'alvarado': {
+      let score = 0;
+      const breakdown: string[] = [];
+      const add = (cond: unknown, pts: number, label: string) => {
+        if (bool(cond)) {
+          score += pts;
+          breakdown.push(`+${pts} ${label}`);
+        }
+      };
+      add(params.migration_to_rlq, 1, 'Pain migrated to right lower quadrant (RLQ)');
+      add(params.anorexia, 1, 'Anorexia (loss of appetite)');
+      add(params.nausea_or_vomiting, 1, 'Nausea or vomiting');
+      add(params.rlq_tenderness, 2, 'Right lower quadrant tenderness / pain on cough or bump');
+      add(params.rebound_pain, 1, 'Rebound tenderness / sharp pain releasing pressure');
+      add(params.elevated_temp_over_37_3c, 1, 'Elevated temperature (>= 99.1°F / 37.3°C)');
+      const wbc = num(params.wbc_k_ul);
+      if (bool(params.leukocytosis) || (wbc !== undefined && wbc > 10)) {
+        score += 2;
+        breakdown.push(`+2 Leukocytosis (WBC > 10 K/uL${wbc !== undefined ? `: ${wbc}` : ''})`);
+      }
+      add(params.left_shift_neutrophils, 1, 'Left shift (neutrophils > 75%)');
+
+      let riskLevel: CalculatorResult['riskLevel'] = 'low';
+      let interpretation = '';
+      let recommendedAction = '';
+      if (score >= 7) {
+        riskLevel = 'critical';
+        interpretation = `Alvarado Score ${score}/10: High probability of acute appendicitis.`;
+        recommendedAction = 'Go immediately to the Emergency Department (Tier 2) for urgent imaging and surgical evaluation; avoid eating or drinking.';
+      } else if (score >= 5) {
+        riskLevel = 'high';
+        interpretation = `Alvarado Score ${score}/10: Intermediate / Compatible with appendicitis (note: labs add up to 3 points if not yet drawn).`;
+        recommendedAction = 'Prompt Emergency Department evaluation (Tier 2) is strongly advised for physical exam, labs, and ultrasound/CT.';
+      } else {
+        riskLevel = 'low';
+        interpretation = `Alvarado Score ${score}/10: Lower probability, though early appendicitis can score low before labs.`;
+        recommendedAction = 'Monitor closely and seek prompt ED evaluation if RLQ pain localizes/worsens, fever rises, or vomiting develops (Tier 3–4).';
+      }
+
+      return {
+        calculator,
+        name: 'Alvarado Appendicitis Score',
+        score,
+        maxScore: 10,
+        riskLevel,
+        interpretation,
+        recommendedAction,
+        breakdown: breakdown.length ? breakdown : ['0 Alvarado criteria selected'],
+        disclaimer: CALC_DISCLAIMER,
+        timestamp
+      };
+    }
+
+    case 'ottawa_ankle_knee': {
+      const joint = String(params.joint ?? 'ankle').toLowerCase() === 'knee' ? 'knee' : 'ankle';
+      const positive: string[] = [];
+      if (joint === 'ankle') {
+        if (bool(params.malleolar_bone_tenderness)) {
+          positive.push('Bone tenderness along posterior edge/tip of lateral or medial malleolus');
+        }
+        if (bool(params.midfoot_navicular_or_5th_mt_tenderness)) {
+          positive.push('Bone tenderness at base of 5th metatarsal or navicular bone');
+        }
+        if (bool(params.unable_to_bear_weight_4_steps)) {
+          positive.push('Unable to bear weight for 4 steps both immediately and now');
+        }
+      } else {
+        const age = num(params.age_years);
+        if (age !== undefined && age >= 55) positive.push(`Age >= 55 years (${age} yrs)`);
+        if (bool(params.isolated_patella_tenderness)) positive.push('Isolated tenderness of patella (kneecap)');
+        if (bool(params.fibular_head_tenderness)) positive.push('Tenderness at head of fibula');
+        if (bool(params.unable_to_flex_knee_90)) positive.push('Unable to bend knee to 90 degrees');
+        if (bool(params.unable_to_bear_weight_4_steps)) positive.push('Unable to bear weight for 4 steps');
+      }
+
+      const isPos = positive.length > 0;
+      return {
+        calculator,
+        name: `Ottawa ${joint === 'knee' ? 'Knee' : 'Ankle'} Rules`,
+        score: isPos ? `POSITIVE (${positive.length})` : 'NEGATIVE (0)',
+        riskLevel: isPos ? 'moderate' : 'low',
+        interpretation: isPos
+          ? `Ottawa ${joint} criteria POSITIVE — clinically significant fracture cannot be ruled out without imaging.`
+          : `Ottawa ${joint} criteria NEGATIVE — near-100% sensitivity for excluding clinically significant fracture.`,
+        recommendedAction: isPos
+          ? 'Prompt Urgent Care / X-ray evaluation today (Tier 3; go to ED if obvious deformity, numb/cold foot, or open wound).'
+          : 'Supportive home care (RICE, gentle protected movement, OTC safety check — Tier 5); get checked if unable to improve in 5–7 days.',
+        breakdown: isPos ? positive : [`All Ottawa ${joint} fracture criteria negative`],
+        disclaimer: CALC_DISCLAIMER,
+        timestamp
+      };
+    }
+
+    case 'peds_vitals_fever': {
+      const ageMonths = num(params.age_months) ?? (num(params.age_years) !== undefined ? num(params.age_years)! * 12 : 24);
+      const tempF = num(params.tempF);
+      const hr = num(params.hr);
+      const rr = num(params.rr);
+      const spo2 = num(params.spo2);
+      const retractionsOrStridor = bool(params.retractions_or_stridor_at_rest);
+      const lethargyOrPoorPerfusion = bool(params.lethargy_or_poor_perfusion);
+
+      // Pediatric age-stratified HR & RR normal ceilings (PALS / APLS)
+      let bandLabel = 'Child (3–12 yrs)';
+      let hrMax = 120;
+      let rrMax = 28;
+      if (ageMonths < 1) {
+        bandLabel = 'Neonate (< 28 days)';
+        hrMax = 180;
+        rrMax = 60;
+      } else if (ageMonths < 3) {
+        bandLabel = 'Young Infant (1–3 months)';
+        hrMax = 175;
+        rrMax = 55;
+      } else if (ageMonths < 12) {
+        bandLabel = 'Infant (3–12 months)';
+        hrMax = 160;
+        rrMax = 50;
+      } else if (ageMonths < 36) {
+        bandLabel = 'Toddler (1–3 years)';
+        hrMax = 140;
+        rrMax = 40;
+      }
+
+      let severity: CalculatorResult['riskLevel'] = 'low';
+      const rank = { low: 0, moderate: 1, high: 2, critical: 3 };
+      const bump = (lvl: CalculatorResult['riskLevel']) => {
+        if (rank[lvl] > rank[severity]) severity = lvl;
+      };
+      const breakdown: string[] = [`Age Band: ${bandLabel} (${ageMonths.toFixed(1)} mo)`];
+
+      if (tempF !== undefined) {
+        if (ageMonths < 3 && (tempF >= 100.4 || tempF <= 96.8)) {
+          breakdown.push(`Temp ${tempF}°F in infant < 3 months — IMMEDIATE ED SEPSIS WORKUP!`);
+          bump('critical');
+        } else if (tempF >= 104) {
+          breakdown.push(`Temp ${tempF}°F — High fever (>= 104°F)`);
+          bump('high');
+        } else if (tempF >= 100.4) {
+          breakdown.push(`Temp ${tempF}°F — Febrile (>= 100.4°F)`);
+          bump('moderate');
+        } else {
+          breakdown.push(`Temp ${tempF}°F — Afebrile`);
+        }
+      }
+      if (hr !== undefined) {
+        if (hr > hrMax + 20) {
+          breakdown.push(`HR ${hr} bpm — Marked pediatric tachycardia (band ceiling ${hrMax})`);
+          bump('high');
+        } else if (hr > hrMax) {
+          breakdown.push(`HR ${hr} bpm — Mildly elevated for age (band ceiling ${hrMax})`);
+          bump('moderate');
+        } else {
+          breakdown.push(`HR ${hr} bpm — Within expected band (<= ${hrMax})`);
+        }
+      }
+      if (rr !== undefined) {
+        if (rr > rrMax + 10) {
+          breakdown.push(`RR ${rr}/min — Severe tachypnea for age (band ceiling ${rrMax})`);
+          bump('critical');
+        } else if (rr > rrMax) {
+          breakdown.push(`RR ${rr}/min — Elevated breathing rate for age (band ceiling ${rrMax})`);
+          bump('high');
+        } else {
+          breakdown.push(`RR ${rr}/min — Within expected band (<= ${rrMax})`);
+        }
+      }
+      if (spo2 !== undefined) {
+        if (spo2 < 90) {
+          breakdown.push(`SpO2 ${spo2}% — CRITICAL hypoxemia (< 90%)`);
+          bump('critical');
+        } else if (spo2 < 92) {
+          breakdown.push(`SpO2 ${spo2}% — Low pediatric SpO2 (< 92%)`);
+          bump('high');
+        } else {
+          breakdown.push(`SpO2 ${spo2}% — Normal`);
+        }
+      }
+      if (retractionsOrStridor) {
+        breakdown.push('Stridor at rest or chest-wall retractions present — AIRWAY/BREATHING RED FLAG');
+        bump('critical');
+      }
+      if (lethargyOrPoorPerfusion) {
+        breakdown.push('Lethargy, limpness, or mottled perfusion present — CRITICAL RED FLAG');
+        bump('critical');
+      }
+
+      const actions = {
+        low: 'Measured pediatric vitals fall within expected age limits; evaluate alongside behavior and wet diapers.',
+        moderate: 'Monitor hydration, comfort, and breathing closely; contact pediatrician if fever persists > 3–5 days or symptoms worsen (Tier 3–4).',
+        high: 'Prompt Emergency Department / urgent pediatric evaluation today (Tier 2).',
+        critical: 'Immediate Pediatric Emergency Department or Call 911 right now (Tier 1–2).'
+      };
+
+      return {
+        calculator,
+        name: 'Pediatric Age-Stratified Vitals & Fever Classifier',
+        score: severity.toUpperCase(),
+        riskLevel: severity,
+        interpretation: `${bandLabel}: ${severity.toUpperCase()} pediatric risk level.`,
+        recommendedAction: actions[severity],
+        breakdown,
         disclaimer: CALC_DISCLAIMER,
         timestamp
       };

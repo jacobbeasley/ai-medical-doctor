@@ -1,4 +1,5 @@
 import { getArticleById } from '../kb';
+import { getCachedDrugById } from '../kb/drugSafety';
 import { getCachedMedlineTopicById } from '../kb/medlinePlus';
 import { getSkillById } from '../kb/skills';
 
@@ -44,6 +45,22 @@ function renderInline(text: string): string {
       ? `NIH MedlinePlus (Public Domain) — ${topic.url}`
       : 'Open NIH MedlinePlus topic in Medical Wiki';
     return `<button type="button" class="wiki-cite-chip wiki-cite-mp" data-cite-kind="mp" data-cite-id="${escapeHtml(id)}" title="${escapeHtml(hint)}">📚 NIH: ${label}</button>`;
+  });
+
+  out = out.replace(/\[\[drug:([a-z0-9-]+)\]\]/gi, (_, id: string) => {
+    const drug = getCachedDrugById(id);
+    const label = drug
+      ? escapeHtml(drug.genericName)
+      : escapeHtml(
+          id
+            .replace(/^drug-/, '')
+            .replace(/-/g, ' ')
+            .replace(/\b\w/g, (c) => c.toUpperCase())
+        );
+    const hint = drug
+      ? `FDA SPL Drug Safety (${drug.category}) — ${drug.dailymedUrl}`
+      : 'Open FDA Drug Safety profile in Wiki';
+    return `<button type="button" class="wiki-cite-chip wiki-cite-drug" data-cite-kind="drug" data-cite-id="${escapeHtml(id)}" title="${escapeHtml(hint)}">💊 FDA: ${label}</button>`;
   });
 
   // Inline code

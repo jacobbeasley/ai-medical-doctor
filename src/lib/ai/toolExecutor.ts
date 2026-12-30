@@ -1,6 +1,7 @@
 import { getArticleById } from '../kb';
 import { runClinicalCalculator } from '../kb/calculators';
-import { searchMedlinePlus } from '../kb/medlinePlus';
+import { lookupMedicationSafety } from '../kb/drugSafety';
+import { getMedlinePlusTopicById, MEDLINEPLUS_ATTRIBUTION, searchMedlinePlus } from '../kb/medlinePlus';
 import { evaluateRedFlags, extractProfileRiskFlags } from '../kb/redFlags';
 import { analyzeSymptomDifferential, searchMedicalKB } from '../kb/search';
 import { getSkillById } from '../kb/skills';
@@ -26,7 +27,7 @@ export interface ToolExecutionContext {
   onRedFlagAlerts?: (alerts: RedFlagAlert[]) => void;
   onCalculatorResult?: (result: CalculatorResult) => void;
   onChartPatch?: (patch: ChartPatch) => void;
-  onCitation?: (kind: 'kb' | 'mp', id: string) => void;
+  onCitation?: (kind: 'kb' | 'mp' | 'drug', id: string) => void;
   onMemoryProposal?: (proposal: MemoryProposal) => void;
 }
 
@@ -120,14 +121,77 @@ export async function executeClinicalTool(
             id: t.id,
             citationToken: `[[mp:${t.id}]]`,
             title: t.title,
-            aliases: t.aliases.slice(0, 4),
-            summary: ctx.compactMode ? t.summary.slice(0, 350) : t.summary.slice(0, 700),
+            aliases: t.aliases,
+            summary: ctx.compactMode ? t.summary.slice(0, 600) : t.summary.slice(0, 1200),
+            hasMoreDetail: t.summary.length > (ctx.compactMode ? 600 : 1200),
             url: t.url
           }))
         };
       } catch (err) {
         return {
           error: `MedlinePlus dataset unavailable right now (${err instanceof Error ? err.message : 'fetch failed'}). Use Tier 1 KB tools instead.`
+        };
+      }
+    }
+
+    case 'get_medlineplus_topic': {
+      const id = String(args.topic_id ?? '').trim();
+      try {
+        const topic = await getMedlinePlusTopicById(id);
+        if (!topic) {
+          return { error: `MedlinePlus topic '${id}' not found. Call search_medlineplus first.` };
+        }
+        ctx.onCitation?.('mp', topic.id);
+        return {
+          attribution: MEDLINEPLUS_ATTRIBUTION,
+          id: topic.id,
+          citationToken: `[[mp:${topic.id}]]`,
+          title: topic.title,
+          aliases: topic.aliases,
+          groups: topic.groups,
+          summary: topic.summary,
+          relatedTopics: topic.relatedTopics,
+          url: topic.url
+        };
+      } catch (err) {
+        return {
+          error: `MedlinePlus dataset unavailable right now (${err instanceof Error ? err.message : 'fetch failed'}).`
+        };
+      }
+    }
+
+    case 'lookup_medication_safety': {
+      const query = String(args.query ?? '');
+      const limit = Math.max(
+        1,
+        Math.min(ctx.compactMode ? 2 : 4, typeof args.limit === 'number' ? args.limit : 2)
+      );
+      try {
+        const res = await lookupMedicationSafety(query, limit);
+        for (const d of res.matches.slice(0, 2)) {
+          ctx.onCitation?.('drug', d.id);
+        }
+        return {
+          attribution: res.attribution,
+          count: res.matches.length,
+          matches: res.matches.map((d) => ({
+            id: d.id,
+            citationToken: `[[drug:${d.id}]]`,
+            genericName: d.genericName,
+            brandNames: d.brandNames,
+            category: d.category,
+            highRiskFlag: d.highRiskFlag,
+            boxedWarning: d.boxedWarning || undefined,
+            contraindications: d.contraindications || undefined,
+            drugInteractions: d.drugInteractions || undefined,
+            warnings: d.warnings || undefined,
+            pregnancyCaution: d.pregnancyCaution || undefined,
+            dailymedUrl: d.dailymedUrl
+          }))
+        };
+      } catch (err) {
+        return {
+          error: `FDA drug safety dataset unavailable right now (${err instanceof Error ? err.message : 'fetch failed'}).`
         };
       }
     }
@@ -143,7 +207,8 @@ export async function executeClinicalTool(
         title: skill.title,
         phase: skill.phase,
         standardRef: skill.standardRef,
-        checklist: ctx.compactMode ? skill.checklist.slice(0, 5) : skill.checklist,
+        // Never slice skill.checklist — even compact local models need ALL red-flag & pathway rules!
+        checklist: skill.checklist,
         keyQuestions: skill.keyQuestions,
         pitfallsToAvoid: skill.pitfallsToAvoid,
         exitCriteria: skill.exitCriteria
@@ -207,7 +272,10 @@ export async function executeClinicalTool(
         'qsofa',
         'befast',
         'vitals_check',
-        'dehydration'
+        'dehydration',
+        'alvarado',
+        'ottawa_ankle_knee',
+        'peds_vitals_fever'
       ];
       if (!validIds.includes(calcId)) {
         return { error: `Unknown calculator '${calcId}'. Valid: ${validIds.join(', ')}` };

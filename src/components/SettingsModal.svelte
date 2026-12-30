@@ -367,6 +367,29 @@
               {/if}
             </div>
           {/if}
+          <!-- Reasoning Depth (Thinking Level) -->
+          <div>
+            <label class="field-label" for="reasoning-depth-select">
+              Reasoning Depth (Thinking Level · Prevents Output Cutoffs)
+            </label>
+            <select
+              id="reasoning-depth-select"
+              class="field-select"
+              value={settingsStore.data.reasoningDepth}
+              onchange={(e) =>
+                settingsStore.setReasoningDepth(
+                  e.currentTarget.value as 'auto' | 'low' | 'medium' | 'high'
+                )}
+            >
+              <option value="auto">Auto (Recommended — Fast tool calls, Deep for emergencies &amp; PDFs)</option>
+              <option value="low">Fast / Low Thinking (Lowest latency &amp; cost)</option>
+              <option value="medium">Balanced / Medium Thinking</option>
+              <option value="high">Deep / High Thinking (Max clinical reasoning depth)</option>
+            </select>
+            <p class="hint">
+              Controls model reasoning effort while keeping generous output token headroom so safety netting &amp; tool calls never truncate.
+            </p>
+          </div>
         </div>
       {/if}
 

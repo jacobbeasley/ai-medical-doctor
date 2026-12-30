@@ -14,19 +14,19 @@ import {
 const RUN_LIVE_EVAL = process.env.TRIAGE_EVAL_LIVE === '1';
 
 describe('Triage Accuracy Benchmark Dataset & Scoring Harness (Offline)', () => {
-  it('defines exactly 30 unique clinical cases: 10 easy, 10 medium, and 10 hard', () => {
-    expect(TRIAGE_EVAL_CASES).toHaveLength(30);
+  it('defines exactly 50 unique clinical cases: 15 easy, 15 medium, and 20 hard', () => {
+    expect(TRIAGE_EVAL_CASES).toHaveLength(50);
 
     const easy = TRIAGE_EVAL_CASES.filter((c) => c.difficulty === 'easy');
     const medium = TRIAGE_EVAL_CASES.filter((c) => c.difficulty === 'medium');
     const hard = TRIAGE_EVAL_CASES.filter((c) => c.difficulty === 'hard');
 
-    expect(easy).toHaveLength(10);
-    expect(medium).toHaveLength(10);
-    expect(hard).toHaveLength(10);
+    expect(easy).toHaveLength(15);
+    expect(medium).toHaveLength(15);
+    expect(hard).toHaveLength(20);
 
     const ids = new Set(TRIAGE_EVAL_CASES.map((c) => c.id));
-    expect(ids.size).toBe(30);
+    expect(ids.size).toBe(50);
 
     for (const c of TRIAGE_EVAL_CASES) {
       expect(c.acceptableTiers).toContain(c.expectedTier);
@@ -68,7 +68,7 @@ describe('Triage Accuracy Benchmark Dataset & Scoring Harness (Offline)', () => 
   });
 });
 
-describe.runIf(RUN_LIVE_EVAL)('Live LLM Triage Accuracy Evaluation (30 Known-Disease Vignettes)', () => {
+describe.runIf(RUN_LIVE_EVAL)('Live LLM Triage Accuracy Evaluation (50 Known-Disease Vignettes)', () => {
   it(
     'evaluates triage accuracy across easy, medium, and hard cases using env-configured model',
     async () => {
@@ -108,6 +108,6 @@ describe.runIf(RUN_LIVE_EVAL)('Live LLM Triage Accuracy Evaluation (30 Known-Dis
         expect(report.overall.criticalEmergencyMissed).toBe(0);
       }
     },
-    300_000
+    900_000
   );
 });

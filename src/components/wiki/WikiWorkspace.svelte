@@ -1,10 +1,12 @@
 <script lang="ts">
   import { CATEGORY_META, getArticleById, getCategoryCounts, MEDICAL_ARTICLES } from '../../lib/kb';
+  import { CLINICAL_SKILLS } from '../../lib/kb/skills';
   import { searchMedicalKB } from '../../lib/kb/search';
   import { appState, type WikiSubView } from '../../lib/stores/appState.svelte';
   import type { MedicalCategory } from '../../lib/types/medical';
   import ArticleView from './ArticleView.svelte';
   import CalculatorsView from './CalculatorsView.svelte';
+  import DrugSafetyView from './DrugSafetyView.svelte';
   import MedlinePlusView from './MedlinePlusView.svelte';
   import SkillsView from './SkillsView.svelte';
 
@@ -19,7 +21,7 @@
     if (!searchQuery.trim()) {
       return cat ? MEDICAL_ARTICLES.filter((a) => a.category === cat) : MEDICAL_ARTICLES;
     }
-    return searchMedicalKB(searchQuery, { category: cat, limit: 44 }).map((m) => m.article);
+    return searchMedicalKB(searchQuery, { category: cat, limit: MEDICAL_ARTICLES.length }).map((m) => m.article);
   });
 
   let activeArticle = $derived(
@@ -72,7 +74,16 @@
       class={['sub-btn', appState.wikiSubView === 'medlineplus' && 'active']}
       onclick={() => setSubView('medlineplus')}
     >
-      🏛️ NIH MedlinePlus (1,000+)
+      🏛️ NIH MedlinePlus (1,017)
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={appState.wikiSubView === 'drugs'}
+      class={['sub-btn', appState.wikiSubView === 'drugs' && 'active']}
+      onclick={() => setSubView('drugs')}
+    >
+      💊 Drug Safety (FDA)
     </button>
     <button
       type="button"
@@ -81,7 +92,7 @@
       class={['sub-btn', appState.wikiSubView === 'skills' && 'active']}
       onclick={() => setSubView('skills')}
     >
-      📋 Nursing Skills (8)
+      📋 Nursing Skills ({CLINICAL_SKILLS.length})
     </button>
     <button
       type="button"
@@ -90,7 +101,7 @@
       class={['sub-btn', appState.wikiSubView === 'calculators' && 'active']}
       onclick={() => setSubView('calculators')}
     >
-      🧮 Calculators (9)
+      🧮 Calculators (12)
     </button>
   </div>
 
@@ -164,6 +175,10 @@
   {:else if appState.wikiSubView === 'medlineplus'}
     <section class="card wiki-full-panel">
       <MedlinePlusView initialQuery={searchQuery} />
+    </section>
+  {:else if appState.wikiSubView === 'drugs'}
+    <section class="card wiki-full-panel">
+      <DrugSafetyView initialQuery={searchQuery} />
     </section>
   {:else if appState.wikiSubView === 'skills'}
     <section class="card wiki-full-panel">

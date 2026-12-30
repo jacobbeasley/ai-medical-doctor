@@ -269,4 +269,34 @@ describe('Multimodal Wire Formats & Safety Screening Over Attachments', () => {
     expect(blocked.blockedBySafety?.blocked).toBe(true);
     expect(spyAdapter.runTurn).not.toHaveBeenCalled();
   });
+
+  it('preserves critical back-page labs & discharge meds in long multi-page reports (anti-truncation)', () => {
+    const middlePadding = Array.from({ length: 400 }, (_, i) => `Page note ${i + 1}: routine nursing flowsheet check stable.`).join('\n');
+    const longDischarge = [
+      'HOSPITAL DISCHARGE SUMMARY',
+      'Patient admitted for dehydration and monitoring.',
+      middlePadding,
+      '--- Page 38 ---',
+      'Discharge Medications: Metformin 500 mg, Lisinopril 10 mg, Atorvastatin 20 mg, Omeprazole 20 mg, Metoprolol 50 mg, Furosemide 20 mg, Apixaban (Eliquis) 5 mg BID',
+      'Allergies: Penicillin, Sulfa, Latex',
+      'Potassium: 6.4 mEq/L (CRITICAL)',
+      'Glucose: 118 mg/dL'
+    ].join('\n');
+
+    const att = createPastedTextAttachment(longDischarge, '40-Page Discharge Summary');
+    // Critical Potassium MUST be sorted first and Eliquis (#7 med) MUST NOT be sliced off
+    expect(att.clinicalExtract?.labFindings[0]?.name).toBe('Potassium');
+    expect(att.clinicalExtract?.labFindings[0]?.flag).toBe('critical');
+    expect(att.clinicalExtract?.mentionedMedications.some((m) => m.includes('Eliquis'))).toBe(true);
+
+    // Even in compact mode (head+tail budget), critical Potassium & Eliquis survive!
+    const compactOut = formatAttachmentsForAgent([att], true);
+    expect(compactOut.promptBlock).toContain('Potassium 6.4 mEq/L [CRITICAL]');
+    expect(compactOut.promptBlock).toContain('Eliquis');
+
+    // Cloud mode preserves the entire 25K+ char document without truncating at all
+    const cloudOut = formatAttachmentsForAgent([att], false);
+    expect(cloudOut.promptBlock).toContain('--- Page 38 ---');
+    expect(cloudOut.promptBlock).not.toContain('omitted for local context budget');
+  });
 });

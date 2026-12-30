@@ -265,6 +265,8 @@
         model: settingsStore.activeModel,
         apiKey: settingsStore.activeApiKey,
         baseUrl: providerId === 'openai' ? settingsStore.data.openaiBaseUrl : undefined,
+        reasoningDepth: settingsStore.data.reasoningDepth,
+        currentChart: session.chart,
         includeProfile: session.includeProfile,
         profile: profileStore.profile,
         serializeProfile: (compact) => profileStore.serializeForAI(compact),

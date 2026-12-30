@@ -4,11 +4,17 @@ Copyright 2026 TriageKit Contributors
 This product is licensed under the Apache License, Version 2.0.
 
 THIRD-PARTY DATA ATTRIBUTION:
-Tier 2 Medical Encyclopedia summaries, alternative names ("also called"),
-and reference URLs in public/data/medlineplus.json are derived from
-MedlinePlus Health Topics XML data files (U.S. Government Public Domain):
-  Source: MedlinePlus, National Library of Medicine (https://medlineplus.gov)
-  National Library of Medicine / NIH does not endorse or sponsor TriageKit.
+1. Tier 2 Medical Encyclopedia summaries, alternative names ("also called"),
+   and reference URLs in public/data/medlineplus.json are derived from
+   MedlinePlus Health Topics XML data files (U.S. Government Public Domain):
+     Source: MedlinePlus, National Library of Medicine (https://medlineplus.gov)
+     National Library of Medicine / NIH does not endorse or sponsor TriageKit.
+
+2. Tier 3 Medication Safety & Interaction summaries in public/data/drug-safety.json
+   are derived from U.S. Food and Drug Administration (FDA) Structured Product
+   Labeling via the openFDA Drug Labeling API / DailyMed (U.S. Government Public Domain):
+     Source: openFDA / FDA DailyMed (https://open.fda.gov/apis/drug/label/)
+     FDA does not endorse or sponsor TriageKit.
 
 OPTIONAL CLIENT-SIDE RUNTIMES (Apache License 2.0, dynamically lazy-loaded):
 - Mozilla PDF.js (pdfjs-dist) — client-side PDF text extraction & page rendering

@@ -9,6 +9,8 @@ export type ProviderId =
   | 'openai';
 
 export type KeyStorageMode = 'local' | 'session';
+export type ReasoningDepth = 'auto' | 'low' | 'medium' | 'high';
+export type EffectiveThinkingLevel = 'low' | 'medium' | 'high';
 
 export interface ProviderPreset {
   id: string;
@@ -23,6 +25,7 @@ export interface ProviderSettings {
   schemaVersion: number;
   activeProvider: ProviderId;
   keyStorageMode: KeyStorageMode;
+  reasoningDepth: ReasoningDepth;
   models: Record<ProviderId, string>;
   openaiBaseUrl: string;
   keys: {
@@ -165,6 +168,7 @@ export interface AgentMessage {
   toolCallId?: string;
   toolName?: string;
   rawGeminiSteps?: unknown[];
+  rawAnthropicBlocks?: unknown[];
 }
 
 export interface ProviderTurnRequest {
@@ -175,6 +179,8 @@ export interface ProviderTurnRequest {
   messages: AgentMessage[];
   tools: ToolDefinition[];
   compactMode: boolean;
+  thinkingLevel?: EffectiveThinkingLevel;
+  maxOutputTokens?: number;
 }
 
 export interface ProviderStreamCallbacks {
@@ -187,6 +193,10 @@ export interface ProviderTurnResult {
   text: string;
   toolCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }>;
   rawGeminiSteps?: unknown[];
+  rawAnthropicBlocks?: unknown[];
+  truncated?: boolean;
+  stopReason?: string;
+  malformedToolCallCount?: number;
 }
 
 export interface ProviderAdapter {

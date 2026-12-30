@@ -3,6 +3,11 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ARTICLE_MAP, getArticleById, MEDICAL_ARTICLES } from '../src/lib/kb';
 import {
+  getCachedDrugById,
+  searchDrugSafetyInMemory,
+  setDrugSafetyDatasetForTests
+} from '../src/lib/kb/drugSafety';
+import {
   getCachedMedlineTopicById,
   getMedlinePlusAssetUrl,
   searchMedlinePlusInMemory,
@@ -14,11 +19,11 @@ import { generateSbarMarkdown } from '../src/lib/utils/exportHandoff';
 import { renderClinicalMarkdown } from '../src/lib/utils/markdown';
 import { analyzeSymptomDifferential, searchMedicalKB } from '../src/lib/kb/search';
 import { CLINICAL_SKILLS } from '../src/lib/kb/skills';
-import type { MedlinePlusDataset } from '../src/lib/types/medical';
+import type { DrugSafetyDataset, MedlinePlusDataset } from '../src/lib/types/medical';
 
 describe('Tier 1 Medical Knowledge Base Integrity', () => {
-  it('contains at least 44 structured clinical triage monographs with unique IDs', () => {
-    expect(MEDICAL_ARTICLES.length).toBeGreaterThanOrEqual(44);
+  it('contains at least 66 structured clinical triage monographs with unique IDs', () => {
+    expect(MEDICAL_ARTICLES.length).toBeGreaterThanOrEqual(66);
     expect(ARTICLE_MAP.size).toBe(MEDICAL_ARTICLES.length);
   });
 
@@ -54,8 +59,8 @@ describe('Tier 1 Medical Knowledge Base Integrity', () => {
     expect(broken).toEqual([]);
   });
 
-  it('defines all 8 AAACN nursing triage skills with checklists and exit criteria', () => {
-    expect(CLINICAL_SKILLS).toHaveLength(8);
+  it('defines all 10 AAACN & specialty nursing triage skills with checklists and exit criteria', () => {
+    expect(CLINICAL_SKILLS).toHaveLength(10);
     for (const skill of CLINICAL_SKILLS) {
       expect(skill.checklist.length).toBeGreaterThanOrEqual(4);
       expect(skill.exitCriteria.length).toBeGreaterThan(10);
@@ -144,5 +149,51 @@ describe('Tier 2 Public-Domain NIH MedlinePlus Snapshot', () => {
     expect(sbar).toContain('## Sources & Clinical References Consulted');
     expect(sbar).toContain('AHA/ACC');
     expect(sbar).toContain(gca.url);
+  });
+
+  it('preserves full untruncated MedlinePlus summaries via get_medlineplus_topic and loads Tier 3 OpenFDA drug safety', async () => {
+    const mpPath = path.resolve(process.cwd(), 'public/data/medlineplus.json');
+    const mpDataset = JSON.parse(fs.readFileSync(mpPath, 'utf8')) as MedlinePlusDataset;
+    setMedlinePlusDatasetForTests(mpDataset);
+    const maxLen = Math.max(...mpDataset.topics.map((t) => t.summary.length));
+    expect(maxLen).toBeGreaterThan(2200);
+
+    const longTopic = mpDataset.topics.find((t) => t.summary.length > 2200)!;
+    const fullTopicRes = (await executeClinicalTool(
+      'get_medlineplus_topic',
+      { topic_id: longTopic.id },
+      { compactMode: false, includeProfile: false, profile: null, serializeProfile: () => ({}) }
+    )) as { summary?: string; url?: string };
+    expect(fullTopicRes.summary).toBe(longTopic.summary);
+    expect(fullTopicRes.url).toBe(longTopic.url);
+
+    // Compact mode must NEVER slice skill.checklist
+    const skillRes = (await executeClinicalTool(
+      'load_clinical_skill',
+      { skill_id: 'symptom-pathways' },
+      { compactMode: true, includeProfile: false, profile: null, serializeProfile: () => ({}) }
+    )) as { checklist?: string[] };
+    expect(skillRes.checklist?.length).toBeGreaterThanOrEqual(9);
+
+    // Tier 3 Public-Domain OpenFDA Drug Safety Index
+    const drugPath = path.resolve(process.cwd(), 'public/data/drug-safety.json');
+    expect(fs.existsSync(drugPath)).toBe(true);
+    const drugDataset = JSON.parse(fs.readFileSync(drugPath, 'utf8')) as DrugSafetyDataset;
+    setDrugSafetyDatasetForTests(drugDataset);
+    expect(drugDataset.count).toBeGreaterThanOrEqual(140);
+
+    const eliquis = searchDrugSafetyInMemory(drugDataset, 'Eliquis', 3)[0];
+    expect(eliquis).toBeDefined();
+    expect(eliquis.genericName.toLowerCase()).toContain('apixaban');
+    expect(eliquis.boxedWarning.length).toBeGreaterThan(40);
+    expect(getCachedDrugById(eliquis.id)?.dailymedUrl).toMatch(/^https:\/\/dailymed\.nlm\.nih\.gov\//);
+
+    const drugHtml = renderClinicalMarkdown(`Check [[drug:${eliquis.id}]] warnings.`);
+    expect(drugHtml).toContain(`FDA: ${eliquis.genericName}`);
+
+    const session = createNewSession(false, 'Drug Citation Test');
+    session.chart.citedDrugIds = [eliquis.id];
+    const sbar = generateSbarMarkdown(session, null);
+    expect(sbar).toContain(eliquis.dailymedUrl);
   });
 });
