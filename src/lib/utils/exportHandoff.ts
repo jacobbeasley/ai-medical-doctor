@@ -1,3 +1,5 @@
+import { getArticleById } from '../kb';
+import { getCachedMedlineTopicById } from '../kb/medlinePlus';
 import type { ChatSession } from '../types/ai';
 import type { DispositionTier, HealthProfile } from '../types/medical';
 
@@ -165,6 +167,26 @@ export function generateSbarMarkdown(session: ChatSession, profile: HealthProfil
     lines.push('- **Return / Escalate Immediately If:**');
     for (const rp of c.returnPrecautions) {
       lines.push(`  - ${rp}`);
+    }
+  }
+
+  if (c.citedKbIds.length > 0 || c.citedMedlineIds.length > 0) {
+    lines.push('');
+    lines.push('## Sources & Clinical References Consulted');
+    for (const kbId of c.citedKbIds) {
+      const art = getArticleById(kbId);
+      if (art) {
+        const refs = art.references.length ? ` — Guidelines: ${art.references.join('; ')}` : '';
+        lines.push(`- **${art.title}** (\`kb:${art.id}\`)${refs}`);
+      }
+    }
+    for (const mpId of c.citedMedlineIds) {
+      const mp = getCachedMedlineTopicById(mpId);
+      if (mp) {
+        lines.push(`- **NIH MedlinePlus: ${mp.title}** (${mp.url})`);
+      } else {
+        lines.push(`- **NIH MedlinePlus:** \`${mpId}\``);
+      }
     }
   }
 

@@ -1,7 +1,16 @@
 import type { MedlinePlusDataset, MedlinePlusTopic } from '../types/medical';
 
 let cachedDataset: MedlinePlusDataset | null = null;
+let cachedTopicMap: Map<string, MedlinePlusTopic> = new Map();
 let loadPromise: Promise<MedlinePlusDataset> | null = null;
+
+function indexCachedTopics(dataset: MedlinePlusDataset | null): void {
+  cachedTopicMap = new Map();
+  if (!dataset) return;
+  for (const t of dataset.topics) {
+    cachedTopicMap.set(t.id, t);
+  }
+}
 
 export const MEDLINEPLUS_ATTRIBUTION =
   'Source: MedlinePlus, National Library of Medicine (U.S. Government Public Domain). NLM/NIH does not endorse TriageKit.';
@@ -18,6 +27,7 @@ export function getMedlinePlusAssetUrl(): string {
 
 export function setMedlinePlusDatasetForTests(dataset: MedlinePlusDataset | null): void {
   cachedDataset = dataset;
+  indexCachedTopics(dataset);
   loadPromise = null;
 }
 
@@ -36,6 +46,7 @@ export async function loadMedlinePlus(): Promise<MedlinePlusDataset> {
       throw new Error('Malformed MedlinePlus JSON payload');
     }
     cachedDataset = json;
+    indexCachedTopics(json);
     return json;
   })();
 
@@ -49,6 +60,10 @@ export async function loadMedlinePlus(): Promise<MedlinePlusDataset> {
 
 export function getCachedMedlinePlus(): MedlinePlusDataset | null {
   return cachedDataset;
+}
+
+export function getCachedMedlineTopicById(id: string): MedlinePlusTopic | undefined {
+  return cachedTopicMap.get(id);
 }
 
 export async function getMedlinePlusTopicById(id: string): Promise<MedlinePlusTopic | undefined> {

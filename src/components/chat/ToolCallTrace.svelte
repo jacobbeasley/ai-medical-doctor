@@ -73,6 +73,22 @@
     }
     return 'Done';
   }
+  function getMedlineMatches(tc: ToolCallRecord): Array<{ id: string; title: string; url: string }> {
+    if (tc.name !== 'search_medlineplus' || !tc.result || typeof tc.result !== 'object') return [];
+    const r = tc.result as { matches?: Array<{ id?: string; title?: string; url?: string }> };
+    if (!Array.isArray(r.matches)) return [];
+    return r.matches
+      .filter((m): m is { id: string; title: string; url: string } =>
+        Boolean(m && typeof m.id === 'string' && typeof m.title === 'string')
+      )
+      .slice(0, 3);
+  }
+
+  function getArticleReferences(tc: ToolCallRecord): string[] {
+    if (tc.name !== 'get_kb_article' || !tc.result || typeof tc.result !== 'object') return [];
+    const r = tc.result as { references?: unknown };
+    return Array.isArray(r.references) ? r.references.map(String) : [];
+  }
 </script>
 
 {#if toolCalls.length > 0}
@@ -120,8 +136,34 @@
               >
                 Open Calculator in Wiki →
               </button>
+            {:else if tc.name === 'search_medlineplus'}
+              {#each getMedlineMatches(tc) as mpMatch}
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onclick={() => appState.openMedlineTopic(mpMatch.id, true)}
+                >
+                  📚 {mpMatch.title} (Wiki)
+                </button>
+                {#if mpMatch.url}
+                  <a
+                    href={mpMatch.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-sm"
+                  >
+                    NIH ↗
+                  </a>
+                {/if}
+              {/each}
             {/if}
           </div>
+
+          {#if getArticleReferences(tc).length > 0}
+            <div class="trace-refs">
+              <strong>Guideline References:</strong> {getArticleReferences(tc).join(' · ')}
+            </div>
+          {/if}
 
           <div class="json-block">
             <div class="json-label">Arguments</div>
@@ -196,6 +238,16 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+  }
+
+  .trace-refs {
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
   }
 
   .json-block pre {

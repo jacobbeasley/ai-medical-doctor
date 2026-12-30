@@ -1,4 +1,5 @@
 import { getArticleById } from '../kb';
+import { getCachedMedlineTopicById } from '../kb/medlinePlus';
 import { getSkillById } from '../kb/skills';
 
 function escapeHtml(str: string): string {
@@ -17,18 +18,32 @@ function renderInline(text: string): string {
   out = out.replace(/\[\[kb:([a-z0-9-]+)\]\]/gi, (_, id: string) => {
     const article = getArticleById(id);
     if (article) {
-      return `<button type="button" class="wiki-cite-chip" data-cite-kind="kb" data-cite-id="${escapeHtml(id)}">📖 ${escapeHtml(article.title)}</button>`;
+      const refsHint = article.references.length
+        ? `References: ${article.references.join(' · ')}`
+        : 'Open monograph in Medical Wiki';
+      return `<button type="button" class="wiki-cite-chip" data-cite-kind="kb" data-cite-id="${escapeHtml(id)}" title="${escapeHtml(refsHint)}">📖 ${escapeHtml(article.title)}</button>`;
     }
     const skill = getSkillById(id);
     if (skill) {
-      return `<button type="button" class="wiki-cite-chip" data-cite-kind="skill" data-cite-id="${escapeHtml(id)}">📋 ${escapeHtml(skill.title)}</button>`;
+      return `<button type="button" class="wiki-cite-chip" data-cite-kind="skill" data-cite-id="${escapeHtml(id)}" title="${escapeHtml(skill.standardRef)}">📋 ${escapeHtml(skill.title)}</button>`;
     }
     return `<button type="button" class="wiki-cite-chip" data-cite-kind="kb" data-cite-id="${escapeHtml(id)}">📖 ${escapeHtml(id)}</button>`;
   });
 
   out = out.replace(/\[\[mp:([a-z0-9-]+)\]\]/gi, (_, id: string) => {
-    const label = escapeHtml(id.replace(/^mp-/, '').replace(/-/g, ' '));
-    return `<button type="button" class="wiki-cite-chip wiki-cite-mp" data-cite-kind="mp" data-cite-id="${escapeHtml(id)}">📚 NIH: ${label}</button>`;
+    const topic = getCachedMedlineTopicById(id);
+    const label = topic
+      ? escapeHtml(topic.title)
+      : escapeHtml(
+          id
+            .replace(/^mp-/, '')
+            .replace(/-/g, ' ')
+            .replace(/\b\w/g, (c) => c.toUpperCase())
+        );
+    const hint = topic
+      ? `NIH MedlinePlus (Public Domain) — ${topic.url}`
+      : 'Open NIH MedlinePlus topic in Medical Wiki';
+    return `<button type="button" class="wiki-cite-chip wiki-cite-mp" data-cite-kind="mp" data-cite-id="${escapeHtml(id)}" title="${escapeHtml(hint)}">📚 NIH: ${label}</button>`;
   });
 
   // Inline code

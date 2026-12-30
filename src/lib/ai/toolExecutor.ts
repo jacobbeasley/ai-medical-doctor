@@ -97,6 +97,7 @@ export async function executeClinicalTool(
       if (include('whenToSeekCare')) out.whenToSeekCare = article.whenToSeekCare;
       if (include('pearls')) out.clinicalPearls = article.clinicalPearls;
       if (article.calculators?.length) out.calculators = article.calculators;
+      if (article.references?.length) out.references = article.references;
 
       return out;
     }
@@ -109,7 +110,7 @@ export async function executeClinicalTool(
       );
       try {
         const res = await searchMedlinePlus(query, limit);
-        for (const t of res.matches) {
+        for (const t of res.matches.slice(0, 2)) {
           ctx.onCitation?.('mp', t.id);
         }
         return {

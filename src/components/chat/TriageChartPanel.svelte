@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { getArticleById } from '../../lib/kb';
+  import { getCachedMedlineTopicById } from '../../lib/kb/medlinePlus';
   import { appState } from '../../lib/stores/appState.svelte';
   import { profileStore } from '../../lib/stores/profile.svelte';
   import type { ChatSession } from '../../lib/types/ai';
@@ -36,6 +38,28 @@
       ['Treatments Tried', chart.oldCarts.treatmentsTried],
       ['Severity', chart.oldCarts.severity]
     ].filter(([, v]) => Boolean(v)) as Array<[string, string]>
+  );
+
+  let citedKbArticles = $derived(
+    chart.citedKbIds
+      .map((id) => getArticleById(id))
+      .filter((a): a is NonNullable<typeof a> => Boolean(a))
+  );
+
+  let citedMedlineTopics = $derived(
+    chart.citedMedlineIds.map((id) => {
+      const cached = getCachedMedlineTopicById(id);
+      return {
+        id,
+        title:
+          cached?.title ??
+          id
+            .replace(/^mp-/, '')
+            .replace(/-/g, ' ')
+            .replace(/\b\w/g, (c) => c.toUpperCase()),
+        url: cached?.url
+      };
+    })
   );
 
   async function copySbar() {
@@ -223,6 +247,53 @@
           <li>{rp}</li>
         {/each}
       </ul>
+    </div>
+  {/if}
+
+  <!-- Sources & Guidelines Consulted -->
+  {#if citedKbArticles.length > 0 || citedMedlineTopics.length > 0}
+    <div class="chart-block">
+      <h3>Sources &amp; Guidelines Consulted</h3>
+      <div class="sources-list">
+        {#each citedKbArticles as art (art.id)}
+          <div class="source-row">
+            <button
+              type="button"
+              class="poss-link"
+              onclick={() => appState.openWikiArticle(art.id, true)}
+            >
+              📖 {art.title}
+            </button>
+            {#if art.references.length > 0}
+              <div class="source-refs">{art.references.join(' · ')}</div>
+            {/if}
+          </div>
+        {/each}
+
+        {#each citedMedlineTopics as mp (mp.id)}
+          <div class="source-row">
+            <div class="source-mp-line">
+              <button
+                type="button"
+                class="poss-link"
+                onclick={() => appState.openMedlineTopic(mp.id, true)}
+              >
+                📚 NIH: {mp.title}
+              </button>
+              {#if mp.url}
+                <a
+                  href={mp.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="source-ext-link"
+                >
+                  medlineplus.gov ↗
+                </a>
+              {/if}
+            </div>
+          </div>
+        {/each}
+      </div>
     </div>
   {/if}
 
@@ -477,5 +548,46 @@
     font-size: 0.78rem;
     font-weight: 700;
     text-align: center;
+  }
+
+  .sources-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .source-row {
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .source-refs {
+    font-size: 0.71rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+
+  .source-mp-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .source-ext-link {
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: var(--brand);
+    text-decoration: none;
+  }
+
+  .source-ext-link:hover {
+    text-decoration: underline;
   }
 </style>

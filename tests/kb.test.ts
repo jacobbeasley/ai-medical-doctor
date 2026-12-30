@@ -3,9 +3,15 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ARTICLE_MAP, getArticleById, MEDICAL_ARTICLES } from '../src/lib/kb';
 import {
+  getCachedMedlineTopicById,
   getMedlinePlusAssetUrl,
-  searchMedlinePlusInMemory
+  searchMedlinePlusInMemory,
+  setMedlinePlusDatasetForTests
 } from '../src/lib/kb/medlinePlus';
+import { executeClinicalTool } from '../src/lib/ai/toolExecutor';
+import { createNewSession } from '../src/lib/stores/sessions.svelte';
+import { generateSbarMarkdown } from '../src/lib/utils/exportHandoff';
+import { renderClinicalMarkdown } from '../src/lib/utils/markdown';
 import { analyzeSymptomDifferential, searchMedicalKB } from '../src/lib/kb/search';
 import { CLINICAL_SKILLS } from '../src/lib/kb/skills';
 import type { MedlinePlusDataset } from '../src/lib/types/medical';
@@ -97,5 +103,46 @@ describe('Tier 2 Public-Domain NIH MedlinePlus Snapshot', () => {
     expect(goutHits.length).toBeGreaterThan(0);
     expect(goutHits[0].title.toLowerCase()).toContain('gout');
     expect(goutHits[0].url).toMatch(/^https:\/\/medlineplus\.gov\//);
+  });
+
+  it('resolves exact NIH MedlinePlus titles, guideline references, and SBAR source citations', async () => {
+    const filePath = path.resolve(process.cwd(), 'public/data/medlineplus.json');
+    const dataset = JSON.parse(fs.readFileSync(filePath, 'utf8')) as MedlinePlusDataset;
+    setMedlinePlusDatasetForTests(dataset);
+
+    const gca = searchMedlinePlusInMemory(dataset, 'giant cell arteritis', 1)[0];
+    expect(gca).toBeDefined();
+    expect(getCachedMedlineTopicById(gca.id)?.title).toBe(gca.title);
+
+    // Inline markdown resolves exact NIH title & Tier 1 guideline reference tooltips
+    const html = renderClinicalMarkdown(
+      `Consult [[kb:acute-coronary-syndrome]] and [[mp:${gca.id}]].`
+    );
+    expect(html).toContain('Acute Coronary Syndrome');
+    expect(html).toContain('AHA/ACC');
+    expect(html).toContain(`NIH: ${gca.title}`);
+    expect(html).toContain(gca.url);
+
+    // get_kb_article includes underlying guideline references
+    const toolRes = (await executeClinicalTool(
+      'get_kb_article',
+      { article_id: 'acute-coronary-syndrome', sections: ['redFlags'] },
+      {
+        compactMode: false,
+        includeProfile: false,
+        profile: null,
+        serializeProfile: () => ({})
+      }
+    )) as { references?: string[] };
+    expect(toolRes.references?.length).toBeGreaterThan(0);
+
+    // SBAR Markdown export includes Sources & Clinical References Consulted
+    const session = createNewSession(false, 'Eval Citation Session');
+    session.chart.citedKbIds = ['acute-coronary-syndrome'];
+    session.chart.citedMedlineIds = [gca.id];
+    const sbar = generateSbarMarkdown(session, null);
+    expect(sbar).toContain('## Sources & Clinical References Consulted');
+    expect(sbar).toContain('AHA/ACC');
+    expect(sbar).toContain(gca.url);
   });
 });
