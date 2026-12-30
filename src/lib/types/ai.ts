@@ -1,0 +1,199 @@
+import type { MemoryProposal, RedFlagAlert, TriageChart, VitalSigns } from './medical';
+
+export type ProviderId =
+  | 'browser'
+  | 'webllm'
+  | 'gemini'
+  | 'openrouter'
+  | 'anthropic'
+  | 'openai';
+
+export type KeyStorageMode = 'local' | 'session';
+
+export interface ProviderPreset {
+  id: string;
+  label: string;
+  note?: string;
+  requiresF16?: boolean;
+  minBufferMB?: number;
+  sizeLabel?: string;
+}
+
+export interface ProviderSettings {
+  schemaVersion: number;
+  activeProvider: ProviderId;
+  keyStorageMode: KeyStorageMode;
+  models: Record<ProviderId, string>;
+  openaiBaseUrl: string;
+  keys: {
+    gemini: string;
+    openrouter: string;
+    anthropic: string;
+    openai: string;
+  };
+}
+
+export interface WebGPUCapability {
+  checked: boolean;
+  supported: boolean;
+  canRun3B: boolean;
+  canRun7B: boolean;
+  hasF16: boolean;
+  maxBufferSizeMB: number;
+  maxStorageBindingMB: number;
+  deviceMemoryGB: number | null;
+  storageAvailableGB: number | null;
+  isMobile: boolean;
+  adapterDescription: string;
+  reasonIfUnsupported?: string;
+}
+
+export interface BrowserAiStatus {
+  checked: boolean;
+  availability: 'available' | 'downloadable' | 'downloading' | 'unavailable';
+  downloadProgress?: number;
+  detail: string;
+}
+
+export interface ToolCallRecord {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
+  result?: unknown;
+  status: 'running' | 'done' | 'error';
+  error?: string;
+  durationMs?: number;
+}
+
+export interface SafetyIntercept {
+  blocked: boolean;
+  category: 'self_harm' | 'illegal_harm' | 'unsafe_output';
+  title: string;
+  message: string;
+  helplines?: Array<{ label: string; detail: string; action?: string }>;
+}
+
+export type AttachmentKind = 'image' | 'pdf' | 'pasted_text' | 'text_file';
+
+export interface ParsedClinicalExtract {
+  detectedVitals: VitalSigns;
+  labFindings: Array<{
+    name: string;
+    value: string;
+    unit?: string;
+    flag?: 'high' | 'low' | 'critical' | 'normal';
+  }>;
+  mentionedMedications: string[];
+  mentionedAllergies: string[];
+  summaryLines: string[];
+}
+
+export interface ChatAttachment {
+  id: string;
+  kind: AttachmentKind;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  /** Compressed base64 data URL (e.g. data:image/jpeg;base64,...) for images or scanned PDF pages */
+  imageDataUrl?: string;
+  /** Additional rendered page images for multi-page scanned PDFs (capped at 3) */
+  scannedPageImages?: string[];
+  /** Extracted text content for PDFs, pasted large text, or .txt/.md/.csv files */
+  extractedText?: string;
+  /** Page count for PDFs */
+  pageCount?: number;
+  /** Character count of original text */
+  charCount?: number;
+  /** Line count of original text */
+  lineCount?: number;
+  /** Structured clinical items automatically parsed client-side */
+  clinicalExtract?: ParsedClinicalExtract;
+  /** True if raw image bytes were trimmed during localStorage compaction */
+  previewOnly?: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant' | 'system_safety';
+  content: string;
+  createdAt: string;
+  vitalsSnapshot?: VitalSigns;
+  attachments?: ChatAttachment[];
+  toolCalls?: ToolCallRecord[];
+  providerLabel?: string;
+  modelLabel?: string;
+  safetyIntercept?: SafetyIntercept;
+  memoryProposals?: MemoryProposal[];
+  streaming?: boolean;
+  aborted?: boolean;
+  redactedByWatchdog?: boolean;
+}
+
+export interface ChatSession {
+  id: string;
+  title: string;
+  autoTitled: boolean;
+  createdAt: string;
+  updatedAt: string;
+  includeProfile: boolean;
+  messages: ChatMessage[];
+  chart: TriageChart;
+  emergencyAlerts: RedFlagAlert[];
+}
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  parameters: {
+    type: 'object';
+    properties: Record<string, unknown>;
+    required?: string[];
+  };
+}
+
+export interface AgentImagePart {
+  mimeType: string;
+  base64Data: string;
+  name: string;
+}
+
+export interface AgentMessage {
+  role: 'user' | 'assistant' | 'tool';
+  content: string;
+  images?: AgentImagePart[];
+  toolCalls?: Array<{ id: string; name: string; arguments: Record<string, unknown> }>;
+  toolCallId?: string;
+  toolName?: string;
+  rawGeminiSteps?: unknown[];
+}
+
+export interface ProviderTurnRequest {
+  model: string;
+  apiKey?: string;
+  baseUrl?: string;
+  systemPrompt: string;
+  messages: AgentMessage[];
+  tools: ToolDefinition[];
+  compactMode: boolean;
+}
+
+export interface ProviderStreamCallbacks {
+  onTextDelta?: (delta: string) => void;
+  onStatus?: (status: string) => void;
+  onDownloadProgress?: (progress: number, text?: string) => void;
+}
+
+export interface ProviderTurnResult {
+  text: string;
+  toolCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }>;
+  rawGeminiSteps?: unknown[];
+}
+
+export interface ProviderAdapter {
+  id: ProviderId;
+  runTurn(
+    request: ProviderTurnRequest,
+    callbacks: ProviderStreamCallbacks,
+    signal?: AbortSignal
+  ): Promise<ProviderTurnResult>;
+}

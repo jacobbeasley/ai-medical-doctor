@@ -1,0 +1,101 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ARTICLE_MAP, getArticleById, MEDICAL_ARTICLES } from '../src/lib/kb';
+import {
+  getMedlinePlusAssetUrl,
+  searchMedlinePlusInMemory
+} from '../src/lib/kb/medlinePlus';
+import { analyzeSymptomDifferential, searchMedicalKB } from '../src/lib/kb/search';
+import { CLINICAL_SKILLS } from '../src/lib/kb/skills';
+import type { MedlinePlusDataset } from '../src/lib/types/medical';
+
+describe('Tier 1 Medical Knowledge Base Integrity', () => {
+  it('contains at least 44 structured clinical triage monographs with unique IDs', () => {
+    expect(MEDICAL_ARTICLES.length).toBeGreaterThanOrEqual(44);
+    expect(ARTICLE_MAP.size).toBe(MEDICAL_ARTICLES.length);
+  });
+
+  it('validates every article has required clinical triage fields', () => {
+    for (const art of MEDICAL_ARTICLES) {
+      expect(art.id).toMatch(/^[a-z0-9-]+$/);
+      expect(art.title.length).toBeGreaterThan(3);
+      expect(art.summary.length).toBeGreaterThan(40);
+      expect(art.primarySymptoms.length).toBeGreaterThan(0);
+      expect(art.redFlags.length).toBeGreaterThan(0);
+      expect(art.historyQuestions.length).toBeGreaterThan(0);
+      expect(art.selfCareAndManagement.length).toBeGreaterThan(0);
+      expect(art.whenToSeekCare.emergency911.length).toBeGreaterThan(0);
+      expect(art.whenToSeekCare.emergencyDeptNow.length).toBeGreaterThan(0);
+      expect(art.references.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('has ZERO broken wiki cross-links across relatedIds and differentialDiagnoses', () => {
+    const broken: string[] = [];
+    for (const art of MEDICAL_ARTICLES) {
+      for (const relId of art.relatedIds) {
+        if (!getArticleById(relId)) {
+          broken.push(`${art.id} -> relatedIds:${relId}`);
+        }
+      }
+      for (const diff of art.differentialDiagnoses) {
+        if (!getArticleById(diff.articleId)) {
+          broken.push(`${art.id} -> differentialDiagnoses:${diff.articleId}`);
+        }
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it('defines all 8 AAACN nursing triage skills with checklists and exit criteria', () => {
+    expect(CLINICAL_SKILLS).toHaveLength(8);
+    for (const skill of CLINICAL_SKILLS) {
+      expect(skill.checklist.length).toBeGreaterThanOrEqual(4);
+      expect(skill.exitCriteria.length).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe('Hybrid BM25 + Clinical Synonym Search & Differential Matrix', () => {
+  it('maps lay synonyms accurately to top clinical protocols', () => {
+    expect(searchMedicalKB('heart attack')[0]?.article.id).toBe('acute-coronary-syndrome');
+    expect(searchMedicalKB('pink eye')[0]?.article.id).toBe('conjunctivitis-red-eye');
+    expect(searchMedicalKB('stomach flu')[0]?.article.id).toBe('acute-gastroenteritis');
+    expect(searchMedicalKB('blood clot in leg')[0]?.article.id).toBe('deep-vein-thrombosis');
+    expect(searchMedicalKB('shingles')[0]?.article.id).toBe('herpes-zoster-shingles');
+    expect(searchMedicalKB('strep throat')[0]?.article.id).toBe('acute-pharyngitis');
+    expect(searchMedicalKB('twisted ankle')[0]?.article.id).toBe('ankle-joint-sprains');
+  });
+
+  it('surfaces must-not-miss emergencies and suggested questions from symptom clusters', () => {
+    const diff = analyzeSymptomDifferential(
+      ['shortness of breath', 'pleuritic chest pain', 'one-sided leg swelling'],
+      ['fever']
+    );
+    expect(diff.mustNotMiss.some((m) => m.articleId === 'pulmonary-embolism')).toBe(true);
+    expect(diff.suggestedNextQuestions.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Tier 2 Public-Domain NIH MedlinePlus Snapshot', () => {
+  it('generates a cache-busted relative BASE_URL asset path for GitHub Pages', () => {
+    const url = getMedlinePlusAssetUrl();
+    expect(url).toContain('data/medlineplus.json?v=');
+  });
+
+  it('loads and searches the real synced public/data/medlineplus.json dataset', () => {
+    const filePath = path.resolve(process.cwd(), 'public/data/medlineplus.json');
+    expect(fs.existsSync(filePath)).toBe(true);
+    const dataset = JSON.parse(fs.readFileSync(filePath, 'utf8')) as MedlinePlusDataset;
+
+    expect(dataset.count).toBeGreaterThan(500);
+    expect(dataset.attribution).toContain('MedlinePlus');
+    expect(dataset.attribution).toContain('National Library of Medicine');
+
+    const goutHits = searchMedlinePlusInMemory(dataset, 'gout', 5);
+    expect(goutHits.length).toBeGreaterThan(0);
+    expect(goutHits[0].title.toLowerCase()).toContain('gout');
+    expect(goutHits[0].url).toMatch(/^https:\/\/medlineplus\.gov\//);
+  });
+});

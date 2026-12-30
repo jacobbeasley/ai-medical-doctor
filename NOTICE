@@ -1,0 +1,23 @@
+TriageKit
+Copyright 2026 TriageKit Contributors
+
+This product is licensed under the Apache License, Version 2.0.
+
+THIRD-PARTY DATA ATTRIBUTION:
+Tier 2 Medical Encyclopedia summaries, alternative names ("also called"),
+and reference URLs in public/data/medlineplus.json are derived from
+MedlinePlus Health Topics XML data files (U.S. Government Public Domain):
+  Source: MedlinePlus, National Library of Medicine (https://medlineplus.gov)
+  National Library of Medicine / NIH does not endorse or sponsor TriageKit.
+
+OPTIONAL CLIENT-SIDE RUNTIMES (Apache License 2.0, dynamically lazy-loaded):
+- Mozilla PDF.js (pdfjs-dist) — client-side PDF text extraction & page rendering
+- MLC WebLLM (@mlc-ai/web-llm) — optional local WebGPU LLM inference
+
+EDUCATIONAL & NON-MEDICAL-DEVICE NOTICE:
+TriageKit is an open-source, client-side educational health reference and
+visit-preparation toolkit. It is NOT a medical device, does not diagnose
+conditions or prescribe treatments, and does not create a clinician-patient
+relationship. Users connect their own third-party or on-device AI models;
+TriageKit contributors do not control, verify, or assume responsibility for
+AI-generated outputs or health outcomes.

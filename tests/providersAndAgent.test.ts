@@ -1,0 +1,337 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { runTriageAgentTurn } from '../src/lib/ai/agentLoop';
+import { anthropicProvider } from '../src/lib/ai/providers/anthropic';
+import { browserAiProvider, checkBrowserAiAvailability } from '../src/lib/ai/providers/browserAi';
+import { geminiProvider } from '../src/lib/ai/providers/gemini';
+import { openaiProvider } from '../src/lib/ai/providers/openai';
+import { openrouterProvider } from '../src/lib/ai/providers/openrouter';
+import { setWebLLMLoaderForTests, webllmProvider } from '../src/lib/ai/providers/webllm';
+import { getCompatibleWebLLMModels, probeWebGPUCapability } from '../src/lib/ai/providers/webllmHardware';
+import { CLINICAL_TOOLS } from '../src/lib/ai/toolDefinitions';
+import { createEmptyProfile } from '../src/lib/stores/profile.svelte';
+import type { ProviderAdapter, ProviderTurnRequest } from '../src/lib/types/ai';
+import type { CalculatorResult, MemoryProposal } from '../src/lib/types/medical';
+
+function makeSseResponse(chunks: string[]): Response {
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const c of chunks) {
+        controller.enqueue(encoder.encode(c));
+      }
+      controller.close();
+    }
+  });
+  return new Response(stream, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream' }
+  });
+}
+
+const sampleReq: ProviderTurnRequest = {
+  model: 'test-model',
+  apiKey: 'test-key',
+  systemPrompt: 'System instructions',
+  messages: [{ role: 'user', content: 'I have a sore throat.' }],
+  tools: CLINICAL_TOOLS.slice(0, 2),
+  compactMode: false
+};
+
+describe('WebGPU Hardware Capability Gate & WebLLM Lazy Adapter', () => {
+  afterEach(() => {
+    setWebLLMLoaderForTests(null);
+  });
+
+  it('hides WebLLM on mobile devices, low-RAM laptops, and SwiftShader software renderers', async () => {
+    const mobile = await probeWebGPUCapability({
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile',
+      maxTouchPoints: 5,
+      screenWidth: 390
+    });
+    expect(mobile.supported).toBe(false);
+
+    const lowRam = await probeWebGPUCapability({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      deviceMemory: 4
+    });
+    expect(lowRam.supported).toBe(false);
+
+    const swiftShader = await probeWebGPUCapability({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      deviceMemory: 16,
+      gpu: {
+        requestAdapter: async () => ({
+          isFallbackAdapter: false,
+          info: { description: 'Google SwiftShader' },
+          features: { has: () => true },
+          limits: { maxBufferSize: 1024 ** 3, maxStorageBufferBindingSize: 256 * 1024 ** 2 }
+        })
+      }
+    });
+    expect(swiftShader.supported).toBe(false);
+  });
+
+  it('enables WebLLM on capable desktop GPU and matches f16 vs f32 models', async () => {
+    const capF16 = await probeWebGPUCapability({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      deviceMemory: 16,
+      gpu: {
+        requestAdapter: async () => ({
+          isFallbackAdapter: false,
+          info: { vendor: 'nvidia', description: 'RTX 4070' },
+          features: { has: (f) => f === 'shader-f16' },
+          limits: { maxBufferSize: 2 * 1024 ** 3, maxStorageBufferBindingSize: 512 * 1024 ** 2 }
+        })
+      },
+      estimateStorage: async () => ({ quota: 20 * 1024 ** 3, usage: 1 * 1024 ** 3 })
+    });
+    expect(capF16.supported).toBe(true);
+    expect(capF16.canRun3B).toBe(true);
+    expect(capF16.canRun7B).toBe(true);
+    expect(getCompatibleWebLLMModels(capF16).some((m) => m.id.includes('7B'))).toBe(true);
+
+    const capNoF16 = await probeWebGPUCapability({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      deviceMemory: 8,
+      gpu: {
+        requestAdapter: async () => ({
+          isFallbackAdapter: false,
+          info: { vendor: 'intel', description: 'Intel Iris Xe' },
+          features: { has: () => false },
+          limits: { maxBufferSize: 512 * 1024 ** 2, maxStorageBufferBindingSize: 128 * 1024 ** 2 }
+        })
+      },
+      estimateStorage: async () => ({ quota: 10 * 1024 ** 3, usage: 1 * 1024 ** 3 })
+    });
+    expect(capNoF16.supported).toBe(true);
+    expect(getCompatibleWebLLMModels(capNoF16).every((m) => !m.requiresF16)).toBe(true);
+  });
+
+  it('executes WebLLM structured JSON tool-calling envelope via injected engine', async () => {
+    setWebLLMLoaderForTests(async (_model, onProgress) => {
+      onProgress(100, 'Ready');
+      return {
+        chat: {
+          completions: {
+            create: async () => ({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      action: 'call_tool',
+                      tool_name: 'search_medical_kb',
+                      tool_arguments: { query: 'strep throat' }
+                    })
+                  }
+                }
+              ]
+            })
+          }
+        }
+      };
+    });
+
+    const out = await webllmProvider.runTurn({ ...sampleReq, model: 'Qwen2.5-3B-Instruct-q4f16_1-MLC', compactMode: true }, {});
+    expect(out.toolCalls).toHaveLength(1);
+    expect(out.toolCalls[0].name).toBe('search_medical_kb');
+    expect(out.toolCalls[0].arguments).toEqual({ query: 'strep throat' });
+  });
+});
+
+describe('All 4 Cloud BYOK Providers & Chrome Built-in AI Adapters', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete (globalThis as Record<string, unknown>).LanguageModel;
+  });
+
+  it('Google Gemini uses v1/interactions stateless steps (store: false), preserves thought_signature, and parses SSE tool calls', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      makeSseResponse([
+        'event: step.start\ndata: {"event_type":"step.start","index":0,"step":{"type":"thought"}}\n\n',
+        'event: step.delta\ndata: {"event_type":"step.delta","index":0,"delta":{"type":"thought_signature","signature":"SIG_ABC_123"}}\n\n',
+        'event: step.stop\ndata: {"event_type":"step.stop","index":0}\n\n',
+        'event: step.start\ndata: {"event_type":"step.start","index":1,"step":{"type":"function_call","id":"call_1","name":"search_medical_kb"}}\n\n',
+        'event: step.delta\ndata: {"event_type":"step.delta","index":1,"delta":{"type":"arguments_delta","arguments":"{\\"query\\":\\"strep\\"}"}}\n\n',
+        'event: step.stop\ndata: {"event_type":"step.stop","index":1}\n\n'
+      ])
+    );
+
+    const res = await geminiProvider.runTurn({ ...sampleReq, model: 'gemini-4-helium' }, {});
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://generativelanguage.googleapis.com/v1/interactions',
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'x-goog-api-key': 'test-key' })
+      })
+    );
+    const body = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
+    expect(body.store).toBe(false);
+    expect(res.toolCalls).toHaveLength(1);
+    expect(res.toolCalls[0].name).toBe('search_medical_kb');
+    expect(res.toolCalls[0].arguments).toEqual({ query: 'strep' });
+    expect(res.rawGeminiSteps?.[0]).toEqual({ type: 'thought', signature: 'SIG_ABC_123' });
+  });
+
+  it('Anthropic sends anthropic-dangerous-direct-browser-access header and parses tool_use SSE', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      makeSseResponse([
+        'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"check_red_flags"}}\n\n',
+        'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\\"symptoms\\":[\\"fever\\"]}"}}\n\n',
+        'event: content_block_stop\ndata: {"type":"content_block_stop","index":0}\n\n'
+      ])
+    );
+
+    const res = await anthropicProvider.runTurn({ ...sampleReq, model: 'claude-sonnet-4-6' }, {});
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://api.anthropic.com/v1/messages',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          'anthropic-dangerous-direct-browser-access': 'true',
+          'anthropic-version': '2023-06-01',
+          'x-api-key': 'test-key'
+        })
+      })
+    );
+    expect(res.toolCalls[0].name).toBe('check_red_flags');
+    expect(res.toolCalls[0].arguments).toEqual({ symptoms: ['fever'] });
+  });
+
+  it('OpenAI & OpenRouter assemble streamed deltas & support custom base URL', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        makeSseResponse([
+          'data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n',
+          'data: {"choices":[{"delta":{"content":"patient."}}]}\n\n',
+          'data: [DONE]\n\n'
+        ])
+      )
+      .mockResolvedValueOnce(
+        makeSseResponse([
+          'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"or_1","function":{"name":"search_medical_kb","arguments":"{\\"query\\":"}}]}}]}\n\n',
+          'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\\"flu\\"}"}}]}}]}\n\n',
+          'data: [DONE]\n\n'
+        ])
+      );
+
+    const oai = await openaiProvider.runTurn(
+      { ...sampleReq, baseUrl: 'http://localhost:11434/v1', apiKey: '' },
+      {}
+    );
+    expect(fetchSpy.mock.calls[0][0]).toBe('http://localhost:11434/v1/chat/completions');
+    expect(oai.text).toBe('Hello patient.');
+
+    const or = await openrouterProvider.runTurn(sampleReq, {});
+    expect(fetchSpy.mock.calls[1][0]).toBe('https://openrouter.ai/api/v1/chat/completions');
+    expect(or.toolCalls[0].arguments).toEqual({ query: 'flu' });
+  });
+
+  it('Chrome Built-in AI detects availability and parses responseConstraint JSON envelope', async () => {
+    (globalThis as Record<string, unknown>).LanguageModel = {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async () =>
+          JSON.stringify({
+            action: 'respond',
+            message: 'Can you swallow liquids comfortably? [[kb:acute-pharyngitis]]'
+          }),
+        destroy: () => undefined
+      })
+    };
+
+    const status = await checkBrowserAiAvailability();
+    expect(status.availability).toBe('available');
+
+    const res = await browserAiProvider.runTurn({ ...sampleReq, compactMode: true }, {});
+    expect(res.text).toContain('[[kb:acute-pharyngitis]]');
+  });
+});
+
+describe('End-to-End Multi-Round Agent Tool Loop', () => {
+  it('executes KB search, Centor calculator, Triage Chart update, and memory proposal cleanly', async () => {
+    let round = 0;
+    const mockAdapter: ProviderAdapter = {
+      id: 'gemini',
+      async runTurn(_req, callbacks) {
+        round++;
+        if (round === 1) {
+          return {
+            text: '',
+            toolCalls: [
+              { id: 'c1', name: 'search_medical_kb', arguments: { query: 'strep throat' } },
+              {
+                id: 'c2',
+                name: 'run_clinical_calculator',
+                arguments: {
+                  calculator: 'centor',
+                  params: {
+                    fever_over_38c: true,
+                    absence_of_cough: true,
+                    anterior_cervical_adenopathy: true,
+                    tonsillar_swelling_or_exudate: true,
+                    age_years: 28
+                  }
+                }
+              }
+            ]
+          };
+        }
+        if (round === 2) {
+          return {
+            text: '',
+            toolCalls: [
+              {
+                id: 'c3',
+                name: 'update_triage_chart',
+                arguments: {
+                  adpiePhase: 'plan',
+                  chiefComplaint: '3-day sore throat & fever',
+                  dispositionTier: 3,
+                  dispositionSummary: 'Same-day clinician evaluation for rapid strep test.'
+                }
+              },
+              {
+                id: 'c4',
+                name: 'propose_profile_memory',
+                arguments: {
+                  target: 'memory_note',
+                  category: 'medication_tolerance',
+                  summary: 'Ibuprofen provided mild relief for throat pain',
+                  reason: 'Helpful context for future visits'
+                }
+              }
+            ]
+          };
+        }
+        const final = 'Your Centor score is 4/5. See [[kb:acute-pharyngitis]] and get a same-day rapid strep test.';
+        callbacks.onTextDelta?.(final);
+        return { text: final, toolCalls: [] };
+      }
+    };
+
+    const calcs: CalculatorResult[] = [];
+    const props: MemoryProposal[] = [];
+    let chartTier: number | undefined;
+
+    const result = await runTriageAgentTurn({
+      userText: 'Sore throat and 101.2 fever for 3 days, no cough, swollen neck glands.',
+      priorMessages: [],
+      providerId: 'gemini',
+      model: 'gemini-4-hydrogen',
+      includeProfile: true,
+      profile: createEmptyProfile(),
+      serializeProfile: () => ({ enabled: true }),
+      adapterOverride: mockAdapter,
+      onCalculatorResult: (c) => calcs.push(c),
+      onMemoryProposal: (p) => props.push(p),
+      onChartPatch: (patch) => {
+        if (patch.dispositionTier) chartTier = patch.dispositionTier;
+      }
+    });
+
+    expect(result.toolCalls).toHaveLength(4);
+    expect(calcs[0]?.score).toBe(4);
+    expect(chartTier).toBe(3);
+    expect(props[0]?.status).toBe('pending');
+    expect(result.assistantText).toContain('[[kb:acute-pharyngitis]]');
+  });
+});

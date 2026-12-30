@@ -1,0 +1,120 @@
+import { getArticleById } from '../kb';
+import { getSkillById } from '../kb/skills';
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderInline(text: string): string {
+  let out = escapeHtml(text);
+
+  // Wiki citation chips: [[kb:article-id]] (also gracefully handles skill IDs!) and [[mp:topic-id]]
+  out = out.replace(/\[\[kb:([a-z0-9-]+)\]\]/gi, (_, id: string) => {
+    const article = getArticleById(id);
+    if (article) {
+      return `<button type="button" class="wiki-cite-chip" data-cite-kind="kb" data-cite-id="${escapeHtml(id)}">📖 ${escapeHtml(article.title)}</button>`;
+    }
+    const skill = getSkillById(id);
+    if (skill) {
+      return `<button type="button" class="wiki-cite-chip" data-cite-kind="skill" data-cite-id="${escapeHtml(id)}">📋 ${escapeHtml(skill.title)}</button>`;
+    }
+    return `<button type="button" class="wiki-cite-chip" data-cite-kind="kb" data-cite-id="${escapeHtml(id)}">📖 ${escapeHtml(id)}</button>`;
+  });
+
+  out = out.replace(/\[\[mp:([a-z0-9-]+)\]\]/gi, (_, id: string) => {
+    const label = escapeHtml(id.replace(/^mp-/, '').replace(/-/g, ' '));
+    return `<button type="button" class="wiki-cite-chip wiki-cite-mp" data-cite-kind="mp" data-cite-id="${escapeHtml(id)}">📚 NIH: ${label}</button>`;
+  });
+
+  // Inline code
+  out = out.replace(/`([^`]+)`/g, '<code class="md-code">$1</code>');
+  // Bold
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // Italic
+  out = out.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>');
+
+  return out;
+}
+
+/**
+ * Lightweight, XSS-safe Markdown-to-HTML converter with clickable TriageKit citation chips.
+ */
+export function renderClinicalMarkdown(markdown: string): string {
+  if (!markdown) return '';
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const html: string[] = [];
+  let inUl = false;
+  let inOl = false;
+
+  const closeLists = () => {
+    if (inUl) {
+      html.push('</ul>');
+      inUl = false;
+    }
+    if (inOl) {
+      html.push('</ol>');
+      inOl = false;
+    }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      closeLists();
+      continue;
+    }
+
+    const h3 = line.match(/^###\s+(.+)$/);
+    if (h3) {
+      closeLists();
+      html.push(`<h4 class="md-h4">${renderInline(h3[1])}</h4>`);
+      continue;
+    }
+
+    const h2 = line.match(/^##?\s+(.+)$/);
+    if (h2) {
+      closeLists();
+      html.push(`<h3 class="md-h3">${renderInline(h2[1])}</h3>`);
+      continue;
+    }
+
+    const ul = line.match(/^[-*•]\s+(.+)$/);
+    if (ul) {
+      if (inOl) {
+        html.push('</ol>');
+        inOl = false;
+      }
+      if (!inUl) {
+        html.push('<ul class="md-list">');
+        inUl = true;
+      }
+      html.push(`<li>${renderInline(ul[1])}</li>`);
+      continue;
+    }
+
+    const ol = line.match(/^\d+[.)]\s+(.+)$/);
+    if (ol) {
+      if (inUl) {
+        html.push('</ul>');
+        inUl = false;
+      }
+      if (!inOl) {
+        html.push('<ol class="md-list md-ol">');
+        inOl = true;
+      }
+      html.push(`<li>${renderInline(ol[1])}</li>`);
+      continue;
+    }
+
+    closeLists();
+    html.push(`<p class="md-p">${renderInline(line)}</p>`);
+  }
+
+  closeLists();
+  return html.join('\n');
+}

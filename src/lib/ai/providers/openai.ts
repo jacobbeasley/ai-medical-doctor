@@ -1,0 +1,215 @@
+import { createId } from '../../stores/storage';
+import type {
+  AgentMessage,
+  ProviderAdapter,
+  ProviderStreamCallbacks,
+  ProviderTurnRequest,
+  ProviderTurnResult
+} from '../../types/ai';
+import { parseSseStream } from '../sseParser';
+
+export function buildOpenAiMessages(systemPrompt: string, messages: AgentMessage[]): unknown[] {
+  const out: unknown[] = [{ role: 'system', content: systemPrompt }];
+
+  for (const m of messages) {
+    if (m.role === 'user') {
+      if (m.images && m.images.length > 0) {
+        const parts: unknown[] = [{ type: 'text', text: m.content }];
+        for (const img of m.images) {
+          parts.push({
+            type: 'image_url',
+            image_url: {
+              url: `data:${img.mimeType};base64,${img.base64Data}`
+            }
+          });
+        }
+        out.push({ role: 'user', content: parts });
+      } else {
+        out.push({ role: 'user', content: m.content });
+      }
+    } else if (m.role === 'assistant') {
+      const msg: Record<string, unknown> = {
+        role: 'assistant',
+        content: m.content || null
+      };
+      if (m.toolCalls && m.toolCalls.length > 0) {
+        msg.tool_calls = m.toolCalls.map((tc) => ({
+          id: tc.id,
+          type: 'function',
+          function: {
+            name: tc.name,
+            arguments: JSON.stringify(tc.arguments)
+          }
+        }));
+      }
+      out.push(msg);
+    } else if (m.role === 'tool') {
+      out.push({
+        role: 'tool',
+        tool_call_id: m.toolCallId || '',
+        content: m.content
+      });
+    }
+  }
+  return out;
+}
+
+export async function runOpenAiCompatibleTurn(
+  endpointUrl: string,
+  headers: Record<string, string>,
+  request: ProviderTurnRequest,
+  callbacks: ProviderStreamCallbacks,
+  signal?: AbortSignal
+): Promise<ProviderTurnResult> {
+  const body = {
+    model: request.model,
+    stream: true,
+    messages: buildOpenAiMessages(request.systemPrompt, request.messages),
+    tools: request.tools.map((t) => ({
+      type: 'function',
+      function: {
+        name: t.name,
+        description: t.description,
+        parameters: t.parameters
+      }
+    })),
+    tool_choice: 'auto'
+  };
+
+  const res = await fetch(endpointUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers
+    },
+    body: JSON.stringify(body),
+    signal
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`API error (${res.status}): ${errText.slice(0, 280) || res.statusText}`);
+  }
+
+  if (!res.body) {
+    const json = (await res.json()) as {
+      choices?: Array<{
+        message?: {
+          content?: string;
+          tool_calls?: Array<{
+            id?: string;
+            function?: { name?: string; arguments?: string };
+          }>;
+        };
+      }>;
+    };
+    const msg = json.choices?.[0]?.message;
+    const text = msg?.content ?? '';
+    if (text) callbacks.onTextDelta?.(text);
+    const toolCalls = (msg?.tool_calls ?? []).map((tc) => {
+      let args: Record<string, unknown> = {};
+      try {
+        args = tc.function?.arguments ? JSON.parse(tc.function.arguments) : {};
+      } catch {
+        args = {};
+      }
+      return {
+        id: tc.id || createId('tc'),
+        name: tc.function?.name || '',
+        arguments: args
+      };
+    });
+    return { text, toolCalls };
+  }
+
+  let text = '';
+  const partialCalls = new Map<number, { id: string; name: string; argsRaw: string }>();
+
+  for await (const sse of parseSseStream(res.body, signal)) {
+    if (!sse.data || sse.data === '[DONE]') continue;
+    let chunk: {
+      choices?: Array<{
+        delta?: {
+          content?: string | null;
+          tool_calls?: Array<{
+            index?: number;
+            id?: string;
+            function?: { name?: string; arguments?: string };
+          }>;
+        };
+      }>;
+    };
+    try {
+      chunk = JSON.parse(sse.data);
+    } catch {
+      continue;
+    }
+
+    const delta = chunk.choices?.[0]?.delta;
+    if (!delta) continue;
+
+    if (typeof delta.content === 'string' && delta.content) {
+      text += delta.content;
+      callbacks.onTextDelta?.(delta.content);
+    }
+
+    if (Array.isArray(delta.tool_calls)) {
+      for (const tc of delta.tool_calls) {
+        const idx = tc.index ?? 0;
+        const existing = partialCalls.get(idx) ?? {
+          id: tc.id || createId('tc'),
+          name: '',
+          argsRaw: ''
+        };
+        if (tc.id) existing.id = tc.id;
+        if (tc.function?.name) existing.name += tc.function.name;
+        if (tc.function?.arguments) existing.argsRaw += tc.function.arguments;
+        partialCalls.set(idx, existing);
+      }
+    }
+  }
+
+  const toolCalls = Array.from(partialCalls.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([, entry]) => {
+      let args: Record<string, unknown> = {};
+      if (entry.argsRaw.trim()) {
+        try {
+          args = JSON.parse(entry.argsRaw) as Record<string, unknown>;
+        } catch {
+          args = {};
+        }
+      }
+      return {
+        id: entry.id,
+        name: entry.name,
+        arguments: args
+      };
+    })
+    .filter((tc) => tc.name.length > 0);
+
+  return { text, toolCalls };
+}
+
+export const openaiProvider: ProviderAdapter = {
+  id: 'openai',
+
+  async runTurn(
+    request: ProviderTurnRequest,
+    callbacks: ProviderStreamCallbacks,
+    signal?: AbortSignal
+  ): Promise<ProviderTurnResult> {
+    const base = (request.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const isOfficial = base.includes('api.openai.com');
+    if (isOfficial && !request.apiKey) {
+      throw new Error('OpenAI API key is missing. Add your key in AI Provider Settings.');
+    }
+
+    const headers: Record<string, string> = {};
+    if (request.apiKey) {
+      headers.Authorization = `Bearer ${request.apiKey}`;
+    }
+
+    return runOpenAiCompatibleTurn(`${base}/chat/completions`, headers, request, callbacks, signal);
+  }
+};

@@ -1,0 +1,221 @@
+<script lang="ts">
+  import { appState } from '../../lib/stores/appState.svelte';
+  import type { ToolCallRecord } from '../../lib/types/ai';
+
+  interface Props {
+    toolCalls: ToolCallRecord[];
+  }
+
+  let { toolCalls }: Props = $props();
+
+  function toolMeta(name: string): { icon: string; label: string } {
+    switch (name) {
+      case 'check_red_flags':
+        return { icon: '🛡️', label: 'Red-Flag Safety Check' };
+      case 'search_medical_kb':
+        return { icon: '📚', label: 'Medical KB Search' };
+      case 'get_kb_article':
+        return { icon: '📖', label: 'Read Triage Monograph' };
+      case 'search_medlineplus':
+        return { icon: '🏛️', label: 'NIH MedlinePlus Lookup' };
+      case 'load_clinical_skill':
+        return { icon: '📋', label: 'Loaded Nursing Skill' };
+      case 'check_symptom_differential':
+        return { icon: '🔍', label: 'Symptom Differential Matrix' };
+      case 'run_clinical_calculator':
+        return { icon: '🧮', label: 'Clinical Score Calculator' };
+      case 'update_triage_chart':
+        return { icon: '📝', label: 'Updated Triage Chart' };
+      case 'get_patient_profile':
+        return { icon: '👤', label: 'Checked Local Health Profile' };
+      case 'propose_profile_memory':
+        return { icon: '💾', label: 'Proposed Profile Memory' };
+      default:
+        return { icon: '🔧', label: name };
+    }
+  }
+
+  function summarizeResult(tc: ToolCallRecord): string {
+    if (tc.status === 'running') return 'Running...';
+    if (tc.status === 'error') return tc.error || 'Error';
+    const r = tc.result as Record<string, unknown> | undefined;
+    if (!r) return 'Done';
+
+    if (tc.name === 'check_red_flags') {
+      const crits = Array.isArray(r.criticalAlerts) ? r.criticalAlerts.length : 0;
+      const urg = Array.isArray(r.urgentFlags) ? r.urgentFlags.length : 0;
+      return crits > 0
+        ? `${crits} critical alert(s)`
+        : urg > 0
+          ? `${urg} urgent flag(s)`
+          : '0 critical triggers';
+    }
+    if (tc.name === 'search_medical_kb' || tc.name === 'search_medlineplus') {
+      return `${r.count ?? 0} match(es)`;
+    }
+    if (tc.name === 'get_kb_article' && typeof r.title === 'string') {
+      return r.title;
+    }
+    if (tc.name === 'load_clinical_skill' && typeof r.title === 'string') {
+      return String(tc.arguments.skill_id ?? r.title);
+    }
+    if (tc.name === 'run_clinical_calculator' && r.score !== undefined) {
+      return `${r.name}: ${r.score}`;
+    }
+    if (tc.name === 'update_triage_chart') {
+      return r.dispositionTier ? `Tier ${r.dispositionTier} updated` : 'Chart synced';
+    }
+    if (tc.name === 'get_patient_profile') {
+      return r.enabled === false ? 'Guest mode (disabled)' : 'Baseline loaded';
+    }
+    if (tc.name === 'propose_profile_memory') {
+      return 'Awaiting your confirmation';
+    }
+    return 'Done';
+  }
+</script>
+
+{#if toolCalls.length > 0}
+  <div class="trace-group" aria-label="Verified local tool calls">
+    <div class="trace-label">VERIFIED LOCAL KB &amp; CLINICAL TOOLS ({toolCalls.length})</div>
+    {#each toolCalls as tc (tc.id)}
+      <details class="trace-item">
+        <summary class="trace-summary">
+          <span class="trace-left">
+            <span aria-hidden="true">{toolMeta(tc.name).icon}</span>
+            <span class="trace-name">{toolMeta(tc.name).label}</span>
+          </span>
+          <span class="trace-right">
+            <span
+              class={['badge', tc.status === 'error' && 'tier-1', tc.status === 'done' && 'badge-brand']}
+            >
+              {summarizeResult(tc)}
+            </span>
+          </span>
+        </summary>
+
+        <div class="trace-body">
+          <div class="trace-links">
+            {#if tc.name === 'get_kb_article' && typeof tc.arguments.article_id === 'string'}
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() => appState.openWikiArticle(String(tc.arguments.article_id), true)}
+              >
+                Open Monograph in Wiki →
+              </button>
+            {:else if tc.name === 'load_clinical_skill'}
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() => appState.openWikiSkills(true)}
+              >
+                View Nursing Skills in Wiki →
+              </button>
+            {:else if tc.name === 'run_clinical_calculator' && typeof tc.arguments.calculator === 'string'}
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() => appState.openWikiCalculator(String(tc.arguments.calculator), true)}
+              >
+                Open Calculator in Wiki →
+              </button>
+            {/if}
+          </div>
+
+          <div class="json-block">
+            <div class="json-label">Arguments</div>
+            <pre>{JSON.stringify(tc.arguments, null, 2)}</pre>
+          </div>
+          {#if tc.result !== undefined}
+            <div class="json-block">
+              <div class="json-label">Deterministic Output {tc.durationMs !== undefined ? `(${tc.durationMs}ms)` : ''}</div>
+              <pre>{JSON.stringify(tc.result, null, 2).slice(0, 1200)}</pre>
+            </div>
+          {/if}
+        </div>
+      </details>
+    {/each}
+  </div>
+{/if}
+
+<style>
+  .trace-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+
+  .trace-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .trace-item {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+    font-size: 0.8rem;
+  }
+
+  .trace-summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 7px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .trace-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .trace-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .trace-body {
+    padding: 8px 10px 10px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .trace-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .json-block pre {
+    margin: 2px 0 0;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    overflow-x: auto;
+    max-height: 180px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .json-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+</style>

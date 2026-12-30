@@ -1,0 +1,310 @@
+import { createId } from '../../stores/storage';
+import type {
+  AgentMessage,
+  ProviderAdapter,
+  ProviderStreamCallbacks,
+  ProviderTurnRequest,
+  ProviderTurnResult
+} from '../../types/ai';
+import { parseSseStream } from '../sseParser';
+
+const GEMINI_INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1/interactions';
+
+function buildGeminiInputSteps(messages: AgentMessage[]): unknown[] {
+  const steps: unknown[] = [];
+
+  for (const m of messages) {
+    if (m.role === 'user') {
+      const contentParts: unknown[] = [{ type: 'text', text: m.content }];
+      if (m.images?.length) {
+        for (const img of m.images) {
+          contentParts.push({
+            type: 'image',
+            mime_type: img.mimeType,
+            data: img.base64Data
+          });
+        }
+      }
+      steps.push({
+        type: 'user_input',
+        content: contentParts
+      });
+    } else if (m.role === 'assistant') {
+      if (m.rawGeminiSteps && m.rawGeminiSteps.length > 0) {
+        steps.push(...m.rawGeminiSteps);
+      } else {
+        if (m.content) {
+          steps.push({
+            type: 'model_output',
+            content: [{ type: 'text', text: m.content }]
+          });
+        }
+        if (m.toolCalls?.length) {
+          for (const tc of m.toolCalls) {
+            steps.push({
+              type: 'function_call',
+              id: tc.id,
+              name: tc.name,
+              arguments: tc.arguments
+            });
+          }
+        }
+      }
+    } else if (m.role === 'tool') {
+      steps.push({
+        type: 'function_result',
+        name: m.toolName || 'tool',
+        call_id: m.toolCallId || '',
+        result: [{ type: 'text', text: m.content }]
+      });
+    }
+  }
+
+  return steps;
+}
+
+export function buildGeminiRequestBody(request: ProviderTurnRequest): Record<string, unknown> {
+  return {
+    model: request.model,
+    store: false,
+    stream: true,
+    system_instruction: request.systemPrompt,
+    input: buildGeminiInputSteps(request.messages),
+    tools: request.tools.map((t) => ({
+      type: 'function',
+      name: t.name,
+      description: t.description,
+      parameters: t.parameters
+    }))
+  };
+}
+
+export const geminiProvider: ProviderAdapter = {
+  id: 'gemini',
+
+  async runTurn(
+    request: ProviderTurnRequest,
+    callbacks: ProviderStreamCallbacks,
+    signal?: AbortSignal
+  ): Promise<ProviderTurnResult> {
+    if (!request.apiKey) {
+      throw new Error('Google Gemini API key is missing. Add your key in AI Provider Settings.');
+    }
+
+    const body = buildGeminiRequestBody(request);
+    const res = await fetch(GEMINI_INTERACTIONS_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': request.apiKey
+      },
+      body: JSON.stringify(body),
+      signal
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 280) || res.statusText}`);
+    }
+
+    if (!res.body) {
+      const json = (await res.json()) as { steps?: Array<Record<string, unknown>> };
+      return extractFromGeminiSteps(json.steps ?? [], callbacks);
+    }
+
+    interface StreamStepBuilder {
+      index: number;
+      type: string;
+      id?: string;
+      name?: string;
+      argsRaw: string;
+      argsObj?: Record<string, unknown>;
+      text: string;
+      signature: string;
+      summaryParts: unknown[];
+    }
+
+    let text = '';
+    const stepBuilders = new Map<number, StreamStepBuilder>();
+    const orderedStepIndices: number[] = [];
+    const finalizedCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
+    let finalInteractionSteps: unknown[] | undefined;
+
+    const getOrCreateBuilder = (index: number, type = 'unknown'): StreamStepBuilder => {
+      let entry = stepBuilders.get(index);
+      if (!entry) {
+        entry = {
+          index,
+          type,
+          argsRaw: '',
+          text: '',
+          signature: '',
+          summaryParts: []
+        };
+        stepBuilders.set(index, entry);
+        orderedStepIndices.push(index);
+      }
+      return entry;
+    };
+
+    for await (const sse of parseSseStream(res.body, signal)) {
+      if (!sse.data || sse.data === '[DONE]') continue;
+      let evt: Record<string, unknown>;
+      try {
+        evt = JSON.parse(sse.data) as Record<string, unknown>;
+      } catch {
+        continue;
+      }
+
+      const eventType = String(evt.event_type ?? sse.event ?? '');
+      const index = typeof evt.index === 'number' ? evt.index : 0;
+
+      if (eventType === 'step.start') {
+        const step = evt.step as Record<string, unknown> | undefined;
+        const stepType = String(step?.type ?? '');
+        const entry = getOrCreateBuilder(index, stepType);
+        entry.type = stepType;
+        if (typeof step?.signature === 'string') {
+          entry.signature += step.signature;
+        }
+        if (stepType === 'function_call') {
+          entry.id = typeof step?.id === 'string' ? step.id : createId('gfc');
+          entry.name = String(step?.name ?? '');
+          entry.argsObj =
+            step?.arguments && typeof step.arguments === 'object'
+              ? (step.arguments as Record<string, unknown>)
+              : undefined;
+        }
+      } else if (eventType === 'step.delta') {
+        const delta = evt.delta as Record<string, unknown> | undefined;
+        const deltaType = String(delta?.type ?? '');
+        if (deltaType === 'text' && typeof delta?.text === 'string') {
+          const entry = getOrCreateBuilder(index, 'model_output');
+          entry.text += delta.text;
+          text += delta.text;
+          callbacks.onTextDelta?.(delta.text);
+        } else if (deltaType === 'arguments_delta' && typeof delta?.arguments === 'string') {
+          const entry = getOrCreateBuilder(index, 'function_call');
+          entry.argsRaw += delta.arguments;
+        } else if (deltaType === 'thought_signature' && typeof delta?.signature === 'string') {
+          const entry = getOrCreateBuilder(index, 'thought');
+          entry.signature += delta.signature;
+        } else if (deltaType === 'thought_summary' && delta?.content) {
+          const entry = getOrCreateBuilder(index, 'thought');
+          entry.summaryParts.push(delta.content);
+        }
+      } else if (eventType === 'interaction.completed') {
+        const interaction = evt.interaction as { steps?: unknown[] } | undefined;
+        if (Array.isArray(interaction?.steps)) {
+          finalInteractionSteps = interaction.steps;
+        }
+      }
+    }
+
+    // Reconstruct ordered raw steps (preserving thought blocks & signatures for stateless store:false!)
+    const reconstructedSteps: unknown[] = [];
+    for (const idx of orderedStepIndices) {
+      const entry = stepBuilders.get(idx);
+      if (!entry) continue;
+
+      if (entry.type === 'thought') {
+        const thoughtStep: Record<string, unknown> = { type: 'thought' };
+        if (entry.signature) thoughtStep.signature = entry.signature;
+        if (entry.summaryParts.length > 0) thoughtStep.summary = entry.summaryParts;
+        reconstructedSteps.push(thoughtStep);
+      } else if (entry.type === 'function_call') {
+        let parsedArgs: Record<string, unknown> = entry.argsObj ?? {};
+        if (entry.argsRaw.trim()) {
+          try {
+            parsedArgs = JSON.parse(entry.argsRaw) as Record<string, unknown>;
+          } catch {
+            parsedArgs = entry.argsObj ?? {};
+          }
+        }
+        const callId = entry.id || createId('gfc');
+        const callName = entry.name || '';
+        finalizedCalls.push({
+          id: callId,
+          name: callName,
+          arguments: parsedArgs
+        });
+        const fcStep: Record<string, unknown> = {
+          type: 'function_call',
+          id: callId,
+          name: callName,
+          arguments: parsedArgs
+        };
+        if (entry.signature) fcStep.signature = entry.signature;
+        reconstructedSteps.push(fcStep);
+      } else if (entry.type === 'model_output' && entry.text) {
+        reconstructedSteps.push({
+          type: 'model_output',
+          content: [{ type: 'text', text: entry.text }]
+        });
+      }
+    }
+
+    // If interaction.completed contained steps we didn't get via deltas, recover them
+    if (finalizedCalls.length === 0 && finalInteractionSteps) {
+      const recovered = extractFromGeminiSteps(
+        finalInteractionSteps as Array<Record<string, unknown>>,
+        text ? {} : callbacks
+      );
+      return {
+        text: text || recovered.text,
+        toolCalls: recovered.toolCalls,
+        rawGeminiSteps: finalInteractionSteps
+      };
+    }
+
+    const rawSteps =
+      finalInteractionSteps ??
+      (reconstructedSteps.length > 0
+        ? reconstructedSteps
+        : [
+            ...(text ? [{ type: 'model_output', content: [{ type: 'text', text }] }] : []),
+            ...finalizedCalls.map((tc) => ({
+              type: 'function_call',
+              id: tc.id,
+              name: tc.name,
+              arguments: tc.arguments
+            }))
+          ]);
+
+    return {
+      text,
+      toolCalls: finalizedCalls,
+      rawGeminiSteps: rawSteps
+    };
+  }
+};
+
+function extractFromGeminiSteps(
+  steps: Array<Record<string, unknown>>,
+  callbacks: ProviderStreamCallbacks
+): ProviderTurnResult {
+  let text = '';
+  const toolCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
+
+  for (const step of steps) {
+    if (step.type === 'model_output' && Array.isArray(step.content)) {
+      for (const item of step.content as Array<Record<string, unknown>>) {
+        if (item.type === 'text' && typeof item.text === 'string') {
+          text += item.text;
+          callbacks.onTextDelta?.(item.text);
+        }
+      }
+    } else if (step.type === 'function_call') {
+      toolCalls.push({
+        id: typeof step.id === 'string' ? step.id : createId('gfc'),
+        name: String(step.name ?? ''),
+        arguments:
+          step.arguments && typeof step.arguments === 'object'
+            ? (step.arguments as Record<string, unknown>)
+            : {}
+      });
+    }
+  }
+
+  return { text, toolCalls, rawGeminiSteps: steps };
+}

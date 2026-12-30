@@ -1,0 +1,199 @@
+import type {
+  ProviderAdapter,
+  ProviderStreamCallbacks,
+  ProviderTurnRequest,
+  ProviderTurnResult
+} from '../../types/ai';
+import {
+  buildLocalToolSystemInstructions,
+  formatLocalConversationHistory,
+  LOCAL_TOOL_RESPONSE_SCHEMA,
+  parseLocalEnvelopeOutput
+} from './localToolEnvelope';
+
+interface MinimalMLCEngine {
+  chat: {
+    completions: {
+      create: (req: Record<string, unknown>) => Promise<{
+        choices?: Array<{
+          message?: {
+            content?: string | null;
+          };
+        }>;
+      }>;
+    };
+  };
+  interruptGenerate?: () => void;
+  unload?: () => Promise<void>;
+}
+
+let activeEngine: MinimalMLCEngine | null = null;
+let loadedModelId: string | null = null;
+let activeWorker: Worker | null = null;
+
+// Injectable engine loader for deterministic unit testing
+type WebLLMLoader = (
+  modelId: string,
+  onProgress: (pct: number, text: string) => void
+) => Promise<MinimalMLCEngine>;
+
+let customLoaderForTests: WebLLMLoader | null = null;
+
+export function setWebLLMLoaderForTests(loader: WebLLMLoader | null): void {
+  customLoaderForTests = loader;
+  activeEngine = null;
+  loadedModelId = null;
+}
+
+async function getOrLoadEngine(
+  modelId: string,
+  callbacks: ProviderStreamCallbacks
+): Promise<MinimalMLCEngine> {
+  if (activeEngine && loadedModelId === modelId) {
+    return activeEngine;
+  }
+
+  if (activeEngine?.unload) {
+    await activeEngine.unload().catch(() => undefined);
+    activeEngine = null;
+    loadedModelId = null;
+  }
+
+  const onProgress = (pct: number, text: string) => {
+    callbacks.onDownloadProgress?.(pct, text);
+    callbacks.onStatus?.(text);
+  };
+
+  if (customLoaderForTests) {
+    activeEngine = await customLoaderForTests(modelId, onProgress);
+    loadedModelId = modelId;
+    return activeEngine;
+  }
+
+  callbacks.onStatus?.(`Loading WebLLM runtime for ${modelId}...`);
+  // Dynamic lazy import keeps @mlc-ai/web-llm completely out of initial bundle!
+  const webllm = await import('@mlc-ai/web-llm');
+
+  const initProgressCallback = (report: { progress?: number; text?: string }) => {
+    const pct = Math.round((report.progress ?? 0) * 100);
+    onProgress(pct, report.text || `Loading ${modelId} (${pct}%)...`);
+  };
+
+  try {
+    if (activeWorker) {
+      activeWorker.terminate();
+      activeWorker = null;
+    }
+    activeWorker = new Worker(new URL('./webllmWorker.ts', import.meta.url), {
+      type: 'module'
+    });
+    const engine = await webllm.CreateWebWorkerMLCEngine(activeWorker, modelId, {
+      initProgressCallback
+    });
+    activeEngine = engine as unknown as MinimalMLCEngine;
+    loadedModelId = modelId;
+    return activeEngine;
+  } catch {
+    // Fallback to main-thread CreateMLCEngine if worker creation fails in restricted context
+    const engine = await webllm.CreateMLCEngine(modelId, { initProgressCallback });
+    activeEngine = engine as unknown as MinimalMLCEngine;
+    loadedModelId = modelId;
+    return activeEngine;
+  }
+}
+
+export async function clearWebLLMCache(): Promise<number> {
+  if (activeEngine?.unload) {
+    await activeEngine.unload().catch(() => undefined);
+    activeEngine = null;
+    loadedModelId = null;
+  }
+  if (activeWorker) {
+    activeWorker.terminate();
+    activeWorker = null;
+  }
+
+  let deleted = 0;
+  if (typeof caches !== 'undefined') {
+    const keys = await caches.keys();
+    for (const k of keys) {
+      if (/webllm|mlc|tvm/i.test(k)) {
+        await caches.delete(k);
+        deleted++;
+      }
+    }
+  }
+  return deleted;
+}
+
+export const webllmProvider: ProviderAdapter = {
+  id: 'webllm',
+
+  async runTurn(
+    request: ProviderTurnRequest,
+    callbacks: ProviderStreamCallbacks,
+    signal?: AbortSignal
+  ): Promise<ProviderTurnResult> {
+    if (signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
+
+    const engine = await getOrLoadEngine(request.model, callbacks);
+
+    const onAbort = () => {
+      engine.interruptGenerate?.();
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+
+    try {
+      const systemText = buildLocalToolSystemInstructions(request.systemPrompt, request.tools);
+      const historyText = formatLocalConversationHistory(request.messages, 8);
+
+      callbacks.onStatus?.(`Running local WebGPU inference (${request.model})...`);
+
+      const messages = [
+        { role: 'system', content: systemText },
+        {
+          role: 'user',
+          content: `${historyText}\n\nRespond strictly with the JSON object (action: "call_tool" or "respond"):`
+        }
+      ];
+
+      let rawContent = '';
+      try {
+        const res = await engine.chat.completions.create({
+          messages,
+          temperature: 0.2,
+          max_tokens: 900,
+          response_format: {
+            type: 'json_object',
+            schema: JSON.stringify(LOCAL_TOOL_RESPONSE_SCHEMA)
+          }
+        });
+        rawContent = res.choices?.[0]?.message?.content ?? '';
+      } catch (schemaErr) {
+        if (signal?.aborted) throw schemaErr;
+        // Fallback to plain json_object if schema constraint fails on a given model build
+        const res = await engine.chat.completions.create({
+          messages,
+          temperature: 0.2,
+          max_tokens: 900,
+          response_format: { type: 'json_object' }
+        });
+        rawContent = res.choices?.[0]?.message?.content ?? '';
+      }
+
+      if (signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+
+      const parsed = parseLocalEnvelopeOutput(rawContent);
+      if (parsed.text && parsed.toolCalls.length === 0) {
+        callbacks.onTextDelta?.(parsed.text);
+      }
+      return parsed;
+    } finally {
+      signal?.removeEventListener('abort', onAbort);
+    }
+  }
+};
