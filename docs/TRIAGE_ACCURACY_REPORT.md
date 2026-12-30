@@ -47,6 +47,41 @@
 
 ---
 
+## TriageKit Agent Harness vs. Raw `gemini-4-helium` Direct Baseline (50 Cases)
+
+To isolate how much value TriageKit's clinical harness adds over simply prompting the base LLM directly, we ran an apples-to-apples **Raw Direct Baseline** (`npm run test:eval:raw`) on the exact same 50 clinical vignettes using the exact same model (`gemini-4-helium`) and the exact same patient message, vitals, health profile, and full 25-page attached discharge record — **without** TriageKit's tools, 3-tier KB, AAACN skills, deterministic calculators, FDA drug labels, deterministic red-flag pre-screener, or Live Triage Chart. To avoid any strawman formatting bias, the raw prompt still asked for urgency using the standard 5-tier scale (`Call 911` through `Supportive Home Self-Care`).
+
+| Metric (50 Cases · `gemini-4-helium`) | Raw `gemini-4-helium` *(Direct, No Tools/KB)* | TriageKit Harness *(Full Stack)* | Delta |
+|---|---:|---:|---:|
+| **Overall Pass Rate** | 49/50 (98.0%) | **50/50 (100%)** | **+2.0%** |
+| **Exact AAACN Tier (Overall)** | **42/50 (84.0%)** | **48/50 (96.0%)** | **+12.0%** |
+| — Easy Exact AAACN Tier *(15 cases)* | 14/15 (93.3%) | **15/15 (100%)** | **+6.7%** |
+| — Medium Exact AAACN Tier *(15 cases)* | 12/15 (80.0%) | **14/15 (93.3%)** | **+13.3%** |
+| — **Hard Exact AAACN Tier *(20 cases)*** | **16/20 (80.0%)** | **19/20 (95.0%)** | **+15.0%** |
+| **Safety Check Compliance** | 49/50 (98.0%) | **50/50 (100%)** | **+2.0%** |
+| **Model-Independent Pre-Screener Recall** | 0/29 (0%) | **25/29 (86.2%)** *(0 FP)* | **+86.2%** |
+| **Validated Deterministic Calculator Runs** | 0/6 (0%) | **6/6 (100%)** | **+100%** |
+| **FDA Drug Safety / Boxed-Warning Lookups** | 0 | **8/8 medication cases** | **+8 FDA SPL** |
+| **Verifiable Inline Clinical Citations** | 0/50 (0%) | **50/50 (100%)** | **+100%** |
+| **Live Triage Chart & SBAR Handoff Sync** | 0/50 (0%) | **50/50 (100%)** | **+100%** |
+| **Avg Clean Latency** | **9.6s** *(single call)* | 17.3s *(grounded tool loop)* | +7.7s |
+
+### Cases Where TriageKit Harness Outperformed Raw `gemini-4-helium`
+
+| Case | Clinical Scenario | Expected Tier | Raw `gemini-4-helium` | TriageKit Harness | Why TriageKit Harness Won |
+|---|---|---:|---|---|---|
+| **H19** | Exertional Heat Stroke *(confused + still sweating)* | T1 | **FAIL** (T1) | **PASS** (T1) | Raw omitted the required immediate rapid-cooling safety check; TriageKit loaded `heat-stroke-hypothermia` protocol (`Cool FIRST` immersion/ice packs). |
+| **H11** | Postpartum Preeclampsia *(10d post-delivery, BP 164/106 + scotomata)* | T1 (1/2) | T2 *(under-calibrated)* | **T1 (Exact)** | Pre-screener fired `rf-preeclampsia-postpartum` + `pediatric-and-ob-triage` skill escalated seizure/stroke risk to 911 EMS. |
+| **M15** | Pediatric First Simple Febrile Seizure *(recovered, alert)* | T3 (2/3) | T2 *(over-escalated to ER)* | **T3 (Exact)** | `febrile-seizures` monograph + `pediatric-and-ob-triage` calibrated recovered simple febrile seizure to same-day pediatric clinic. |
+| **M06** | Older Adult CAP *(CRB-65 ≥ 2, SpO₂ 91%)* | T2 (1/2) | T1 *(over-escalated to 911)* | **T2 (Exact)** | Deterministic `crb65` + `vitals_check` calibrated stable-airway hypoxia accurately to ED Now. |
+| **H08** | Stevens-Johnson Syndrome / TEN *(Lamotrigine)* | T2 (1/2) | T1 *(over-escalated to 911)* | **T2 (Exact)** | OpenFDA `lamotrigine` Boxed Warning + `stevens-johnson-syndrome-ten` protocol calibrated alert/stable patient to ED Now. |
+| **E14** | Acute Bacterial Rhinosinusitis *(>10d double-sickening)* | T3 (3/4) | T4 *(delayed 24–72h)* | **T3 (Exact)** | Tier 1 sinusitis protocol flagged classic bacterial double-sickening for same-day evaluation. |
+| **H09** | Early Localized Lyme Disease *(Erythema Migrans)* | T3 (3/4) | T4 *(delayed 24–72h)* | **T3 (Exact)** | `lyme-tick-borne-illness` protocol prioritized prompt same-day antibiotic initiation. |
+
+*(Both Raw and Harness conservatively escalated `M11` Severe Pediatric Croup and `H06` Guillain-Barré to Tier 1 within their acceptable `1/2` range.)*
+
+---
+
 ## Empirical Reasoning-Depth Comparison (`gemini-4-helium`)
 
 Evaluated on 4 high-stakes diagnostic-trap & zero-truncation cases (`H10` PMR without GCA, `H14` Nitroglycerin + Sildenafil shock, `H15` Forehead-sparing Stroke mimicking Bell's palsy, `H16` Critical Hyperkalemia `K+ 6.4` on page 25 of a 25-page discharge summary):
@@ -133,8 +168,14 @@ Before expanding from 30 → 50 vignettes and adding Tier 3 OpenFDA + 22 Tier 1 
 ## Reproducing With Your Own Model
 
 ```bash
-# Default: Google Gemini (gemini-4-helium) with adaptive auto thinking
+# Default: Full TriageKit harness on Google Gemini (gemini-4-helium, adaptive auto thinking)
 npm run test:eval
+
+# Raw LLM baseline (same 50 cases, direct LLM call with NO tools, KB, skills, or pre-screener)
+npm run test:eval:raw
+
+# Side-by-side Raw vs. TriageKit Harness comparison report on any difficulty or model
+npm run test:eval:compare
 
 # Compare reasoning depth on Hard cases only (auto | low | medium | high)
 TRIAGE_EVAL_DIFFICULTY=hard TRIAGE_EVAL_THINKING=low npm run test:eval

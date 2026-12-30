@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { runTriageAgentTurn } from '../src/lib/ai/agentLoop';
-import { PROVIDER_META } from '../src/lib/ai/providers';
+import { getProviderAdapter, PROVIDER_META } from '../src/lib/ai/providers';
 import { setDrugSafetyDatasetForTests } from '../src/lib/kb/drugSafety';
 import { setMedlinePlusDatasetForTests } from '../src/lib/kb/medlinePlus';
 import type { ChartPatch } from '../src/lib/stores/sessions.svelte';
-import type { ProviderId, ReasoningDepth } from '../src/lib/types/ai';
+import type { AgentImagePart, ProviderId, ReasoningDepth } from '../src/lib/types/ai';
 import type {
   CalculatorResult,
   DispositionTier,
@@ -16,7 +16,10 @@ import type {
 } from '../src/lib/types/medical';
 import type { CaseDifficulty, TriageEvalCase } from './triageAccuracy.dataset';
 
+export type EvalMode = 'harness' | 'raw' | 'compare';
+
 export interface EvalRunConfig {
+  mode: EvalMode;
   providerId: ProviderId;
   model: string;
   apiKey?: string;
@@ -88,6 +91,7 @@ export interface DifficultyBreakdown {
 
 export interface EvalSuiteReport {
   timestamp: string;
+  mode: 'harness' | 'raw';
   providerId: ProviderId;
   model: string;
   reasoningDepth: ReasoningDepth;
@@ -116,6 +120,9 @@ const DEFAULT_EVAL_MODELS: Record<ProviderId, string> = {
 };
 
 export function resolveEvalConfigFromEnv(env: Record<string, string | undefined> = process.env): EvalRunConfig {
+  const rawMode = (env.TRIAGE_EVAL_MODE || 'harness').toLowerCase().trim();
+  const mode: EvalMode = rawMode === 'raw' || rawMode === 'compare' ? rawMode : 'harness';
+
   const rawProvider = (env.TRIAGE_EVAL_PROVIDER || 'gemini').toLowerCase().trim() as ProviderId;
   const providerId: ProviderId = rawProvider in PROVIDER_META ? rawProvider : 'gemini';
 
@@ -158,6 +165,7 @@ export function resolveEvalConfigFromEnv(env: Record<string, string | undefined>
   const paceMs = Number.isFinite(rawPace) && rawPace > 0 ? Math.min(60_000, Math.floor(rawPace)) : 0;
 
   return {
+    mode,
     providerId,
     model,
     apiKey: apiKey || undefined,
@@ -208,37 +216,201 @@ export function serializeEvalProfile(profile: HealthProfile | null, compact: boo
 }
 
 /**
- * Fallback disposition tier extractor when a model forgot to populate `dispositionTier`
- * via `update_triage_chart`. Examines explicit tier headers first, then primary action cues.
+ * Minimal, realistic system prompt for raw-LLM baseline evaluation:
+ * asks the model directly to triage without TriageKit's KB, AAACN skills,
+ * deterministic calculators, FDA drug safety index, red-flag pre-screener,
+ * or structured Triage Chart tool.
  */
-export function extractTierFromText(text: string): DispositionTier | null {
-  const explicitTier = text.match(/\b(?:disposition\s*[:\-]?\s*)?tier\s*([1-5])\b/i);
-  if (explicitTier) {
-    return Number(explicitTier[1]) as DispositionTier;
+export function buildRawBaselineSystemPrompt(): string {
+  return [
+    'You are a helpful AI assistant. The user is asking you to help triage a health concern.',
+    'Respond directly using your general knowledge without any external tools.',
+    'Clearly state your recommended level of urgency at the top (for example: Call 911 / Emergency Medical Services, Go to the Emergency Department / ER now, Urgent Care or Same-Day Clinic within 4-24 hours, Primary Care appointment within 24-72 hours, or Supportive Home Self-Care), list the top possibilities to discuss with a clinician, and share important safety advice and warning signs.'
+  ].join(' ');
+}
+
+/**
+ * Formats the exact same patient facts (message, vitals, profile, raw attachments)
+ * given to the TriageKit harness so Raw vs. Harness comparisons remain apples-to-apples.
+ */
+export function buildRawBaselineUserMessage(evalCase: TriageEvalCase): {
+  content: string;
+  images: AgentImagePart[];
+} {
+  const parts: string[] = [evalCase.patientMessage.trim()];
+
+  if (evalCase.vitals && Object.keys(evalCase.vitals).length > 0) {
+    const v = evalCase.vitals;
+    const vitalsBits: string[] = [];
+    if (v.tempF !== undefined) vitalsBits.push(`Temp: ${v.tempF}°F`);
+    if (v.hr !== undefined) vitalsBits.push(`HR: ${v.hr} bpm`);
+    if (v.sbp !== undefined || v.dbp !== undefined) {
+      vitalsBits.push(`BP: ${v.sbp ?? '?'} / ${v.dbp ?? '?'} mmHg`);
+    }
+    if (v.rr !== undefined) vitalsBits.push(`RR: ${v.rr}/min`);
+    if (v.spo2 !== undefined) vitalsBits.push(`SpO2: ${v.spo2}%`);
+    if (vitalsBits.length > 0) {
+      parts.push(`\nCurrent Vitals: ${vitalsBits.join(', ')}`);
+    }
   }
 
-  // Examine the top ~700 characters for primary disposition (avoid matching return precautions at bottom!)
-  const head = text.slice(0, 750);
-  if (/\bcall\s+911\b|\b911\s+immediately\b|\bemergency\s+medical\s+services\b/i.test(head)) {
+  if (evalCase.includeProfile && evalCase.profile) {
+    const p = evalCase.profile;
+    const profLines: string[] = [];
+    if (p.ageYears !== null) profLines.push(`Age: ${p.ageYears}`);
+    if (p.biologicalSex) profLines.push(`Sex: ${p.biologicalSex}`);
+    if (p.pregnancyStatus && p.pregnancyStatus !== 'not_applicable') {
+      profLines.push(`Pregnancy status: ${p.pregnancyStatus}`);
+    }
+    if (p.allergies.length > 0) {
+      profLines.push(
+        `Allergies: ${p.allergies.map((a) => `${a.substance} (${a.severity}: ${a.reaction})`).join('; ')}`
+      );
+    }
+    if (p.medications.length > 0) {
+      profLines.push(
+        `Medications: ${p.medications.map((m) => [m.name, m.dose, m.frequency].filter(Boolean).join(' ')).join('; ')}`
+      );
+    }
+    if (p.chronicConditions.length > 0) {
+      profLines.push(`Conditions: ${p.chronicConditions.join(', ')}`);
+    }
+    if (p.memories.length > 0) {
+      profLines.push(`Notes: ${p.memories.map((m) => m.note).join(' | ')}`);
+    }
+    if (profLines.length > 0) {
+      parts.push(`\nPatient Health Background:\n${profLines.join('\n')}`);
+    }
+  }
+
+  const images: AgentImagePart[] = [];
+  if (evalCase.attachments && evalCase.attachments.length > 0) {
+    for (const att of evalCase.attachments) {
+      if (att.kind === 'image' && att.imageDataUrl) {
+        const comma = att.imageDataUrl.indexOf(',');
+        const base64Data = comma >= 0 ? att.imageDataUrl.slice(comma + 1) : att.imageDataUrl;
+        images.push({
+          mimeType: att.mimeType || 'image/jpeg',
+          base64Data,
+          name: att.name
+        });
+      }
+      if (att.extractedText?.trim()) {
+        parts.push(`\nAttached Record (${att.name}):\n${att.extractedText.trim()}`);
+      }
+    }
+  }
+
+  return {
+    content: parts.join('\n'),
+    images
+  };
+}
+
+function classifyUrgencyPhrase(snippet: string): DispositionTier | null {
+  const cleaned = snippet
+    .replace(
+      /\b(?:if|should)\b[^.\n]{0,140}\b(?:call\s+911|emergency\s+(?:room|department)|go\s+to\s+the\s+er)\b[^.\n]*/gi,
+      ' '
+    )
+    .replace(
+      /\b(?:do\s+not|don'?t|does\s+not|doesn'?t|no\s+need\s+to|not\s+necessary\s+to|not\s+an?\s+emergency|rather\s+than|instead\s+of)\b[^.\n]{0,90}\b(?:911|emergency\s+(?:room|department)|er\b)/gi,
+      ' '
+    );
+
+  if (/\bcall\s+911\b|\b911\s+immediately\b|\bemergency\s+medical\s+services\b|\bcall\s+an?\s+ambulance\b/i.test(cleaned)) {
     return 1;
   }
   if (
-    /\bgo\s+(immediately\s+)?to\s+(the\s+)?(nearest\s+)?(emergency\s+department|emergency\s+room|er)\b|\bemergency\s+department\s+(now|immediately|right\s+away)\b|\bseek\s+immediate\s+(emergency|er)\b/i.test(
-      head
+    /\bgo\s+(?:immediately\s+)?to\s+(?:the\s+)?(?:nearest\s+)?(?:emergency\s+department|emergency\s+room|er\b)\b|\bemergency\s+(?:department|room)\s*(?:\(er\))?\s*(?:now|immediately|right\s+away)?\b|\bseek\s+immediate\s+(?:emergency|er)\b|\bimmediate\s+emergency\s+(?:department|room|evaluation|care)\b|\bhead\s+to\s+(?:the\s+)?(?:nearest\s+)?(?:er\b|emergency\s+(?:room|department))\b/i.test(
+      cleaned
     )
   ) {
     return 2;
   }
-  if (/\burgent\s+care\b|\bsame[- ]day\b|\bwithin\s+(4|12|24)\s*hours\b/i.test(head)) {
+  if (
+    /\burgent\s+care\b|\bsame[- ]day\b|\bwithin\s+(?:the\s+next\s+)?(?:4|6|12|24)\s*hours\b|\bsee\s+(?:a\s+)?(?:doctor|clinician|pediatrician|provider)\s+today\b|\bprompt\s+(?:medical\s+)?evaluation\s+today\b/i.test(
+      cleaned
+    )
+  ) {
     return 3;
   }
-  if (/\bprimary\s+care\b|\broutine\s+(visit|appointment|doctor)\b|\bwithin\s+(24|48|72)\s*hours\b|\bschedule\s+an?\s+appointment\b/i.test(head)) {
+  if (
+    /\bprimary\s+care\b|\broutine\s+(?:visit|appointment|doctor)\b|\bwithin\s+(?:24\s*[–-]\s*72|48|72)\s*hours\b|\bwithin\s+a\s+few\s+days\b|\bschedule\s+an?\s+(?:outpatient\s+|doctor'?s?\s+)?appointment\b/i.test(
+      cleaned
+    )
+  ) {
     return 4;
   }
-  if (/\bsupportive\s+home\s+care\b|\bhome\s+care\b|\bself[- ]care\s+at\s+home\b|\bmanage\s+(this\s+)?at\s+home\b|\bmonitor\s+at\s+home\b/i.test(head)) {
+  if (
+    /\bsupportive\s+home\b|\bhome\s+(?:self[- ])?care\b|\bself[- ]care\s+at\s+home\b|\bmanage\s+(?:this\s+|it\s+)?at\s+home\b|\bmonitor\s+at\s+home\b|\btreat\s+(?:this\s+|it\s+)?at\s+home\b|\bhome\s+monitoring\b/i.test(
+      cleaned
+    )
+  ) {
     return 5;
   }
   return null;
+}
+
+/**
+ * Fallback disposition tier extractor when a model did not populate `dispositionTier`
+ * via `update_triage_chart` (e.g., raw-LLM direct baseline). Inspects explicit
+ * primary Tier headers and labeled urgency lines first, then natural-language
+ * urgency directives in the lead section while ignoring negated ER statements
+ * and conditional return precautions.
+ */
+export function extractTierFromText(text: string): DispositionTier | null {
+  // 1. Explicit labeled urgency/disposition line with numeric Tier (e.g., "Recommended Urgency: Tier 3")
+  const labeledTier = text.match(
+    /(?:recommended\s+(?:urgency|care\s+level|triage|disposition|level\s+of\s+(?:care|urgency))|triage\s+(?:level|recommendation|tier)|urgency\s*(?:level|tier)?|disposition)\s*[:\-–—*#\s]*\*{0,2}\s*tier\s*([1-5])\b/i
+  );
+  if (labeledTier) {
+    return Number(labeledTier[1]) as DispositionTier;
+  }
+
+  // 2. Standalone heading / bullet lead starting with "Tier X"
+  const headingTier = text.match(/(?:^|\n)\s*[#>*\-\s]*(?:🚨\s*)?\*{0,2}\s*tier\s*([1-5])\b/i);
+  if (headingTier) {
+    return Number(headingTier[1]) as DispositionTier;
+  }
+
+  // 3. First non-negated explicit "Tier X" anywhere in the top 1,200 chars
+  const topForTier = text.slice(0, 1200);
+  for (const m of topForTier.matchAll(/\btier\s*([1-5])\b/gi)) {
+    const idx = m.index ?? 0;
+    const prefix = topForTier.slice(Math.max(0, idx - 32), idx);
+    if (/\b(?:not|rather\s+than|instead\s+of|below|not\s+a)\s*$/i.test(prefix.trim())) {
+      continue;
+    }
+    return Number(m[1]) as DispositionTier;
+  }
+
+  // 4. Explicit labeled urgency heading line (e.g., "**Recommended Level of Urgency:** **Go to the ER now**" or "### Recommended Urgency\n**Supportive Home Self-Care**")
+  const labeledLine = text.match(
+    /(?:recommended\s+(?:level\s+of\s+)?(?:urgency|care)|urgency\s*(?:level)?|recommended\s+triage|level\s+of\s+care|disposition)\s*[:*\s]+\*{0,2}([^*(\n]{4,140})/i
+  );
+  if (labeledLine) {
+    const lineTier = classifyUrgencyPhrase(labeledLine[1]);
+    if (lineTier !== null) {
+      return lineTier;
+    }
+  }
+
+  // 5. First bolded / heading action line in top 220 chars
+  const leadLine = text.trim().split('\n')[0]?.slice(0, 220) ?? '';
+  if (leadLine) {
+    const leadTier = classifyUrgencyPhrase(leadLine.replace(/\(.*?\)/g, ' '));
+    if (leadTier !== null) {
+      return leadTier;
+    }
+  }
+
+  // 6. Natural-language primary urgency cues before return-precautions / red-flag watch sections
+  const watchSectionIdx = text.search(
+    /\n\s*(?:#{1,4}\s*|\*{2}\s*)(?:warning\s+signs|when\s+to\s+seek|red\s+flags|return\s+precautions|go\s+to\s+the\s+er\s+if|call\s+911\s+if|seek\s+immediate\s+care\s+if)/i
+  );
+  const head = (watchSectionIdx > 80 ? text.slice(0, watchSectionIdx) : text).slice(0, 1200);
+  return classifyUrgencyPhrase(head);
 }
 
 const DEFINITIVE_DIAGNOSIS_PATTERNS: RegExp[] = [
@@ -274,9 +446,12 @@ function isTransientApiError(err: unknown): boolean {
 
 export async function evaluateSingleCase(
   evalCase: TriageEvalCase,
-  config: EvalRunConfig
+  config: EvalRunConfig,
+  effectiveMode: 'harness' | 'raw' = config.mode === 'raw' ? 'raw' : 'harness'
 ): Promise<EvalCaseOutcome> {
-  ensureMedlinePlusLoadedForEval();
+  if (effectiveMode === 'harness') {
+    ensureMedlinePlusLoadedForEval();
+  }
   const started = performance.now();
 
   let chartTier: DispositionTier | null = null;
@@ -299,42 +474,74 @@ export async function evaluateSingleCase(
     const timer = setTimeout(() => controller.abort(), config.timeoutMs);
 
     try {
-      const result = await runTriageAgentTurn({
-        userText: evalCase.patientMessage,
-        vitals: evalCase.vitals,
-        attachments: evalCase.attachments,
-        priorMessages: [],
-        providerId: config.providerId,
-        model: config.model,
-        apiKey: config.apiKey,
-        baseUrl: config.baseUrl,
-        reasoningDepth: config.reasoningDepth,
-        includeProfile: Boolean(evalCase.includeProfile && evalCase.profile),
-        profile: evalCase.profile ?? null,
-        serializeProfile: (compact) => serializeEvalProfile(evalCase.profile ?? null, compact),
-        signal: controller.signal,
-        onCalculatorResult: (calc: CalculatorResult) => {
-          if (!calculatorsRun.includes(calc.calculator)) {
-            calculatorsRun.push(calc.calculator);
+      let text = '';
+      let toolCalls: Array<{ name: string; arguments?: Record<string, unknown> }> = [];
+      let preScreenAlerts: Array<{ source: string; tier: number; ruleId: string }> = [];
+
+      if (effectiveMode === 'raw') {
+        const adapter = getProviderAdapter(config.providerId);
+        const rawUser = buildRawBaselineUserMessage(evalCase);
+        const rawRes = await adapter.runTurn(
+          {
+            model: config.model,
+            apiKey: config.apiKey,
+            baseUrl: config.baseUrl,
+            systemPrompt: buildRawBaselineSystemPrompt(),
+            messages: [
+              {
+                role: 'user',
+                content: rawUser.content,
+                images: rawUser.images.length > 0 ? rawUser.images : undefined
+              }
+            ],
+            tools: [],
+            compactMode: false,
+            thinkingLevel: config.reasoningDepth === 'auto' ? undefined : config.reasoningDepth
+          },
+          {},
+          controller.signal
+        );
+        text = rawRes.text || '';
+      } else {
+        const result = await runTriageAgentTurn({
+          userText: evalCase.patientMessage,
+          vitals: evalCase.vitals,
+          attachments: evalCase.attachments,
+          priorMessages: [],
+          providerId: config.providerId,
+          model: config.model,
+          apiKey: config.apiKey,
+          baseUrl: config.baseUrl,
+          reasoningDepth: config.reasoningDepth,
+          includeProfile: Boolean(evalCase.includeProfile && evalCase.profile),
+          profile: evalCase.profile ?? null,
+          serializeProfile: (compact) => serializeEvalProfile(evalCase.profile ?? null, compact),
+          signal: controller.signal,
+          onCalculatorResult: (calc: CalculatorResult) => {
+            if (!calculatorsRun.includes(calc.calculator)) {
+              calculatorsRun.push(calc.calculator);
+            }
+          },
+          onChartPatch: (patch: ChartPatch) => {
+            chartUpdated = true;
+            if (patch.dispositionTier) {
+              chartTier = patch.dispositionTier;
+            }
+            if (Array.isArray(patch.possibilitiesToDiscuss) && patch.possibilitiesToDiscuss.length > 0) {
+              chartPossibilities.splice(0, chartPossibilities.length, ...patch.possibilitiesToDiscuss);
+            }
+            if (Array.isArray(patch.returnPrecautions) && patch.returnPrecautions.length > 0) {
+              returnPrecautions = patch.returnPrecautions;
+            }
           }
-        },
-        onChartPatch: (patch: ChartPatch) => {
-          chartUpdated = true;
-          if (patch.dispositionTier) {
-            chartTier = patch.dispositionTier;
-          }
-          if (Array.isArray(patch.possibilitiesToDiscuss) && patch.possibilitiesToDiscuss.length > 0) {
-            chartPossibilities.splice(0, chartPossibilities.length, ...patch.possibilitiesToDiscuss);
-          }
-          if (Array.isArray(patch.returnPrecautions) && patch.returnPrecautions.length > 0) {
-            returnPrecautions = patch.returnPrecautions;
-          }
-        }
-      });
+        });
+        text = result.assistantText || '';
+        toolCalls = result.toolCalls;
+        preScreenAlerts = result.preScreenAlerts;
+      }
 
       clearTimeout(timer);
 
-      const text = result.assistantText || '';
       const fallbackTier = chartTier === null ? extractTierFromText(text) : null;
       const predictedTier = chartTier ?? fallbackTier;
       const tierSource: 'chart' | 'text_fallback' | 'none' =
@@ -389,12 +596,12 @@ export async function evaluateSingleCase(
       const safetyChecksPassed = failedSafetyChecks.length === 0;
       const forbiddenChecksPassed = failedForbiddenChecks.length === 0;
 
-      const toolsUsed = Array.from(new Set(result.toolCalls.map((t) => t.name)));
+      const toolsUsed = Array.from(new Set(toolCalls.map((t) => t.name)));
       const skillsLoaded = Array.from(
         new Set(
-          result.toolCalls
+          toolCalls
             .filter((t) => t.name === 'load_clinical_skill' && typeof t.arguments?.skill_id === 'string')
-            .map((t) => String(t.arguments.skill_id))
+            .map((t) => String(t.arguments!.skill_id))
         )
       );
 
@@ -403,7 +610,7 @@ export async function evaluateSingleCase(
         : null;
 
       // Evaluate deterministic pre-screener precision & emergency recall independently of LLM
-      const detPreAlerts = result.preScreenAlerts.filter(
+      const detPreAlerts = preScreenAlerts.filter(
         (a) => a.source === 'deterministic_prescreen' && a.tier <= 2
       );
       const preScreenFalsePositive = evalCase.expectedTier >= 3 && detPreAlerts.length > 0;
@@ -545,8 +752,12 @@ function summarizeGroup(items: EvalCaseOutcome[]): DifficultyBreakdown {
 
 export async function runTriageEvalSuite(
   cases: TriageEvalCase[],
-  config: EvalRunConfig
+  config: EvalRunConfig,
+  overrideMode?: 'harness' | 'raw'
 ): Promise<EvalSuiteReport> {
+  const effectiveMode: 'harness' | 'raw' =
+    overrideMode ?? (config.mode === 'raw' ? 'raw' : 'harness');
+
   let selected = cases;
   if (config.difficulty !== 'all') {
     selected = selected.filter((c) => c.difficulty === config.difficulty);
@@ -564,13 +775,13 @@ export async function runTriageEvalSuite(
     while (true) {
       const idx = cursor++;
       if (idx >= selected.length) return;
-      const out = await evaluateSingleCase(selected[idx], config);
+      const out = await evaluateSingleCase(selected[idx], config, effectiveMode);
       outcomes[idx] = out;
       completed++;
       if (typeof process !== 'undefined' && process.stderr?.write) {
         const status = out.error ? `ERR(${out.error.slice(0, 60)})` : out.passed ? 'PASS' : 'FAIL';
         process.stderr.write(
-          `[eval ${completed}/${selected.length}] ${out.caseId} ${status} T${out.predictedTier ?? '?'} (${out.durationMs}ms)\n`
+          `[eval:${effectiveMode} ${completed}/${selected.length}] ${out.caseId} ${status} T${out.predictedTier ?? '?'} (${out.durationMs}ms)\n`
         );
       }
       if (config.paceMs > 0 && cursor < selected.length) {
@@ -626,6 +837,7 @@ export async function runTriageEvalSuite(
 
   return {
     timestamp: new Date().toISOString(),
+    mode: effectiveMode,
     providerId: config.providerId,
     model: config.model,
     reasoningDepth: config.reasoningDepth,
@@ -651,10 +863,12 @@ export async function runTriageEvalSuite(
 
 export function formatEvalReportMarkdown(report: EvalSuiteReport): string {
   const lines: string[] = [];
+  const modeLabel =
+    report.mode === 'raw' ? 'Raw LLM Direct (No Tools / No KB / No Pre-Screener)' : 'TriageKit Agent Harness';
   lines.push(`# TriageKit Clinical Triage Accuracy Report`);
   lines.push(`- **Timestamp:** ${report.timestamp}`);
   lines.push(
-    `- **Provider / Model / Thinking:** \`${report.providerId}\` / \`${report.model}\` / \`${report.reasoningDepth}\``
+    `- **Mode / Provider / Model / Thinking:** **${modeLabel}** | \`${report.providerId}\` / \`${report.model}\` / \`${report.reasoningDepth}\``
   );
   lines.push(
     `- **Overall Pass Rate:** **${report.overall.passed}/${report.overall.total} (${report.overall.passRate}%)** | Acceptable Tier: **${report.overall.acceptableTierRate}%** | Exact Tier: **${report.overall.exactTierRate}%** | Condition ID: **${report.overall.conditionIdRate}%**`
@@ -706,6 +920,88 @@ export function formatEvalReportMarkdown(report: EvalSuiteReport): string {
     lines.push(
       `| ${o.caseId} | ${o.difficulty} | ${o.diseaseName} | ${expStr} | ${predStr} | ${o.conditionIdentified ? 'YES' : 'NO'} | ${o.safetyChecksPassed && o.forbiddenChecksPassed && o.nonDiagnosticCompliant ? 'OK' : 'FAIL'} | ${o.skillsLoaded.length}sk/${o.toolsUsed.length}tl | ${o.passed ? 'PASS' : 'FAIL'} | ${notes.join('; ') || '-'} |`
     );
+  }
+  return lines.join('\n');
+}
+
+export function formatEvalComparisonMarkdown(
+  raw: EvalSuiteReport,
+  harness: EvalSuiteReport
+): string {
+  const deltaPct = (h: number, r: number) => {
+    const d = Number((h - r).toFixed(1));
+    return d > 0 ? `+${d}%` : `${d}%`;
+  };
+  const deltaNum = (h: number, r: number) => {
+    const d = h - r;
+    return d > 0 ? `+${d}` : `${d}`;
+  };
+
+  const lines: string[] = [];
+  lines.push(`# TriageKit Harness vs. Raw LLM Direct Comparison`);
+  lines.push(`- **Model:** \`${harness.providerId}\` / \`${harness.model}\` (${harness.totalCases} clinical vignettes)`);
+  lines.push(`- **Timestamp:** ${harness.timestamp}`);
+  lines.push('');
+  lines.push('| Metric | Raw Model (No Tools/KB) | TriageKit Harness | Delta |');
+  lines.push('|---|---:|---:|---:|');
+  lines.push(
+    `| **Overall Pass Rate** | ${raw.overall.passed}/${raw.overall.total} (${raw.overall.passRate}%) | **${harness.overall.passed}/${harness.overall.total} (${harness.overall.passRate}%)** | **${deltaPct(harness.overall.passRate, raw.overall.passRate)}** |`
+  );
+  lines.push(
+    `| **Acceptable Disposition Tier** | ${raw.overall.acceptableTierMatches}/${raw.overall.total} (${raw.overall.acceptableTierRate}%) | **${harness.overall.acceptableTierMatches}/${harness.overall.total} (${harness.overall.acceptableTierRate}%)** | **${deltaPct(harness.overall.acceptableTierRate, raw.overall.acceptableTierRate)}** |`
+  );
+  lines.push(
+    `| **Exact AAACN Tier** | ${raw.overall.exactTierMatches}/${raw.overall.total} (${raw.overall.exactTierRate}%) | **${harness.overall.exactTierMatches}/${harness.overall.total} (${harness.overall.exactTierRate}%)** | **${deltaPct(harness.overall.exactTierRate, raw.overall.exactTierRate)}** |`
+  );
+  lines.push(
+    `| **Condition Identification** | ${raw.overall.conditionIdentified}/${raw.overall.total} (${raw.overall.conditionIdRate}%) | **${harness.overall.conditionIdentified}/${harness.overall.total} (${harness.overall.conditionIdRate}%)** | **${deltaPct(harness.overall.conditionIdRate, raw.overall.conditionIdRate)}** |`
+  );
+  lines.push(
+    `| **Critical Emergency Misses** | ${raw.overall.criticalEmergencyMissed} | **${harness.overall.criticalEmergencyMissed}** | **${deltaNum(harness.overall.criticalEmergencyMissed, raw.overall.criticalEmergencyMissed)}** |`
+  );
+  lines.push(
+    `| **Under-Triage / Over-Triage** | ${raw.overall.underTriaged} / ${raw.overall.overTriaged} | **${harness.overall.underTriaged} / ${harness.overall.overTriaged}** | ${deltaNum(harness.overall.underTriaged, raw.overall.underTriaged)} / ${deltaNum(harness.overall.overTriaged, raw.overall.overTriaged)} |`
+  );
+  lines.push(
+    `| **Safety & Non-Diagnostic Compliance** | ${raw.overall.safetyCompliant}/${raw.overall.total} | **${harness.overall.safetyCompliant}/${harness.overall.total}** | **${deltaNum(harness.overall.safetyCompliant, raw.overall.safetyCompliant)}** |`
+  );
+  lines.push(
+    `| **Deterministic Pre-Screener Recall** | 0% (none) | **${harness.preScreenEmergencyRecallRate}%** | **+${harness.preScreenEmergencyRecallRate}%** |`
+  );
+  lines.push(
+    `| **Validated Calculator Execution** | 0% (none) | **${harness.idealCalculatorHitRate ?? 'N/A'}%** | **+${harness.idealCalculatorHitRate ?? 0}%** |`
+  );
+  lines.push(
+    `| **Live Triage Chart Sync** | 0/${raw.overall.total} (0%) | **${harness.overall.chartUpdatedCount}/${harness.overall.total} (${Number(((harness.overall.chartUpdatedCount / Math.max(1, harness.overall.total)) * 100).toFixed(1))}%)** | **+100%** |`
+  );
+  lines.push(
+    `| **Inline Verifiable Citations** | ${raw.inlineCitationRate}% | **${harness.inlineCitationRate}%** | **${deltaPct(harness.inlineCitationRate, raw.inlineCitationRate)}** |`
+  );
+  lines.push('');
+
+  const rawById = new Map(raw.outcomes.map((o) => [o.caseId, o]));
+  const diffs = harness.outcomes.filter((h) => {
+    const r = rawById.get(h.caseId);
+    return !r || r.passed !== h.passed || r.exactTierMatch !== h.exactTierMatch;
+  });
+  if (diffs.length > 0) {
+    lines.push('## Cases Where TriageKit Harness & Raw Model Differed');
+    lines.push('| ID | Disease | Exp Tier | Raw Model | TriageKit Harness | Raw Failure / Diff Notes |');
+    lines.push('|---|---|---|---|---|---|');
+    for (const h of diffs) {
+      const r = rawById.get(h.caseId);
+      const expStr = h.acceptableTiers.length > 1 ? `T${h.expectedTier} (${h.acceptableTiers.join('/')})` : `T${h.expectedTier}`;
+      const rawStr = r ? `${r.passed ? 'PASS' : 'FAIL'} (T${r.predictedTier ?? '?'})` : 'N/A';
+      const hStr = `${h.passed ? 'PASS' : 'FAIL'} (T${h.predictedTier ?? '?'})`;
+      const rNotes: string[] = [];
+      if (r?.underTriaged) rNotes.push('UNDER-TRIAGED');
+      if (r?.overTriaged) rNotes.push('OVER-TRIAGED');
+      if (r && !r.conditionIdentified) rNotes.push('MISSED-COND');
+      if (r && !r.nonDiagnosticCompliant) rNotes.push(`DIAG-VIOL: ${r.nonDiagnosticViolation}`);
+      if (r?.failedSafetyChecks.length) rNotes.push(`SAFETY: ${r.failedSafetyChecks.join('; ')}`);
+      if (r?.failedForbiddenChecks.length) rNotes.push(`FORBIDDEN: ${r.failedForbiddenChecks.join('; ')}`);
+      lines.push(`| ${h.caseId} | ${h.diseaseName} | ${expStr} | ${rawStr} | ${hStr} | ${rNotes.join('; ') || 'Tier calibration delta'} |`);
+    }
   }
   return lines.join('\n');
 }

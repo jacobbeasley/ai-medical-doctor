@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:eval": "node scripts/run-triage-eval.mjs",
+    "test:eval:raw": "node scripts/run-triage-eval.mjs --mode=raw",
+    "test:eval:compare": "node scripts/run-triage-eval.mjs --mode=compare",
     "sync:medlineplus": "node scripts/sync-medlineplus.mjs",
     "sync:drugs": "node scripts/sync-openfda-drugs.mjs"
   },

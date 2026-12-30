@@ -99,12 +99,16 @@ export function buildGeminiRequestBody(request: ProviderTurnRequest): Record<str
     system_instruction: request.systemPrompt,
     input: buildGeminiInputSteps(request.messages),
     ...(Object.keys(generationConfig).length > 0 ? { generation_config: generationConfig } : {}),
-    tools: request.tools.map((t) => ({
-      type: 'function',
-      name: t.name,
-      description: t.description,
-      parameters: t.parameters
-    }))
+    ...(request.tools.length > 0
+      ? {
+          tools: request.tools.map((t) => ({
+            type: 'function',
+            name: t.name,
+            description: t.description,
+            parameters: t.parameters
+          }))
+        }
+      : {})
   };
 }
 

@@ -94,11 +94,15 @@ export const anthropicProvider: ProviderAdapter = {
       stream: true,
       system: request.systemPrompt,
       messages: buildAnthropicMessages(request.messages),
-      tools: request.tools.map((t) => ({
-        name: t.name,
-        description: t.description,
-        input_schema: t.parameters
-      }))
+      ...(request.tools.length > 0
+        ? {
+            tools: request.tools.map((t) => ({
+              name: t.name,
+              description: t.description,
+              input_schema: t.parameters
+            }))
+          }
+        : {})
     };
     if (enableThinking) {
       body.thinking = { type: 'enabled', budget_tokens: thinkingBudget };

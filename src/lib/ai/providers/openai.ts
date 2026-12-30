@@ -68,15 +68,19 @@ export async function runOpenAiCompatibleTurn(
     model: request.model,
     stream: true,
     messages: buildOpenAiMessages(request.systemPrompt, request.messages),
-    tools: request.tools.map((t) => ({
-      type: 'function',
-      function: {
-        name: t.name,
-        description: t.description,
-        parameters: t.parameters
-      }
-    })),
-    tool_choice: 'auto'
+    ...(request.tools.length > 0
+      ? {
+          tools: request.tools.map((t) => ({
+            type: 'function',
+            function: {
+              name: t.name,
+              description: t.description,
+              parameters: t.parameters
+            }
+          })),
+          tool_choice: 'auto'
+        }
+      : {})
   };
 
   if (isOpenRouter) {
