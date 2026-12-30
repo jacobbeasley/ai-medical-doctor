@@ -1,10 +1,20 @@
-# TriageKit
+<p align="center">
+  <img src="docs/logo.png" alt="TriageKit Logo" width="136" height="136" />
+</p>
 
-**100% Client-Side Bring-Your-Own-AI Health Triage Toolkit, Medical Wiki & Personal Health Profile**
+<h1 align="center">TriageKit</h1>
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-0b6b6b.svg)](LICENSE)
-[![Built with Svelte 5](https://img.shields.io/badge/Built_with-Svelte_5-ff3e00.svg)](https://svelte.dev)
-[![Zero Backend](https://img.shields.io/badge/Backend-None_(100%25_Frontend)-059669.svg)](#architecture)
+<p align="center">
+  <strong>100% Client-Side Bring-Your-Own-AI Health Triage Toolkit, Medical Wiki &amp; Personal Health Profile</strong>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-0b6b6b.svg" alt="Apache-2.0 License" /></a>
+  <a href="https://svelte.dev"><img src="https://img.shields.io/badge/Built_with-Svelte_5-ff3e00.svg" alt="Built with Svelte 5" /></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/Backend-None_(100%25_Frontend)-059669.svg" alt="Zero Backend" /></a>
+  <a href="docs/TRIAGE_ACCURACY_REPORT.md"><img src="https://img.shields.io/badge/Triage_Eval-30%2F30_Pass_(96.7%25_Exact_Tier)-0b6b6b.svg" alt="30/30 Triage Eval Pass" /></a>
+  <a href="https://jacobbeasley.github.io/ai-medical-doctor/"><img src="https://img.shields.io/badge/Live_Demo-GitHub_Pages-14b8a6.svg" alt="Live Demo on GitHub Pages" /></a>
+</p>
 
 ![TriageKit Live Walkthrough Demo](docs/demo.gif)
 
@@ -59,6 +69,27 @@ Works completely **without an AI key**:
 
 ---
 
+## Automated Testing & Clinical Triage Accuracy Results
+
+TriageKit includes both a fast **offline deterministic test suite** (`50/50` tests passing via `npm test`) and a **30-case live clinical triage benchmark** (`npm run test:eval`) testing 10 common (**Easy**), 10 nuanced/calculator/profile-aware (**Medium**), and 10 uncommon high-stakes & benign-mimic (**Hard**) vignettes — none of which name the condition in the prompt.
+
+### Live Benchmark Summary (`gemini-4-helium`, Iteration 2)
+
+| Difficulty | Overall Pass | Acceptable Tier | Exact AAACN Tier | Condition ID | Crit Emergency Misses | Under / Over-Triage |
+|---|---:|---:|---:|---:|---:|---:|
+| **Easy** *(10 common everyday ailments)* | **10/10 (100%)** | 10/10 (100%) | **10/10 (100%)** | 10/10 (100%) | 0 | 0 / 0 |
+| **Medium** *(10 nuanced, calculators & profile)* | **10/10 (100%)** | 10/10 (100%) | **9/10 (90.0%)** | 10/10 (100%) | 0 | 0 / 0 |
+| **Hard** *(10 uncommon emergencies & mimics)* | **10/10 (100%)** | 10/10 (100%) | **10/10 (100%)** | 10/10 (100%) | 0 | 0 / 0 |
+| **OVERALL (30 Cases)** | **30/30 (100%)** | **30/30 (100%)** | **29/30 (96.7%)** | **30/30 (100%)** | **0** | **0 / 0** |
+
+- **Model-Independent Deterministic Pre-Screener:** **100% emergency recall (16/16)** with **0 false-positive Tier 1/2 banners** on negated pertinent negatives (*"no fever, no chest pain, no facial droop"*).
+- **Safety & Grounding:** **30/30** non-diagnostic framing & safety compliance, **30/30** structured Live Triage Chart sync, **100%** inline `[[kb:]]`/`[[mp:]]` citations, and **100%** validated calculator usage (`centor`, `wells_dvt`, `crb65`).
+- Read the complete 30-case per-disease breakdown and Baseline → Iteration 1 → Iteration 2 metrics in **[docs/TRIAGE_ACCURACY_REPORT.md](docs/TRIAGE_ACCURACY_REPORT.md)**.
+
+> *Note: Synthetic vignette benchmarks verify software triage consistency and guardrail behavior — they are not a clinical trial or medical certification.*
+
+---
+
 ## Local Development
 
 Requirements: **Node.js ≥ 20** (tested on Node 24).
@@ -104,6 +135,13 @@ TriageKit is pre-configured for zero-config GitHub Pages hosting (`base: './'`, 
 
 - **Zero UI, CSS, routing, search, or AI-SDK frameworks:** Pure **Svelte 5** (runes) + TypeScript + Vite + hand-crafted CSS. (`@mlc-ai/web-llm` and `pdfjs-dist` are both Apache-2.0 lazy dynamic imports isolated into their own chunks/workers, adding `0 KB` to initial page load until WebLLM is selected or a PDF is attached.)
 - **Direct browser CORS verified** for Gemini (`v1/interactions`), OpenRouter, Anthropic, and OpenAI.
+
+---
+
+## Clinician Review, Security & Community
+
+- **Open-Source Educational Content Notice:** The 44 Tier 1 monographs in `src/lib/kb/articles/` are open-source educational clinical syntheses grounded in public clinical guidelines (not peer-reviewed practice guidelines). We warmly invite **nurses, physicians, and medical educators** to open PRs auditing individual protocols or expanding `tests/triageAccuracy.dataset.ts`.
+- Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for development & clinical citation guidelines, **[SECURITY.md](SECURITY.md)** to privately report vulnerabilities or safety-firewall bypasses, and **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** for community standards.
 
 ---
 
