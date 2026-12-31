@@ -19,7 +19,7 @@ export const SETTINGS_SCHEMA_VERSION = 1;
 
 export const DEFAULT_MODELS: Record<ProviderId, string> = {
   browser: 'gemini-nano',
-  webllm: 'Qwen2.5-3B-Instruct-q4f16_1-MLC',
+  webllm: 'Qwen3.5-4B-q4f16_1-MLC',
   selfhosted: 'qwen3.5:9b',
   gemini: 'gemini-4-hydrogen',
   openrouter: 'anthropic/claude-sonnet-4.6',
@@ -255,7 +255,7 @@ class SettingsStore {
     this.webgpu = cap;
     // Auto-match WebLLM model precision (f16 vs f32) when GPU lacks shader-f16
     if (cap.supported && !cap.hasF16 && this.data.models.webllm.includes('q4f16_1')) {
-      this.data.models.webllm = 'Qwen2.5-3B-Instruct-q4f32_1-MLC';
+      this.data.models.webllm = 'Qwen3.5-4B-q4f32_1-MLC';
     }
     // If active provider was webllm on another machine but this one isn't capable, fall back cleanly
     if (this.data.activeProvider === 'webllm' && !(cap.supported && cap.canRun3B)) {

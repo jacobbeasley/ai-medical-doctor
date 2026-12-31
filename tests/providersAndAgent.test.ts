@@ -109,7 +109,7 @@ describe('WebGPU Hardware Capability Gate & WebLLM Lazy Adapter', () => {
     expect(capF16.canRun3B).toBe(true);
     expect(capF16.canRun7B).toBe(true);
     const f16Models = getCompatibleWebLLMModels(capF16);
-    expect(f16Models.some((m) => m.id === 'Qwen3.5-4B-q4f16_1-MLC')).toBe(true);
+    expect(f16Models[0]?.id).toBe('Qwen3.5-4B-q4f16_1-MLC');
     expect(f16Models.some((m) => m.id === 'Qwen3.5-9B-q4f16_1-MLC')).toBe(true);
     expect(f16Models.some((m) => m.id.includes('7B'))).toBe(true);
 
@@ -164,7 +164,7 @@ describe('WebGPU Hardware Capability Gate & WebLLM Lazy Adapter', () => {
       adapterDescription: 'Intel Iris Xe'
     });
     expect(settingsStore.showWebLLM).toBe(true);
-    expect(settingsStore.data.models.webllm).toBe('Qwen2.5-3B-Instruct-q4f32_1-MLC');
+    expect(settingsStore.data.models.webllm).toBe('Qwen3.5-4B-q4f32_1-MLC');
     settingsStore.setProvider('webllm');
     expect(settingsStore.data.activeProvider).toBe('webllm');
     settingsStore.reset();

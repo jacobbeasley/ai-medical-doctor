@@ -119,7 +119,7 @@ const DEFAULT_EVAL_MODELS: Record<ProviderId, string> = {
   anthropic: 'claude-haiku-4-5',
   selfhosted: 'qwen3.5:9b',
   browser: 'gemini-nano',
-  webllm: 'Llama-3.2-3B-Instruct-q4f16_1-MLC'
+  webllm: 'Qwen3.5-4B-q4f16_1-MLC'
 };
 
 export function resolveEvalConfigFromEnv(env: Record<string, string | undefined> = process.env): EvalRunConfig {
