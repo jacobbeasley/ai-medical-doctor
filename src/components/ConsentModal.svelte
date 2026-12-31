@@ -127,7 +127,7 @@
           <code>localStorage</code> on this device (unencrypted on shared computers),
           <em>except</em> chat messages — and profile context when enabled — are sent directly to
           whichever cloud AI provider I connect under that provider’s privacy terms (Chrome Built-in
-          AI and WebLLM run on-device).
+          AI runs on-device).
         </span>
       </label>
     </div>

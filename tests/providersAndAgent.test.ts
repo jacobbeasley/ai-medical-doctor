@@ -9,6 +9,7 @@ import { setWebLLMLoaderForTests, webllmProvider } from '../src/lib/ai/providers
 import { getCompatibleWebLLMModels, probeWebGPUCapability } from '../src/lib/ai/providers/webllmHardware';
 import { CLINICAL_TOOLS } from '../src/lib/ai/toolDefinitions';
 import { createEmptyProfile } from '../src/lib/stores/profile.svelte';
+import { settingsStore } from '../src/lib/stores/settings.svelte';
 import type { ProviderAdapter, ProviderTurnRequest } from '../src/lib/types/ai';
 import type { CalculatorResult, MemoryProposal } from '../src/lib/types/medical';
 
@@ -105,6 +106,13 @@ describe('WebGPU Hardware Capability Gate & WebLLM Lazy Adapter', () => {
     });
     expect(capNoF16.supported).toBe(true);
     expect(getCompatibleWebLLMModels(capNoF16).every((m) => !m.requiresF16)).toBe(true);
+  });
+
+  it('keeps in-browser WebLLM disabled in settings and runtime when no test engine is injected', async () => {
+    expect(settingsStore.showWebLLM).toBe(false);
+    settingsStore.setProvider('webllm');
+    expect(settingsStore.data.activeProvider).not.toBe('webllm');
+    await expect(webllmProvider.runTurn(sampleReq, {})).rejects.toThrow(/WebLLM is disabled/i);
   });
 
   it('executes WebLLM structured JSON tool-calling envelope via injected engine', async () => {

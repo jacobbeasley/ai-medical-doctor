@@ -71,36 +71,9 @@ async function getOrLoadEngine(
     return activeEngine;
   }
 
-  callbacks.onStatus?.(`Loading WebLLM runtime for ${modelId}...`);
-  // Dynamic lazy import keeps @mlc-ai/web-llm completely out of initial bundle!
-  const webllm = await import('@mlc-ai/web-llm');
-
-  const initProgressCallback = (report: { progress?: number; text?: string }) => {
-    const pct = Math.round((report.progress ?? 0) * 100);
-    onProgress(pct, report.text || `Loading ${modelId} (${pct}%)...`);
-  };
-
-  try {
-    if (activeWorker) {
-      activeWorker.terminate();
-      activeWorker = null;
-    }
-    activeWorker = new Worker(new URL('./webllmWorker.ts', import.meta.url), {
-      type: 'module'
-    });
-    const engine = await webllm.CreateWebWorkerMLCEngine(activeWorker, modelId, {
-      initProgressCallback
-    });
-    activeEngine = engine as unknown as MinimalMLCEngine;
-    loadedModelId = modelId;
-    return activeEngine;
-  } catch {
-    // Fallback to main-thread CreateMLCEngine if worker creation fails in restricted context
-    const engine = await webllm.CreateMLCEngine(modelId, { initProgressCallback });
-    activeEngine = engine as unknown as MinimalMLCEngine;
-    loadedModelId = modelId;
-    return activeEngine;
-  }
+  throw new Error(
+    'In-browser WebLLM is disabled in TriageKit because small local browser models did not meet clinical triage accuracy and safety thresholds. Connect a cloud model (Gemini, Claude, OpenAI, OpenRouter) or a larger self-hosted model via the OpenAI-Compatible Base URL.'
+  );
 }
 
 export async function clearWebLLMCache(): Promise<number> {
