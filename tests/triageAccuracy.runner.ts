@@ -971,8 +971,10 @@ export function formatEvalComparisonMarkdown(
   lines.push(
     `| **Validated Calculator Execution** | 0% (none) | **${harness.idealCalculatorHitRate ?? 'N/A'}%** | **+${harness.idealCalculatorHitRate ?? 0}%** |`
   );
+  const rawChartPct = Number(((raw.overall.chartUpdatedCount / Math.max(1, raw.overall.total)) * 100).toFixed(1));
+  const harChartPct = Number(((harness.overall.chartUpdatedCount / Math.max(1, harness.overall.total)) * 100).toFixed(1));
   lines.push(
-    `| **Live Triage Chart Sync** | 0/${raw.overall.total} (0%) | **${harness.overall.chartUpdatedCount}/${harness.overall.total} (${Number(((harness.overall.chartUpdatedCount / Math.max(1, harness.overall.total)) * 100).toFixed(1))}%)** | **+100%** |`
+    `| **Live Triage Chart Sync** | ${raw.overall.chartUpdatedCount}/${raw.overall.total} (${rawChartPct}%) | **${harness.overall.chartUpdatedCount}/${harness.overall.total} (${harChartPct}%)** | **${deltaPct(harChartPct, rawChartPct)}** |`
   );
   lines.push(
     `| **Inline Verifiable Citations** | ${raw.inlineCitationRate}% | **${harness.inlineCitationRate}%** | **${deltaPct(harness.inlineCitationRate, raw.inlineCitationRate)}** |`

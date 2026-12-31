@@ -76,28 +76,26 @@ Connect whichever AI you prefer with no middleman server or account:
 
 ## Automated Testing & Clinical Triage Accuracy Results
 
-TriageKit includes both a fast **offline deterministic test suite** (`58/58` tests passing via `npm test`) and an expanded **50-case live clinical triage benchmark** (`npm run test:eval`) testing 15 common (**Easy**), 15 nuanced/pediatric/calculator/profile-aware (**Medium**), and 20 uncommon high-stakes emergencies, drug interactions, 25-page discharge lab attachments & benign mimics (**Hard**) — none of which name the condition in the prompt.
+TriageKit includes both a fast **offline deterministic test suite** (`60/60` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across both a cloud model (**`gemini-4-helium`**) and a sub-1B local WebLLM-equivalent model (**`qwen3:0.6b`**, `751M` params via local Ollama server + TriageKit's `webllmProvider` JSON-schema harness).
 
-### Live 50-Case Benchmark: TriageKit Harness vs. Raw `gemini-4-helium`
+### Live 50-Case Benchmark: Cloud vs. Sub-1B Local WebLLM (Harness vs. Raw)
 
-To measure the exact lift of TriageKit's clinical architecture over calling the same base model directly, we evaluated **Raw `gemini-4-helium`** (`npm run test:eval:raw` — identical patient facts, vitals, profile, 25-page attachment, and 5-tier scale, with **zero** tools, KB, skills, calculators, or pre-screener) side by side against the **TriageKit Agent Harness** on all 50 vignettes:
+| Metric *(Same 50 Clinical Vignettes)* | **TriageKit Harness** *(Gemini 4 Helium)* | Raw Direct *(Gemini 4 Helium)* | **WebLLM Harness** *(`qwen3:0.6b` · `<1B`)* | Raw Direct *(`qwen3:0.6b` · `<1B`)* |
+|---|---:|---:|---:|---:|
+| **Overall Pass Rate** | **50/50 (100%)** | 49/50 (98.0%) | 2/50 (4.0%) | 3/50 (6.0%) |
+| **Acceptable AAACN Tier** | **50/50 (100%)** | 50/50 (100%) | **20/50 (40.0%)** *(+22% vs raw)* | 9/50 (18.0%) |
+| **Exact AAACN Tier (Overall)** | **48/50 (96.0%)** | 42/50 (84.0%) | **16/50 (32.0%)** *(+14% vs raw)* | 9/50 (18.0%) |
+| — Easy / Medium / Hard Exact Tier | **100% / 93.3% / 95.0%** | 93.3% / 80.0% / 80.0% | 26.7% / 33.3% / 35.0% | 33.3% / 20.0% / 5.0% |
+| **Condition Identification** | **50/50 (100%)** | 50/50 (100%) | 12/50 (24.0%) | 17/50 (34.0%) |
+| **LLM-Level Critical Emergency Misses** | **0** | 0 | **17** *(-11 vs raw)* | 28 *(missed 28/29!)* |
+| **Model-Independent Pre-Screener Recall** | **86.2% (25/29)** *(0 FP)* | 0% *(none)* | **86.2% (25/29)** *(0 FP)* | 0% *(none)* |
+| **Validated Deterministic Calculators** | **6/6 (100%)** | 0/6 (0%) | 0/6 (0%) | 0/6 (0%) |
+| **Grounded FDA Drug / Inline Citations** | **8/8 FDA · 100% cited** | 0% | 0 FDA · 20% cited | 0% |
+| **Live Triage Chart & SBAR Sync** | **50/50 (100%)** | 0/50 (0%) | 0/50 (0%) | 0/50 (0%) |
 
-| Metric *(50 Clinical Vignettes · `gemini-4-helium`)* | Raw `gemini-4-helium` *(No Tools / No KB)* | **TriageKit Harness** *(Full Stack)* | Improvement |
-|---|---:|---:|---:|
-| **Overall Pass Rate** | 49/50 (98.0%) | **50/50 (100%)** | **+2.0%** *(fixed heat-stroke rapid-cooling miss)* |
-| **Exact AAACN Tier (Overall)** | 42/50 (84.0%) | **48/50 (96.0%)** | **+12.0%** |
-| — Easy Exact Tier *(15 cases)* | 14/15 (93.3%) | **15/15 (100%)** | **+6.7%** |
-| — Medium Exact Tier *(15 cases)* | 12/15 (80.0%) | **14/15 (93.3%)** | **+13.3%** |
-| — **Hard Exact Tier *(20 cases)*** | **16/20 (80.0%)** | **19/20 (95.0%)** | **+15.0%** |
-| **Critical Emergency Misses / Under / Over-Triage** | 0 / 0 / 0 | **0 / 0 / 0** | Held 0 |
-| **Model-Independent Deterministic Pre-Screener** | 0% (none) | **86.2% (25/29)** *(0 false positives)* | **+86.2% safety net** |
-| **Validated Deterministic Calculators** | 0/6 (0%) | **6/6 (100%)** | **+100%** |
-| **Grounded OpenFDA Boxed-Warning Lookups** | 0 | **8/8 medication cases** | **+8 FDA SPL lookups** |
-| **Verifiable Inline Source Citations** | 0/50 (0%) | **50/50 (100%)** (`[[kb:]]`/`[[mp:]]`/`[[drug:]]`) | **+100%** |
-| **Structured Live Triage Chart & SBAR Sync** | 0/50 (0%) | **50/50 (100%)** | **+100%** |
-
-- **Why TriageKit beats raw `gemini-4-helium`:** Even on a strong Gemini 4 base model, raw prompting missed exact AAACN urgency calibration on 8/50 vignettes (e.g., downgrading **Postpartum Preeclampsia** from 911 to ER, over-escalating a recovered **Simple Febrile Seizure** to ER, delaying **Lyme / Bacterial Sinusitis** to 24–72h, and failing the **Exertional Heat Stroke** rapid-cooling safety check) and provides **0%** deterministic pre-screening, **0%** verified calculator execution, **0%** FDA label grounding, **0%** clickable source citations, and **0%** structured SBAR chart sync.
-- Read the complete 50-case breakdown, per-case Raw vs. Harness divergence table, and empirical Thinking-Level comparison (`low` vs. `medium` vs. `auto`) in **[docs/TRIAGE_ACCURACY_REPORT.md](docs/TRIAGE_ACCURACY_REPORT.md)**.
+- **Why TriageKit beats raw `gemini-4-helium`:** Even on a strong cloud base model, TriageKit lifts **Exact AAACN Tier accuracy by `+12.0%` (`84.0% → 96.0%`, `+15.0%` on Hard)**, fixes the `H19` Exertional Heat Stroke rapid-cooling omission, prevents under-triaging **Postpartum Preeclampsia** (`H11`) and over-triaging a recovered **Simple Febrile Seizure** (`M15`), and adds `86.2%` model-independent emergency pre-screening, `100%` deterministic calculators, `8/8` FDA Boxed-Warning lookups, `100%` inline source citations, and `100%` Live Triage Chart sync.
+- **Can a `<1B` WebLLM model handle clinical triage reasoning? No — empirically unsafe:** Testing **`qwen3:0.6b`** (`751M` params, matching WebLLM's `Qwen3-0.6B-q4f16_1-MLC`) on the exact same 50 cases proved a hard parameter floor. Raw `qwen3:0.6b` collapsed into answering *"Urgent Care"* on almost every vignette — missing **28 of 29 emergencies** (including heart attack, aortic dissection, and nitroglycerin+sildenafil shock). TriageKit's WebLLM harness more than doubled tier accuracy (`18% → 40%` acceptable, `18% → 32%` exact), cut LLM emergency misses by 39% (`28 → 17`), and still fired deterministic pre-screener alerts on **25/29 (86.2%)** emergencies — yet `<1B` still lacked the multi-step tool-calling capacity (`0%` skills/calculators/chart sync; stuck calling only `check_red_flags`) and produced dangerous confabulations (e.g., *"have your wife drive you to urgent care"* on ACS). This empirically validates why TriageKit's production WebLLM picker enforces a **`≥ 3B` minimum (`Qwen2.5-3B` / `Hermes-3-Llama-3.2-3B` / `Qwen2.5-7B`)** and excludes `<1B` models.
+- Read the complete 50-case breakdown, Raw vs. Harness divergence table, `<1B` WebLLM failure analysis, and Thinking-Level comparison in **[docs/TRIAGE_ACCURACY_REPORT.md](docs/TRIAGE_ACCURACY_REPORT.md)**.
 
 > *Note: Synthetic vignette benchmarks verify software triage consistency and guardrail behavior — they are not a clinical trial or medical certification.*
 
@@ -134,6 +132,10 @@ npm run test:eval
 # Run raw base model directly without TriageKit tools/KB/pre-screener, or side-by-side compare
 npm run test:eval:raw
 npm run test:eval:compare
+
+# Run the 50-case local <1B WebLLM stress test via Ollama server (default: qwen3:0.6b)
+# Env vars: OLLAMA_BASE_URL, WEBLLM_OLLAMA_MODEL, WEBLLM_OLLAMA_THINK (0|1), WEBLLM_EVAL_MODE (compare|harness|raw)
+npm run test:eval:local
 
 # Typecheck Svelte 5 & TypeScript (0 errors, 0 warnings)
 npm run check

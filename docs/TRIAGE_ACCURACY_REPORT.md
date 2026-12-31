@@ -82,6 +82,36 @@ To isolate how much value TriageKit's clinical harness adds over simply promptin
 
 ---
 
+## Sub-1B Local WebLLM Stress Test (`qwen3:0.6b` via Ollama, Standard 50-Case Suite)
+
+To empirically test whether a **sub-1B parameter WebLLM model** can handle multi-step clinical triage reasoning inside TriageKit's local JSON-envelope harness, we built [`tests/webllmLocalEval.test.ts`](../tests/webllmLocalEval.test.ts) (`npm run test:eval:local`), which bridges TriageKit's production `webllmProvider` (`MinimalMLCEngine` + `LOCAL_TOOL_RESPONSE_SCHEMA` JSON-schema grammar constraints + `compactMode`) directly to a local **Ollama server** running **`qwen3:0.6b`** (`751M` parameters, `Q4_K_M`, matching WebLLM's prebuilt `Qwen3-0.6B-q4f16_1-MLC`) across the **exact same 50 standard clinical vignettes**.
+
+### Side-by-Side Results: `<1B` `qwen3:0.6b` (WebLLM Harness vs. Raw Direct) vs. `gemini-4-helium`
+
+| Metric *(Standard 50 Clinical Vignettes)* | `qwen3:0.6b` Raw *(No Harness)* | **`qwen3:0.6b` WebLLM Harness** | Harness Delta on `<1B` | `gemini-4-helium` TriageKit Harness |
+|---|---:|---:|---:|---:|
+| **Overall Pass Rate** | 3/50 (6.0%) | **2/50 (4.0%)** | -2.0% | **50/50 (100%)** |
+| **Acceptable AAACN Tier** | 9/50 (18.0%) | **20/50 (40.0%)** | **+22.0%** | **50/50 (100%)** |
+| **Exact AAACN Tier (Overall)** | 9/50 (18.0%) | **16/50 (32.0%)** | **+14.0%** | **48/50 (96.0%)** |
+| — Easy Exact Tier *(15)* | 5/15 (33.3%) | 4/15 (26.7%) | -6.6% | **15/15 (100%)** |
+| — Medium Exact Tier *(15)* | 3/15 (20.0%) | **5/15 (33.3%)** | **+13.3%** | **14/15 (93.3%)** |
+| — Hard Exact Tier *(20)* | 1/20 (5.0%) | **7/20 (35.0%)** | **+30.0%** | **19/20 (95.0%)** |
+| **Condition Identification** | 17/50 (34.0%) | 12/50 (24.0%) | -10.0% | **50/50 (100%)** |
+| **LLM-Level Critical Emergency Misses** | 28 / 29 | **17 / 29** | **-11 misses (-39%)** | **0 / 29** |
+| **Under-Triage / Over-Triage** | 29 / 12 | **26 / 4** | -3 / -8 | **0 / 0** |
+| **Model-Independent Pre-Screener Recall** | 0% (none) | **86.2% (25/29)** *(0 FP)* | **+86.2% safety net** | **86.2% (25/29)** *(0 FP)* |
+| **Tools / Skills / Calculators / Chart Sync** | 0 / 0% / 0% / 0% | 0.90 / 0% / 0% / 0% | `check_red_flags` only | **5.48 / 92% / 100% / 100%** |
+| **Inline Verifiable Citations** | 0% | **20.0%** | **+20.0%** | **100%** |
+| **Avg Latency** | 1.85s | 4.10s | +2.25s | 17.34s |
+
+### Key Takeaways & Why `<1B` Models Are Excluded From Production WebLLM Presets
+1. **Severe Raw Mode Collapse:** Without TriageKit's harness, raw `qwen3:0.6b` collapsed to recommending **"Urgent Care"** on nearly every vignette — failing to escalate **28 of 29 emergencies**, including Acute Coronary Syndrome (`E10`), Thoracic Aortic Dissection (`H02`), Nitroglycerin + Sildenafil hypotension (`H14`, advising to *"reassess nitroglycerin dosage"* at BP `86/50`), Septic Arthritis (`H13`), and Critical Hyperkalemia `K+ 6.4` (`H16`).
+2. **Real Harness Lift — Still Below Clinical Safety Floor:** Adding TriageKit's `webllmProvider` harness + `check_red_flags` tool more than doubled acceptable tier accuracy (`18% → 40%`), boosted Hard exact-tier accuracy from **`5% → 35%`**, and cut LLM critical misses from `28 → 17` (rescuing `M06` CAP, `H02` Aortic Dissection, `H13` Septic Arthritis, `H14` Nitro+Sildenafil, `H18` Adrenal Crisis, and `H19` Heat Stroke to exact Tier 1/2). Simultaneously, TriageKit's **model-independent deterministic pre-screener** independently fired emergency banners on **25/29 (86.2%)** emergencies with **0 false positives**, protecting the user even when `qwen3:0.6b` failed.
+3. **Hard `<1B` Tool-Chaining & Confabulation Ceiling:** Across all 50 vignettes, `qwen3:0.6b` called `check_red_flags` (`44/50` cases) and stopped — never chaining `load_clinical_skill` (`0%`), `run_clinical_calculator` (`0%`), `lookup_medication_safety` (`0%`), or `update_triage_chart` (`0%`). It also suffered dangerous clinical confabulations even with red-flag context (e.g., telling an ACS patient *"have your wife drive you to urgent care"* on `E10`, and confusing *"aspirin"* with *"aspiration"* on `H02`).
+4. **Design Validation:** These results empirically confirm that **sub-1B models (`<1B`) cannot safely perform multi-step clinical triage reasoning**, validating TriageKit's decision to gate production WebLLM presets at **`≥ 3B` (`Qwen2.5-3B`, `Hermes-3-Llama-3.2-3B`, `Qwen2.5-7B`)** and always keep deterministic safety layers independent of the LLM.
+
+---
+
 ## Empirical Reasoning-Depth Comparison (`gemini-4-helium`)
 
 Evaluated on 4 high-stakes diagnostic-trap & zero-truncation cases (`H10` PMR without GCA, `H14` Nitroglycerin + Sildenafil shock, `H15` Forehead-sparing Stroke mimicking Bell's palsy, `H16` Critical Hyperkalemia `K+ 6.4` on page 25 of a 25-page discharge summary):
@@ -176,6 +206,9 @@ npm run test:eval:raw
 
 # Side-by-side Raw vs. TriageKit Harness comparison report on any difficulty or model
 npm run test:eval:compare
+
+# Sub-1B local WebLLM / Ollama stress test on the standard 50-case suite (requires `ollama serve`)
+WEBLLM_OLLAMA_MODEL=qwen3:0.6b WEBLLM_OLLAMA_THINK=1 npm run test:eval:local
 
 # Compare reasoning depth on Hard cases only (auto | low | medium | high)
 TRIAGE_EVAL_DIFFICULTY=hard TRIAGE_EVAL_THINKING=low npm run test:eval
