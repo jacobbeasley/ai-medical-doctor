@@ -12,6 +12,7 @@
 
   let searchQuery = $state('');
   let selectedCategory = $state<MedicalCategory | 'all'>('all');
+  let readerEl = $state<HTMLElement | null>(null);
 
   const categoryCounts = getCategoryCounts();
   const categories = Object.keys(CATEGORY_META) as MedicalCategory[];
@@ -42,6 +43,11 @@
     appState.wikiSubView = 'protocols';
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', `#/wiki/${id}`);
+      if (window.innerWidth <= 960) {
+        requestAnimationFrame(() => {
+          readerEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
     }
   }
 </script>
@@ -168,7 +174,7 @@
       </aside>
 
       <!-- Main Monograph Reader -->
-      <section class="card wiki-reader" aria-label="Selected medical monograph">
+      <section bind:this={readerEl} class="card wiki-reader" aria-label="Selected medical monograph">
         <ArticleView article={activeArticle} onSelectArticle={selectArticle} />
       </section>
     </div>

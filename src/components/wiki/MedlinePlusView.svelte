@@ -19,6 +19,7 @@
   let error = $state('');
   let query = $state('');
   let selectedTopic = $state<MedlinePlusTopic | null>(null);
+  let mpReaderEl = $state<HTMLElement | null>(null);
 
   $effect(() => {
     if (initialQuery) query = initialQuery;
@@ -85,6 +86,11 @@
               onclick={() => {
                 selectedTopic = topic;
                 appState.selectedMedlineId = topic.id;
+                if (typeof window !== 'undefined' && window.innerWidth <= 960) {
+                  requestAnimationFrame(() => {
+                    mpReaderEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  });
+                }
               }}
             >
               <span class="mp-title">{topic.title}</span>
@@ -96,7 +102,7 @@
         </div>
       </div>
 
-      <div class="mp-reader">
+      <div bind:this={mpReaderEl} class="mp-reader">
         {#if selectedTopic}
           <div class="mp-head">
             <span class="badge">NIH MEDLINEPLUS · U.S. PUBLIC DOMAIN</span>

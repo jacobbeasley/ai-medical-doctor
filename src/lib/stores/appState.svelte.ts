@@ -127,7 +127,14 @@ class AppStateStore {
     this.applyThemeToDom(this.theme);
   }
 
+  private scrollToTop(): void {
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }
+
   setTab(tab: AppTab, updateHash = true): void {
+    const changed = this.activeTab !== tab;
     this.activeTab = tab;
     this.mobileConversationsOpen = false;
     this.mobileChartOpen = false;
@@ -145,6 +152,9 @@ class AppStateStore {
         window.history.replaceState(null, '', target);
       }
     }
+    if (changed) {
+      this.scrollToTop();
+    }
   }
 
   openWikiArticle(articleId: string, fromChat = false): void {
@@ -155,6 +165,7 @@ class AppStateStore {
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', `#/wiki/${articleId}`);
     }
+    this.scrollToTop();
   }
 
   openMedlineTopic(topicId: string, fromChat = false): void {
@@ -165,6 +176,7 @@ class AppStateStore {
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', `#/wiki/medlineplus/${topicId}`);
     }
+    this.scrollToTop();
   }
 
   openDrugSafety(drugId?: string, fromChat = false): void {
@@ -179,6 +191,7 @@ class AppStateStore {
         drugId ? `#/wiki/drugs/${drugId}` : '#/wiki/drugs'
       );
     }
+    this.scrollToTop();
   }
 
   openWikiSkills(fromChat = false): void {
@@ -188,6 +201,7 @@ class AppStateStore {
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', '#/wiki/skills');
     }
+    this.scrollToTop();
   }
 
   openWikiCalculator(calcId?: string, fromChat = false): void {
@@ -198,6 +212,7 @@ class AppStateStore {
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', '#/wiki/calculators');
     }
+    this.scrollToTop();
   }
 
   syncFromHash(): void {

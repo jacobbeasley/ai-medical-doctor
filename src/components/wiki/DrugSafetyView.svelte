@@ -20,6 +20,7 @@
   let query = $state('');
   let filterMode = $state<'all' | 'boxed' | 'high_risk' | 'serotonergic' | 'otc'>('all');
   let selectedDrug = $state<DrugSafetyEntry | null>(null);
+  let drugReaderEl = $state<HTMLElement | null>(null);
 
   $effect(() => {
     if (initialQuery) query = initialQuery;
@@ -138,6 +139,11 @@
               onclick={() => {
                 selectedDrug = drug;
                 appState.selectedDrugId = drug.id;
+                if (typeof window !== 'undefined' && window.innerWidth <= 960) {
+                  requestAnimationFrame(() => {
+                    drugReaderEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  });
+                }
               }}
             >
               <div class="drug-top">
@@ -155,7 +161,7 @@
         </div>
       </div>
 
-      <div class="drug-reader">
+      <div bind:this={drugReaderEl} class="drug-reader">
         {#if selectedDrug}
           <div class="drug-head">
             <div class="head-badges">

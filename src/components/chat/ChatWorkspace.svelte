@@ -803,6 +803,7 @@
   .messages-feed {
     flex: 1;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 14px;
     display: flex;
     flex-direction: column;
@@ -959,6 +960,30 @@
       inset: 0;
       z-index: 50;
       background: var(--bg-overlay);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .chat-grid {
+      height: calc(100dvh - 148px);
+      min-height: 480px;
+    }
+
+    .context-strip {
+      padding: 8px 10px;
+      gap: 6px;
+    }
+
+    .toggle-hint {
+      display: none;
+    }
+
+    .messages-feed {
+      padding: 10px;
+    }
+
+    .composer-area {
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
     }
   }
 </style>

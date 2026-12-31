@@ -244,4 +244,15 @@
     padding-top: 6px;
     border-top: 1px solid var(--border-subtle);
   }
+
+  @media (max-width: 520px) {
+    .modal-actions {
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+
+    .modal-actions .btn {
+      width: 100%;
+    }
+  }
 </style>

@@ -474,6 +474,11 @@
     gap: 12px;
   }
 
+  .mono-foot .tag-row .btn {
+    text-align: left;
+    justify-content: flex-start;
+  }
+
   .refs {
     font-size: 0.78rem;
     color: var(--text-muted);
