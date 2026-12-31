@@ -57,7 +57,7 @@ export interface RunAgentTurnOptions {
   onTextDelta?: (fullTextSoFar: string) => void;
   onCalculatorResult?: (result: CalculatorResult) => void;
   onChartPatch?: (patch: ChartPatch) => void;
-  onCitation?: (kind: 'kb' | 'mp' | 'drug', id: string) => void;
+  onCitation?: (kind: 'kb' | 'mp' | 'drug' | 'lab', id: string) => void;
   onMemoryProposal?: (proposal: MemoryProposal) => void;
   onTraceUpdate?: (trace: TurnIntrospectionTrace) => void;
 }

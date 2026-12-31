@@ -31,6 +31,33 @@ export const pediatricObArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Age 6 months to 3 years', 'Autumn/winter viral season', 'History of prior severe croup or airway narrowing'],
     diagnosticWorkup: ['Clinical Westley Croup Score assessment', 'Pulse oximetry', 'Single-dose clinician-prescribed oral dexamethasone (reduces airway swelling)', 'Nebulized racemic epinephrine in ED for stridor at rest'],
+    causes: [
+      'Viral croup (laryngotracheobronchitis) is caused most commonly by parainfluenza viruses (types 1–3), and also by RSV, influenza, adenovirus, or SARS-CoV-2.',
+      'Viral inflammation causes swelling of the subglottic trachea just below the vocal cords—the narrowest part of a young child’s airway—creating turbulent airflow, hoarseness, barking cough, and inspiratory stridor.',
+      'Life-threatening mimics of acute stridor include inhaled foreign bodies, anaphylaxis, bacterial tracheitis, and epiglottitis (historically Haemophilus influenzae type b).'
+    ],
+    atypicalPresentations: [
+      'In infants under 6 months or children with frequent recurrent croup episodes, clinicians consider underlying congenital airway narrowing (such as subglottic stenosis, hemangioma, or laryngomalacia) rather than simple viral croup.',
+      'Children with severe upper-airway exhaustion can paradoxically become quieter with LESS audible stridor as airflow drops critically low—decreased breath sounds with lethargy is a pre-arrest emergency.',
+      'Bacterial tracheitis or epiglottitis often presents with high fever, toxic appearance, muffled "hot potato" voice, and drooling WITHOUT a typical seal-like barking cough, and fails to improve with standard croup therapies.'
+    ],
+    clinicalTreatments: [
+      'A single clinician-prescribed dose of oral corticosteroid (most commonly dexamethasone) is standard evidence-based treatment across mild, moderate, and severe croup to reduce subglottic swelling within hours.',
+      'For moderate-to-severe croup with stridor at rest, emergency teams administer nebulized racemic epinephrine for rapid temporary airway relief, followed by 2–4 hours of ED observation to monitor for rebound swelling.',
+      'Supplemental humidified oxygen is provided if pulse oximetry drops, and clinicians minimize distressing procedures (avoiding unnecessary blood draws or X-rays) to prevent agitation-induced airway worsening.',
+      'Severe refractory airway obstruction is managed in pediatric emergency/ICU settings with heliox or specialist airway support.'
+    ],
+    complicationsAndOutlook: [
+      'Viral croup symptoms typically peak over nights 1–3 and resolve within 3–7 days; most children recover fully without hospitalization or long-term airway damage.',
+      'A small percentage of children develop worsening upper-airway obstruction, hypoxia, respiratory fatigue, or secondary bacterial tracheitis requiring hospital admission.',
+      'Missing a foreign-body aspiration or epiglottitis can rapidly progress to complete airway occlusion and respiratory arrest.'
+    ],
+    prevention: [
+      'Stay current with routine childhood vaccinations—especially Hib (Haemophilus influenzae type b) to prevent epiglottitis, plus annual influenza and recommended COVID-19 vaccines.',
+      'Practice frequent handwashing, clean shared toys, and keep young infants/toddlers away from people with acute viral respiratory colds when possible.',
+      'Avoid exposing young children to secondhand tobacco or vaping smoke, which irritates pediatric airways and worsens respiratory illness.'
+    ],
+    medlinePlusId: 'mp-croup',
     selfCareAndManagement: [
       'Keep the child calm and upright — crying dramatically worsens narrow-airway turbulence.',
       'Try 10–15 minutes of cool night air (bundled warmly) or steamy bathroom mist, and offer cool sips/popsicles.',
@@ -84,6 +111,34 @@ export const pediatricObArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Age < 6 months (highest risk < 12 weeks)', 'Prematurity (< 35 weeks)', 'Congenital heart disease or chronic lung disease'],
     diagnosticWorkup: ['Pulse oximetry and full respiratory rate count', 'Hydration assessment', 'Supportive nasal suctioning, humidified oxygen, or IV/NG fluids in hospital if needed'],
+    causes: [
+      'Bronchiolitis is an acute lower respiratory tract infection most commonly caused by respiratory syncytial virus (RSV), as well as rhinovirus, human metapneumovirus, parainfluenza, and influenza.',
+      'Viral infection of the tiny bronchioles triggers airway wall swelling, sloughing of dead epithelial cells, and thick mucus plugging—leading to air trapping, wheezing, and increased work of breathing.',
+      'RSV spreads readily via respiratory droplets and contaminated hands or surfaces (where the virus can survive for hours), peaking in autumn and winter in temperate regions.'
+    ],
+    atypicalPresentations: [
+      'Young infants (< 2–3 months) and formerly premature babies may present primarily with breathing pauses (apnea), lethargy, or poor feeding BEFORE obvious wheezing or severe cough appears.',
+      'Older children and healthy adults infected with RSV typically experience only mild upper-respiratory cold symptoms, yet can unknowingly transmit severe lower-airway disease to infants and frail older adults.',
+      'Cyanosis (low oxygen) can be harder to spot in skin on darker skin tones—always inspect the central lips, tongue, gums, and nail beds along with breathing effort (retractions, grunting, head bobbing).'
+    ],
+    clinicalTreatments: [
+      'Hospital management of bronchiolitis is primarily supportive: gentle nasal suctioning, supplemental humidified oxygen (or high-flow nasal cannula / CPAP for severe work of breathing), and IV or nasogastric hydration when feeding is unsafe.',
+      'Per AAP guidelines, routine albuterol/bronchodilators, systemic corticosteroids, and antibiotics are generally NOT recommended for typical viral bronchiolitis because evidence shows minimal benefit.',
+      'Routine chest X-rays and viral panels are usually reserved for atypical, severe, or hospitalized cases where bacterial pneumonia or other diagnoses are suspected.',
+      'Close cardiorespiratory monitoring is standard for hospitalized infants < 2–3 months due to apnea risk.'
+    ],
+    complicationsAndOutlook: [
+      'Symptoms typically worsen through days 3–5 of illness before gradually improving, though a lingering cough and nasal congestion often persist for 2–3 weeks.',
+      'Major acute complications include dehydration from feeding fatigue, hypoxemia, apnea, respiratory failure requiring ICU support, and occasional secondary ear infection or bacterial pneumonia.',
+      'Infants who experience severe early-life RSV bronchiolitis have a higher likelihood of recurrent wheezing episodes during early childhood.'
+    ],
+    prevention: [
+      'CDC recommends protecting infants from severe RSV through EITHER maternal RSV vaccination (Abrysvo) during weeks 32–36 of pregnancy (seasonal) OR an infant long-acting RSV monoclonal antibody dose (nirsevimab) entering their first RSV season (plus eligible high-risk infants in season 2).',
+      'Wash hands thoroughly before holding or feeding a baby, disinfect high-touch surfaces, and ask sick visitors to delay contact with newborns and young infants.',
+      'Breastfeeding provides protective maternal antibodies that help lower severe infant respiratory infection risk.',
+      'Eliminate infant exposure to secondhand cigarette and e-cigarette smoke, which markedly increases bronchiolitis hospitalization risk.'
+    ],
+    medlinePlusId: 'mp-respiratory-syncytial-virus-infections',
     selfCareAndManagement: [
       'Use saline nasal drops followed by gentle bulb/nasal aspirator suction BEFORE feeding and sleep (infants are obligate nose-breathers).',
       'Offer smaller, more frequent feeds to prevent dehydration and monitor wet diaper count closely.',
@@ -135,6 +190,33 @@ export const pediatricObArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Children under 5 years old (most common ages 1–4)', 'Recent SARS-CoV-2 exposure (2–6 weeks prior for MIS-C)'],
     diagnosticWorkup: ['Urgent inflammatory markers (ESR, CRP, CBC, CMP, BNP/troponin if MIS-C suspected)', 'Echocardiogram to evaluate coronary arteries', 'Inpatient IVIG + clinician-directed anti-inflammatory therapy'],
+    causes: [
+      'Kawasaki disease is an acute, self-limited systemic medium-vessel vasculitis (blood vessel inflammation) thought to result from an abnormal immune response to one or more common infectious or environmental triggers in genetically susceptible children.',
+      'Multisystem Inflammatory Syndrome in Children (MIS-C) is a related hyperinflammatory condition occurring 2–6 weeks after SARS-CoV-2 infection (including mild or asymptomatic COVID-19), capable of causing severe shock and myocardial dysfunction.',
+      'In both conditions, intense vascular inflammation can weaken the walls of the coronary arteries supplying the heart muscle.'
+    ],
+    atypicalPresentations: [
+      'Infants under 6–12 months frequently present with "incomplete" (atypical) Kawasaki disease—prolonged high fever and extreme irritability with fewer than 4 classic CRASH signs—yet carry the HIGHEST risk of developing coronary artery aneurysms.',
+      'On darker skin tones, the polymorphous body rash and redness of the palms/soles may appear muted or dusky, making hand/foot swelling, non-pus conjunctival injection, cracked lips, and persistent fever critical diagnostic clues.',
+      'MIS-C tends to affect slightly older children and adolescents (median age ~8–9 years) and more prominently presents with severe abdominal pain, vomiting/diarrhea, and hypotension/shock compared with classic Kawasaki disease.'
+    ],
+    clinicalTreatments: [
+      'First-line inpatient treatment for Kawasaki disease is high-dose intravenous immunoglobulin (IVIG) given ideally within the first 10 days of fever onset to rapidly halt vessel inflammation and protect the coronary arteries.',
+      'Hospital teams pair IVIG with clinician-directed anti-inflammatory aspirin (initially anti-inflammatory dosing, then low-dose antiplatelet therapy during follow-up) and may add systemic corticosteroids or biologic agents (such as infliximab or anakinra) for high-risk or IVIG-resistant cases.',
+      'MIS-C management typically combines inpatient IVIG, IV corticosteroids, thromboprophylaxis, and pediatric ICU hemodynamic support when shock or cardiac dysfunction is present.',
+      'Serial echocardiograms (baseline, 1–2 weeks, and 4–6 weeks) guide ongoing pediatric cardiology follow-up and antiplatelet duration.'
+    ],
+    complicationsAndOutlook: [
+      'With timely IVIG treatment within 10 days, most children recover completely without lasting heart damage, and coronary artery aneurysm risk drops from ~20–25% down to < 5%.',
+      'Delayed or missed treatment risks coronary artery dilation/aneurysms, coronary thrombosis, myocardial infarction, myocarditis, and sudden cardiac death.',
+      'MIS-C can cause acute vasodilatory or cardiogenic shock and multi-organ dysfunction, though cardiac function recovers in the vast majority of children after prompt hospital care.'
+    ],
+    prevention: [
+      'There is currently no vaccine or proven method to prevent Kawasaki disease itself—so early parental and clinician recognition of persistent fever (>= 5 days) is the key defense against heart complications.',
+      'Staying up to date with recommended COVID-19 vaccination significantly lowers the risk of SARS-CoV-2 infection and subsequent MIS-C in children.',
+      'After IVIG therapy for Kawasaki disease, pediatricians advise temporarily deferring live viral vaccines (such as MMR and varicella) per CDC schedules (often ~11 months) and ensuring annual inactivated influenza vaccination while taking low-dose aspirin.'
+    ],
+    medlinePlusId: 'mp-kawasaki-disease',
     selfCareAndManagement: [
       'Do NOT wait through a weekend once a child reaches day 5 of persistent high fever with mucocutaneous clues — go to a pediatric ED/hospital today.',
       'Maintain hydration and bring an exact fever calendar and photos of rashes/swollen hands.'
@@ -185,6 +267,33 @@ export const pediatricObArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Age 6 months to 5 years', 'Family history of febrile seizures', 'Rapid temperature rise from viral illness (e.g., roseola/HHV-6, influenza)'],
     diagnosticWorkup: ['Focused clinical exam to find the fever source (ears, throat, lungs, urine)', 'Neurologic recovery check (routine CT/EEG is NOT needed for simple febrile seizures)'],
+    causes: [
+      'Febrile seizures are triggered by a child’s developing brain reacting to a fever (commonly a rapid temperature spike >= 100.4°F / 38°C) during an acute non-CNS infection, without underlying meningitis, encephalitis, or metabolic imbalance.',
+      'Common viral illnesses—especially human herpesvirus 6 (roseola), influenza, adenovirus, enterovirus, and acute otitis media—account for the vast majority of episodes.',
+      'Genetic predisposition plays a strong role: children with a parent or sibling who had febrile seizures have a markedly higher likelihood of experiencing one.'
+    ],
+    atypicalPresentations: [
+      'A febrile seizure frequently occurs on day 1 of illness—sometimes as the very first sign that the child has a fever before parents even realize they are sick.',
+      'Complex febrile seizures (lasting > 15 minutes, focal/one-sided limb twitching, or recurring within 24 hours) or seizures in infants < 6 months or children > 5 years fall outside the benign simple febrile seizure category and require broader urgent workup.',
+      'In young infants (< 12 months), bacterial meningitis can present with a fever and seizure WITHOUT classic neck stiffness—making lethargy, irritability, bulging fontanelle, and vaccination history essential checks.'
+    ],
+    clinicalTreatments: [
+      'For an active seizure lasting > 5 minutes (status epilepticus), emergency clinicians administer fast-acting rescue benzodiazepines (such as intranasal/buccal midazolam, rectal diazepam, or IV lorazepam) alongside airway and oxygen support.',
+      'After a brief simple febrile seizure with full return to alertness, clinicians focus on identifying and treating the underlying source of fever (such as an ear or urinary infection) rather than routine brain CT/MRI or EEG.',
+      'Long-term daily anti-seizure medications are generally NOT recommended for simple febrile seizures because medication side effects outweigh the benign nature of simple episodes.',
+      'For children with prior prolonged (> 5 min) febrile seizures, pediatricians or neurologists may discuss a home emergency rescue seizure action plan.'
+    ],
+    complicationsAndOutlook: [
+      'Simple febrile seizures do NOT cause brain damage, intellectual disability, or developmental delay, and children outgrow them by ages 5–6.',
+      'About 30–35% of children who have one febrile seizure will experience at least one recurrence during a future febrile illness (higher if the first occurred before age 12–18 months).',
+      'Lifetime epilepsy risk after a simple febrile seizure is only slightly above the general population (~1–2%), though complex febrile seizures or underlying neurologic conditions carry a higher risk.'
+    ],
+    prevention: [
+      'Keep routine childhood immunizations (including Hib, pneumococcal conjugate, MMR, and annual influenza vaccines) up to date to reduce serious febrile infections and meningitis.',
+      'Recognize that giving fever reducers (acetaminophen or ibuprofen) improves child comfort during illness but has NOT been proven to prevent febrile seizures—so avoid alternating or overdosing antipyretics out of fear.',
+      'Parents of children with a prior febrile seizure benefit from reviewing seizure first-aid steps (side-lying recovery position, timing the event, when to call 911) with their pediatrician.'
+    ],
+    medlinePlusId: 'mp-seizures',
     selfCareAndManagement: [
       'During a seizure: gently place the child on their SIDE on a safe flat surface, clear nearby objects, loosen tight neck clothing, and time the seizure on a clock.',
       'After a FIRST brief (< 5 min) febrile seizure with full recovery, have a clinician evaluate the child promptly the same day to confirm the fever source.'
@@ -236,6 +345,33 @@ export const pediatricObArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Daycare/school exposure', 'Pregnant household contacts exposed to Fifth Disease (parvovirus B19 — advise OB notification)'],
     diagnosticWorkup: ['Clinical pattern recognition and hydration assessment'],
+    causes: [
+      'Hand, Foot, and Mouth Disease (HFMD) is caused by enteroviruses—most commonly Coxsackievirus A16 and A6—spreading easily through saliva, blister fluid, respiratory droplets, and stool.',
+      'Roseola infantum (sixth disease) is caused primarily by human herpesvirus 6 (HHV-6), producing 3–5 days of high fever followed by a blanching pink maculopapular rash as the fever resolves.',
+      'Fifth disease (erythema infectiosum) is caused by parvovirus B19, triggering bright red cheeks and a lacy reticular rash via immune-complex deposition after peak viral contagiousness has already passed.'
+    ],
+    atypicalPresentations: [
+      'On darker skin tones, blanching pink rashes (roseola, lacy fifth disease, slapped cheeks) and non-blanching petechiae are much less obvious visually—inspect lighter areas like the palms, soles, inner lower eyelids, and palate, and feel for raised texture.',
+      'Coxsackievirus A6 can cause "atypical HFMD" with more extensive blisters over the buttocks, thighs, elbows, and perioral skin (and eczema-prone areas), followed weeks later by painless fingernail/toenail shedding (onychomadesis).',
+      'In pregnant individuals (risk of fetal anemia/hydrops) and children with sickle cell disease or chronic hemolytic anemia (risk of transient aplastic crisis), parvovirus B19 (fifth disease) can cause serious complications requiring prompt physician contact.'
+    ],
+    clinicalTreatments: [
+      'Uncomplicated viral exanthems have no specific antiviral cure; clinicians focus on supportive hydration, pain/fever comfort guidance, and verifying that bacterial or systemic emergencies are excluded.',
+      'For severe HFMD oral pain causing dehydration, emergency or pediatric teams may provide oral/IV fluid rehydration and safe age-appropriate analgesic schedules (avoiding viscous lidocaine in young children due to toxicity risk).',
+      'Clinicians evaluate secondary impetigo/bacterial superinfection of scratched lesions for targeted topical or oral antibiotics.',
+      'If a pregnant contact or child with sickle cell disease is exposed to parvovirus B19, physicians arrange serologic immunity testing, blood count checks, or targeted obstetric ultrasound monitoring.'
+    ],
+    complicationsAndOutlook: [
+      'Most healthy children recover completely from HFMD, roseola, and fifth disease within 7–10 days (fifth disease’s lacy rash may transiently reappear for weeks with heat, sun, or exercise).',
+      'The most common acute complication of HFMD is dehydration from painful mouth ulcers; roseola’s rapid high fever is a leading trigger of benign febrile seizures in toddlers.',
+      'Rare complications include viral meningitis/encephalitis (enterovirus), transient joint aches in older children/adults with parvovirus B19, or missed meningococcemia/Kawasaki disease when red flags are overlooked.'
+    ],
+    prevention: [
+      'Frequent handwashing with soap and water (especially after diaper changes and toileting) and disinfecting shared toys/surfaces curb enterovirus and HFMD outbreaks—soap and water is especially important since alcohol sanitizers are less effective against some enteroviruses.',
+      'Follow pediatric/daycare exclusion guidance: keep children home while febrile, drooling uncontrollably with open mouth sores, or feeling too unwell to participate.',
+      'Maintain routine childhood vaccinations (MMR, varicella) to prevent vaccine-preventable severe exanthems like measles, rubella, and chickenpox, and notify pregnant or sickle-cell contacts promptly if fifth disease is diagnosed.'
+    ],
+    medlinePlusId: 'mp-rashes',
     selfCareAndManagement: [
       'Prioritize cool liquids, popsicles, milk, or cold yogurt for painful HFMD mouth sores (avoid acidic/citrus/salty foods).',
       'Supportive rest and clinician-appropriate weight-based fever comfort care (never aspirin in children).',
@@ -288,6 +424,33 @@ export const pediatricObArticles: MedicalArticle[] = [
     ],
     riskFactors: ['First pregnancy', 'Prior preeclampsia', 'Chronic hypertension, diabetes, kidney disease, autoimmune disease', 'Multiple gestation', 'Age >= 35'],
     diagnosticWorkup: ['Immediate blood pressure recheck, urine protein/creatinine, CBC (platelets), liver enzymes (AST/ALT), creatinine', 'IV antihypertensives & magnesium sulfate seizure prophylaxis in hospital'],
+    causes: [
+      'Preeclampsia originates from abnormal early placental blood-vessel development (impaired spiral artery remodeling), leading to placental underperfusion and release of anti-angiogenic factors into the maternal bloodstream.',
+      'These circulating factors cause widespread maternal endothelial dysfunction and blood-vessel spasm—driving hypertension, kidney protein leakage, liver injury, low platelets (HELLP syndrome), and cerebral vascular swelling (eclampsia).',
+      'Postpartum preeclampsia can emerge days to 6+ weeks after delivery as shifting postpartum fluid volumes, vascular tone changes, and inflammatory mediators trigger new severe hypertension even after an uncomplicated pregnancy.'
+    ],
+    atypicalPresentations: [
+      'Up to 20–30% of eclampsia seizures and many severe preeclampsia cases occur AFTER hospital discharge (most often within the first 7–10 days postpartum, and up to 6–12 weeks), frequently in patients whose blood pressure was normal throughout pregnancy.',
+      'HELLP syndrome (Hemolysis, Elevated Liver enzymes, Low Platelets) can present with severe right-upper-quadrant or epigastric pain mimicking routine pregnancy heartburn, nausea, or gallbladder disease—and ~15–20% of patients have normal or only mildly elevated blood pressure initially.',
+      'Black, American Indian, and Alaska Native pregnant and postpartum patients face disproportionately higher rates of severe preeclampsia and maternal mortality, making prompt escalation of any warning sign (headache, dyspnea, swelling, elevated BP) essential.'
+    ],
+    clinicalTreatments: [
+      'Acute severe-range blood pressure (>= 160/110 mmHg) is treated urgently in Labor & Delivery or the ED with clinician-administered rapid-acting antihypertensives (such as IV labetalol, IV hydralazine, or oral immediate-release nifedipine) to prevent maternal stroke.',
+      'Hospital teams administer intravenous magnesium sulfate for seizure prophylaxis in preeclampsia with severe features and to treat/prevent recurrent eclamptic seizures.',
+      'Definitive resolution of antepartum preeclampsia is timed delivery of the baby and placenta—balancing maternal safety against gestational age (often with antenatal corticosteroids for fetal lung maturity if preterm).',
+      'Postpartum patients with persistent hypertension are managed with breastfeeding-compatible oral blood pressure medications and close early follow-up (typically blood pressure recheck within 3–7 days of discharge).'
+    ],
+    complicationsAndOutlook: [
+      'Without urgent treatment, preeclampsia can rapidly progress to maternal stroke, eclamptic seizures, pulmonary edema, kidney/liver failure, placental abruption, or fetal growth restriction/stillbirth.',
+      'With timely recognition, blood pressure control, and delivery, acute organ dysfunction usually begins improving within days to weeks postpartum, though close BP monitoring remains critical for at least 6–12 weeks.',
+      'A history of preeclampsia is an important lifelong cardiovascular marker associated with a higher future risk of chronic hypertension, heart disease, and stroke—warranting annual primary care screening.'
+    ],
+    prevention: [
+      'ACOG and USPSTF recommend discussing clinician-guided low-dose aspirin (typically started between 12 and 28 weeks, ideally before 16 weeks) for pregnant patients with high or moderate preeclampsia risk factors.',
+      'Attend all scheduled prenatal visits and early postpartum blood pressure checks, and use a validated upper-arm home blood pressure cuff if advised by your OB team.',
+      'Learn the CDC Hear Her urgent maternal warning signs (severe headache, vision changes, RUQ pain, chest pain/dyspnea, extreme swelling, heavy bleeding) and share them with your partner or support person for the full first year after birth.'
+    ],
+    medlinePlusId: 'mp-high-blood-pressure-in-pregnancy',
     selfCareAndManagement: [
       'Do NOT wait for a routine prenatal or 6-week postpartum visit if warning signs or elevated home BP appear.',
       'Have someone drive you immediately to Labor & Delivery triage or the Emergency Department (call 911 if severely symptomatic, dizzy, short of breath, or seizing).'
@@ -340,6 +503,33 @@ export const pediatricObArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Adolescence & young adulthood (peak ages 12–18, also neonates)', 'Prior brief episodes of sudden self-resolving testicular pain (intermittent torsion)'],
     diagnosticWorkup: ['Immediate physical exam (cremasteric reflex, testicular lie)', 'Stat scrotal Doppler ultrasound (or direct emergency surgical exploration without delaying for imaging)'],
+    causes: [
+      'Testicular torsion occurs when the testicle rotates around the spermatic cord, twisting and occluding venous outflow followed by arterial blood supply, causing rapid testicular ischemia.',
+      'Most adolescent and adult cases stem from an underlying congenital anatomic variant called the "bell-clapper deformity," in which the testicle lacks normal posterior attachment to the scrotal wall and hangs freely (usually present bilaterally).',
+      'Other common causes of acute scrotal pain include torsion of a small testicular appendage (appendix testis), bacterial epididymo-orchitis (STI-related in sexually active young men or enteric/UTI bacteria in older men), incarcerated hernia, and blunt trauma.'
+    ],
+    atypicalPresentations: [
+      'Prepubertal and adolescent boys frequently report only lower abdominal, groin, or flank pain—sometimes with vomiting—and may omit or feel embarrassed to mention scrotal pain unless explicitly asked.',
+      'Intermittent testicular torsion causes abrupt severe pain episodes that spontaneously resolve within minutes to hours when the cord untwists; these are critical warning events that still require prompt urology evaluation to prevent permanent torsion.',
+      'Newborns (neonatal/extravaginal torsion) often present with a painless, firm, darkened or swollen hemiscrotum noticed at birth or in the first weeks of life without crying or obvious distress.'
+    ],
+    clinicalTreatments: [
+      'Confirmed or strongly suspected testicular torsion is treated with emergency surgical exploration (detorsion) to restore blood flow and bilateral orchiopexy (anchoring both testicles to the scrotal wall to prevent future torsion on either side).',
+      'If the testicle is found to be non-viable due to prolonged ischemia, surgeons perform an orchiectomy (removal) while still anchoring the remaining contralateral testicle.',
+      'In rare cases while awaiting an operating room, an experienced clinician may attempt manual detorsion, which is always followed by definitive surgical fixation.',
+      'Once torsion is excluded, bacterial epididymitis is treated with targeted oral antibiotics, scrotal elevation, and anti-inflammatory supportive care.'
+    ],
+    complicationsAndOutlook: [
+      'Testicular salvage rates exceed ~90% when surgical untwisting occurs within 6 hours of onset, drop to ~50% at 12 hours, and fall below ~10% after 24 hours.',
+      'Delayed care leads to testicular infarction/loss, testicular atrophy, chronic scrotal pain, and potential impact on future fertility or hormone production.',
+      'Patients who undergo timely detorsion and bilateral orchiopexy typically recover well within 1–2 weeks with very low risk of recurrence.'
+    ],
+    prevention: [
+      'Because the bell-clapper deformity is congenital, primary torsion cannot be prevented by lifestyle changes—rapid recognition and immediate ED evaluation are the most effective way to save the testicle.',
+      'Bilateral surgical fixation (orchiopexy) during emergency surgery—or electively after suspected intermittent torsion episodes—prevents torsion in the opposite testicle.',
+      'Protect against infectious causes of acute scrotal pain (epididymitis) through safer sex practices/STI screening and wear protective athletic cups during contact sports.'
+    ],
+    medlinePlusId: 'mp-testicular-disorders',
     selfCareAndManagement: [
       'Go IMMEDIATELY to the nearest Emergency Department — do NOT eat or drink anything in case urgent surgery is required.',
       'Do NOT take pain medicine to "wait until morning" or go to a clinic without surgical/ultrasound capability.'
@@ -389,6 +579,33 @@ export const pediatricObArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Known ovarian cyst >= 4–5 cm or fertility treatments (torsion)', 'Recent IUD insertion or unprotected STI exposure (PID)'],
     diagnosticWorkup: ['Stat urine/serum beta-hCG pregnancy test', 'Pelvic ultrasound with Doppler blood flow', 'STI/NAAT testing and CBC'],
+    causes: [
+      'Ovarian (adnexal) torsion occurs when an ovary and/or fallopian tube twists around its supporting vascular ligaments—most commonly weighted down by a benign ovarian cyst or mass >= 4–5 cm, ovarian hyperstimulation, or pregnancy—cutting off venous and arterial blood flow.',
+      'Pelvic inflammatory disease (PID) is an ascending polymicrobial infection of the uterus, fallopian tubes, and ovaries, most commonly triggered by sexually transmitted Chlamydia trachomatis or Neisseria gonorrhoeae along with vaginal anaerobic flora.',
+      'Ruptured ovarian cysts or ectopic pregnancy can acutely release blood into the pelvis, causing abrupt severe unilateral pain and peritoneal irritation.'
+    ],
+    atypicalPresentations: [
+      'Ovarian torsion can occur in prepubertal girls and postmenopausal women—and even in normal-sized ovaries without a cyst—where lower right abdominal pain and vomiting often mimic appendicitis or gastroenteritis.',
+      'A substantial proportion of PID cases (especially chlamydial) present subtly with only mild dull pelvic ache, post-coital spotting, urinary discomfort, or atypical discharge WITHOUT high fever ("silent" or subclinical PID).',
+      'During pregnancy, an enlarging uterus can displace the ovaries upward into the mid-abdomen, making ovarian torsion pain feel higher than usual and mimicking kidney stones, appendicitis, or gallbladder pain.'
+    ],
+    clinicalTreatments: [
+      'Suspected ovarian torsion requires urgent gynecologic laparoscopy for detorsion (untwisting) and cyst removal if present; modern practice favors conserving and untwisting the ovary whenever possible rather than automatic removal.',
+      'Mild-to-moderate PID is treated promptly with CDC-recommended broad-spectrum empiric antibiotics (typically an intramuscular injection plus a 14-day oral combination regimen covering gonorrhea, chlamydia, and anaerobes) even before lab results return.',
+      'Severe PID—with high fever, pregnancy, vomiting, inability to tolerate oral meds, or suspected tubo-ovarian abscess—requires inpatient IV antibiotics and sometimes image-guided drainage or surgery.',
+      'Sexual partners from the preceding 60 days require evaluation and presumptive STI treatment to prevent rapid reinfection.'
+    ],
+    complicationsAndOutlook: [
+      'Prompt laparoscopic detorsion preserves ovarian blood flow and future fertility in the majority of torsion cases, whereas prolonged torsion leads to ovarian necrosis, infection, or peritonitis.',
+      'Untreated or delayed PID can cause fallopian tube scarring, tubo-ovarian abscess, chronic pelvic pain, tubal-factor infertility, and a markedly elevated risk of future ectopic pregnancy.',
+      'Uncomplicated PID typically improves within 48–72 hours of starting antibiotics; lack of improvement requires prompt re-evaluation for abscess or alternative diagnoses.'
+    ],
+    prevention: [
+      'Follow CDC routine STI screening recommendations (annual chlamydia/gonorrhea screening for sexually active women < 25 years and older individuals with risk factors) and use barrier protection (condoms) consistently.',
+      'Complete the full prescribed antibiotic course for PID, avoid sexual intercourse until both you and your partner(s) finish treatment and symptoms resolve, and arrange routine 3-month retesting for reinfection.',
+      'Keep gynecologic follow-up for known ovarian cysts >= 5 cm so clinicians can monitor resolution or discuss elective laparoscopic cystectomy before torsion occurs.'
+    ],
+    medlinePlusId: 'mp-pelvic-inflammatory-disease',
     selfCareAndManagement: [
       'Do NOT eat or drink if going to the ED for sudden severe pelvic pain (in case urgent laparoscopy is needed).',
       'Never rely on OTC pain relievers to mask worsening unilateral pelvic pain.'
@@ -438,6 +655,33 @@ export const pediatricObArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Prior ectopic pregnancy or tubal surgery', 'Multiple gestation (higher hyperemesis risk)', 'Rh-negative blood type (may need RhoGAM discussion with OB)'],
     diagnosticWorkup: ['Quantitative serum beta-hCG, Rh blood type, CBC, and transvaginal pelvic ultrasound', 'Electrolytes & urine ketones for hyperemesis'],
+    causes: [
+      'First-trimester vaginal bleeding ranges from benign implantation spotting, cervical irritation, or subchorionic hematoma to serious causes including early pregnancy loss (miscarriage), gestational trophoblastic disease, and life-threatening ectopic pregnancy.',
+      'Most early pregnancy losses (~50–70%) result from random fetal chromosomal abnormalities occurring at conception—not from routine daily activities, exercise, stress, or minor falls.',
+      'Nausea and vomiting of pregnancy and its severe form, hyperemesis gravidarum, are linked to rising placental hormones—particularly growth differentiation factor 15 (GDF15) and human chorionic gonadotropin (hCG)—along with genetic susceptibility.'
+    ],
+    atypicalPresentations: [
+      'Ectopic pregnancy can present with light dark-brown spotting, rectal pressure, dizziness, or subtle shoulder-tip pain (from diaphragmatic blood irritation) even before a person knows they are pregnant or before severe abdominal pain strikes.',
+      'Patients who have had a tubal ligation, use an IUD, or conceived through assisted reproduction still carry a higher relative probability that an unexpected positive pregnancy test is ectopic.',
+      'In hyperemesis gravidarum, severe dehydration and starvation ketosis can cause transient abnormal liver enzymes or elevated thyroid hormone tests (gestational transient thyrotoxicosis) that mimic primary liver or thyroid disease.'
+    ],
+    clinicalTreatments: [
+      'For confirmed early pregnancy loss, clinicians discuss individualized options—expectant management, medication management (such as misoprostol/mifepristone where appropriate), or outpatient uterine aspiration—plus Rh immunoglobulin (RhoGAM) evaluation when indicated for Rh-negative patients.',
+      'Confirmed ectopic pregnancy is treated urgently with either clinician-monitored methotrexate therapy (for stable early unruptured cases) or emergency laparoscopic surgery if ruptured or unstable.',
+      'Stepwise evidence-based pharmacologic care for pregnancy nausea/hyperemesis commonly includes vitamin B6 (pyridoxine) with doxylamine, escalating to prescription antiemetics (such as antihistamines, metoclopramide, or ondansetron) as clinically appropriate.',
+      'Intractable hyperemesis with dehydration or ketonuria requires emergency IV fluid rehydration, electrolyte replacement, and IV thiamine (vitamin B1) supplementation prior to dextrose.'
+    ],
+    complicationsAndOutlook: [
+      'About half of women with light early-pregnancy spotting and a confirmed intrauterine heartbeat go on to have healthy full-term pregnancies.',
+      'Ruptured ectopic pregnancy can cause rapid life-threatening internal hemorrhage, while untreated septic miscarriage can progress to maternal sepsis.',
+      'Uncontrolled hyperemesis gravidarum can cause severe dehydration, electrolyte disturbances, acute kidney injury, esophageal tears, or Wernicke encephalopathy—yet most cases peak around weeks 9–12 and improve substantially by weeks 16–20 with early treatment.'
+    ],
+    prevention: [
+      'Start a daily prenatal vitamin containing folic acid (400–800 mcg) before conception or as soon as pregnancy is recognized; taking a prenatal multivitamin around conception is also associated with milder pregnancy nausea.',
+      'Initiate early prenatal care promptly after a positive pregnancy test—especially if you have a prior ectopic pregnancy, pelvic infection/tubal surgery, or severe nausea in a previous pregnancy—so ultrasound confirmation and early antiemetics can begin immediately.',
+      'Know your blood type/Rh status and avoid smoking, alcohol, and unapproved medications or herbal remedies during pregnancy.'
+    ],
+    medlinePlusId: 'mp-health-problems-in-pregnancy',
     selfCareAndManagement: [
       'Contact your OB/midwife promptly for ANY first-trimester bleeding (even light spotting) to verify intrauterine location and Rh status.',
       'For mild nausea, try small bland meals, ginger/vitamin B6 (confirm with OB), and frequent sips of cold electrolyte fluids.'

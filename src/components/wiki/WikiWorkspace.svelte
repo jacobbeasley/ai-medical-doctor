@@ -7,6 +7,7 @@
   import ArticleView from './ArticleView.svelte';
   import CalculatorsView from './CalculatorsView.svelte';
   import DrugSafetyView from './DrugSafetyView.svelte';
+  import LabTestsView from './LabTestsView.svelte';
   import MedlinePlusView from './MedlinePlusView.svelte';
   import SkillsView from './SkillsView.svelte';
 
@@ -90,6 +91,15 @@
       onclick={() => setSubView('drugs')}
     >
       💊 Drug Safety
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={appState.wikiSubView === 'labs'}
+      class={['sub-btn', appState.wikiSubView === 'labs' && 'active']}
+      onclick={() => setSubView('labs')}
+    >
+      🧪 Lab Tests
     </button>
     <button
       type="button"
@@ -185,6 +195,10 @@
   {:else if appState.wikiSubView === 'drugs'}
     <section class="card wiki-full-panel">
       <DrugSafetyView initialQuery={searchQuery} />
+    </section>
+  {:else if appState.wikiSubView === 'labs'}
+    <section class="card wiki-full-panel">
+      <LabTestsView initialQuery={searchQuery} />
     </section>
   {:else if appState.wikiSubView === 'skills'}
     <section class="card wiki-full-panel">

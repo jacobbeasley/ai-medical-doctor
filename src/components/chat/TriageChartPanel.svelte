@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getArticleById } from '../../lib/kb';
   import { getCachedDrugById } from '../../lib/kb/drugSafety';
+  import { getCachedLabTestById } from '../../lib/kb/labTests';
   import { getCachedMedlineTopicById } from '../../lib/kb/medlinePlus';
   import { appState } from '../../lib/stores/appState.svelte';
   import { profileStore } from '../../lib/stores/profile.svelte';
@@ -75,6 +76,22 @@
             .replace(/-/g, ' ')
             .replace(/\b\w/g, (c) => c.toUpperCase()),
         url: cached?.dailymedUrl
+      };
+    })
+  );
+
+  let citedLabs = $derived(
+    (chart.citedLabIds ?? []).map((id) => {
+      const cached = getCachedLabTestById(id);
+      return {
+        id,
+        title:
+          cached?.title ??
+          id
+            .replace(/^lab-/, '')
+            .replace(/-/g, ' ')
+            .replace(/\b\w/g, (c) => c.toUpperCase()),
+        url: cached?.url
       };
     })
   );
@@ -268,7 +285,7 @@
   {/if}
 
   <!-- Sources & Guidelines Consulted -->
-  {#if citedKbArticles.length > 0 || citedMedlineTopics.length > 0 || citedDrugs.length > 0}
+  {#if citedKbArticles.length > 0 || citedMedlineTopics.length > 0 || citedDrugs.length > 0 || citedLabs.length > 0}
     <div class="chart-block">
       <h3>Sources &amp; Guidelines Consulted</h3>
       <div class="sources-list">
@@ -329,6 +346,30 @@
                   class="source-ext-link"
                 >
                   dailymed ↗
+                </a>
+              {/if}
+            </div>
+          </div>
+        {/each}
+
+        {#each citedLabs as lab (lab.id)}
+          <div class="source-row">
+            <div class="source-mp-line">
+              <button
+                type="button"
+                class="poss-link"
+                onclick={() => appState.openLabTest(lab.id, true)}
+              >
+                🧪 Lab: {lab.title}
+              </button>
+              {#if lab.url}
+                <a
+                  href={lab.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="source-ext-link"
+                >
+                  medlineplus.gov ↗
                 </a>
               {/if}
             </div>

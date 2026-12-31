@@ -50,6 +50,40 @@
   });
 
   let results = $derived(dataset ? searchMedlinePlusInMemory(dataset, query, 40) : []);
+
+  type SummaryBlock = { kind: 'h' | 'p'; text: string } | { kind: 'ul'; items: string[] };
+
+  function parseSummaryBlocks(summary: string): SummaryBlock[] {
+    const blocks: SummaryBlock[] = [];
+    for (const raw of summary.split('\n')) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line.startsWith('## ')) {
+        blocks.push({ kind: 'h', text: line.slice(3).trim() });
+      } else if (line.startsWith('• ')) {
+        const prev = blocks[blocks.length - 1];
+        if (prev && prev.kind === 'ul') {
+          prev.items.push(line.slice(2).trim());
+        } else {
+          blocks.push({ kind: 'ul', items: [line.slice(2).trim()] });
+        }
+      } else {
+        blocks.push({ kind: 'p', text: line });
+      }
+    }
+    return blocks;
+  }
+
+  let groupedResources = $derived.by(() => {
+    const res = selectedTopic?.resources ?? [];
+    const map = new Map<string, typeof res>();
+    for (const r of res) {
+      const arr = map.get(r.category) ?? [];
+      arr.push(r);
+      map.set(r.category, arr);
+    }
+    return Array.from(map.entries());
+  });
 </script>
 
 <div class="mp-wrap">
@@ -105,25 +139,65 @@
       <div bind:this={mpReaderEl} class="mp-reader">
         {#if selectedTopic}
           <div class="mp-head">
-            <span class="badge">NIH MEDLINEPLUS · U.S. PUBLIC DOMAIN</span>
+            <div class="head-meta-row">
+              <span class="badge">NIH MEDLINEPLUS · PUBLIC DOMAIN</span>
+              {#if selectedTopic.primaryInstitute}
+                <span class="badge badge-brand">{selectedTopic.primaryInstitute}</span>
+              {/if}
+            </div>
             <h2>{selectedTopic.title}</h2>
             {#if selectedTopic.aliases.length > 0}
-              <p class="aliases">Also called: {selectedTopic.aliases.join(' · ')}</p>
+              <p class="aliases">Also called: {selectedTopic.aliases.slice(0, 8).join(' · ')}</p>
             {/if}
             {#if selectedTopic.groups.length > 0}
               <div class="tag-row">
                 {#each selectedTopic.groups as g}
-                  <span class="badge badge-brand">{g}</span>
+                  <span class="badge">{g}</span>
                 {/each}
               </div>
             {/if}
           </div>
 
           <div class="mp-summary">
-            {#each selectedTopic.summary.split('\n') as para}
-              <p>{para}</p>
+            {#each parseSummaryBlocks(selectedTopic.summary) as blk}
+              {#if blk.kind === 'h'}
+                <h3 class="mp-sec-h">{blk.text}</h3>
+              {:else if blk.kind === 'ul'}
+                <ul class="mp-ul">
+                  {#each blk.items as item}
+                    <li>{item}</li>
+                  {/each}
+                </ul>
+              {:else}
+                <p>{blk.text}</p>
+              {/if}
             {/each}
           </div>
+
+          {#if groupedResources.length > 0}
+            <div class="mp-resources">
+              <div class="rel-label">Authoritative NIH &amp; Clinical Deep-Dive Links</div>
+              <div class="res-grid">
+                {#each groupedResources as [cat, items]}
+                  <div class="res-group">
+                    <div class="res-cat">{cat}</div>
+                    <ul>
+                      {#each items as link}
+                        <li>
+                          <a href={link.url} target="_blank" rel="noopener noreferrer">
+                            {link.title} ↗
+                          </a>
+                          {#if link.organization}
+                            <span class="res-org"> ({link.organization})</span>
+                          {/if}
+                        </li>
+                      {/each}
+                    </ul>
+                  </div>
+                {/each}
+              </div>
+            </div>
+          {/if}
 
           {#if selectedTopic.relatedTopics.length > 0}
             <div class="mp-related">
@@ -291,6 +365,74 @@
 
   .mp-summary p:last-child {
     margin-bottom: 0;
+  }
+
+  .head-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mp-sec-h {
+    margin: 14px 0 6px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .mp-sec-h:first-child {
+    margin-top: 0;
+  }
+
+  .mp-ul {
+    margin: 0 0 10px;
+    padding-left: 1.25rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mp-resources {
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .res-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+
+  .res-group {
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    font-size: 0.8rem;
+  }
+
+  .res-cat {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--brand);
+    margin-bottom: 5px;
+  }
+
+  .res-group ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .res-org {
+    font-size: 0.73rem;
+    color: var(--text-muted);
   }
 
   .rel-label {

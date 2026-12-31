@@ -32,6 +32,33 @@ export const systemicAndCareArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Infants < 3 months', 'Immunocompromised / chemotherapy / asplenia', 'Age >= 65', 'Recent surgery, indwelling lines/catheters, or international travel'],
     diagnosticWorkup: ['Guided by suspected source (viral panel, urinalysis, chest X-ray, blood cultures if high-risk/toxic)'],
+    medlinePlusId: 'mp-fever',
+    causes: [
+      'Fever occurs when immune signaling molecules (pyrogens such as IL-1, IL-6, and TNF-alpha) trigger prostaglandin E2 production in the hypothalamus, temporarily raising the body’s internal temperature set-point to enhance immune defense.',
+      'Self-limited viral infections (respiratory viruses, influenza, COVID-19, gastroenteritis) are the most frequent cause in healthy children and adults, followed by focal or systemic bacterial infections (UTI, pneumonia, strep throat, skin infection, meningitis, sepsis).',
+      'Non-infectious causes include autoimmune flares, blood clots (DVT/PE), malignancies, drug reactions/vaccinations, and environmental or toxidromic hyperthermia (where the hypothalamic set-point is not elevated).'
+    ],
+    atypicalPresentations: [
+      'Older adults (>= 65), frail patients, and immunocompromised individuals frequently have serious bacterial infections or sepsis with a normal temperature, only a subtle bump (>= 99.5°F / 2°F above baseline), or even hypothermia (< 96.8°F), presenting instead with sudden confusion or weakness.',
+      'Young infants (< 90 days) can harbor invasive bacterial infection (UTI, bacteremia, meningitis) while looking alert and playful, making any rectal temperature >= 100.4°F an automatic ED evaluation regardless of appearance.',
+      'Petechial or purpuric non-blanching rashes—critical red flags with fever—can be harder to detect on darker skin tones; checking palms, soles, conjunctivae, and inner mouth/palate (plus using the clear-glass blanching test) helps avoid missed signs.'
+    ],
+    clinicalTreatments: [
+      'Clinical evaluation prioritizes identifying and treating the underlying source rather than simply suppressing the thermometer reading—using supportive hydration for viral illnesses and targeted antibiotics when bacterial infection is confirmed or strongly suspected.',
+      'For febrile infants under 90 days, emergency clinicians follow structured AAP risk-stratification pathways (often involving urinalysis, blood inflammatory markers, cultures, and age-dependent lumbar puncture and empiric IV antibiotics).',
+      'Immunocompromised or chemotherapy patients presenting with febrile neutropenia receive immediate hospital evaluation and rapid empiric broad-spectrum IV antibiotics.',
+      'For comfort in low-risk patients >= 3 months, clinicians commonly discuss weight-based acetaminophen or (if >= 6 months and well hydrated) ibuprofen alongside oral fluids.'
+    ],
+    complicationsAndOutlook: [
+      'Fever itself from routine viral illness rarely causes direct harm (most viral fevers peak over 2–3 days and resolve within 3–5 days), though high fever accelerates insensible fluid loss and dehydration.',
+      'About 2–5% of children aged 6 months to 5 years experience benign simple febrile seizures during rapid temperature rises—frightening to witness, yet they do not cause brain damage or epilepsy.',
+      'Serious complications (septic shock, meningitis, organ injury) stem from untreated underlying bacterial infections rather than the fever height itself, underscoring early red-flag screening.'
+    ],
+    prevention: [
+      'Stay up to date with CDC-recommended routine vaccinations (influenza, COVID-19, pneumococcal, RSV where eligible, meningococcal, and childhood vaccines) to prevent major infectious causes of severe fever.',
+      'Practice consistent handwashing, respiratory hygiene, safe food handling, and prompt wound cleansing to lower everyday infection exposure.',
+      'Keep a reliable digital thermometer at home (rectal thermometer for infants/toddlers), review neutropenia or travel-fever precautions before chemotherapy or tropical trips, and store fever reducers safely with weight-based dosing syringes.'
+    ],
     selfCareAndManagement: [
       'For alert, well-hydrated adults and children >= 3 months with NO red flags: focus on comfort and hydration (water, broth, oral electrolyte solutions) rather than chasing a "normal" thermometer number.',
       'Dress lightly in one comfortable layer, keep room comfortable, and use weight-appropriate acetaminophen or ibuprofen (ibuprofen ONLY for ages >= 6 months!) if uncomfortable and medically safe.'
@@ -85,6 +112,32 @@ export const systemicAndCareArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Infants & toddlers', 'Older adults (blunted thirst drive)', 'Vomiting/diarrhea', 'Diuretics ("water pills") or SGLT2 inhibitors', 'Hot humid exercise or work'],
     diagnosticWorkup: ['Clinical dehydration severity score & orthostatic vital signs', 'Electrolytes (sodium, potassium), BUN/creatinine, and glucose if moderate-to-severe'],
+    medlinePlusId: 'mp-dehydration',
+    causes: [
+      'Dehydration develops when total body water and essential electrolytes (sodium, potassium, bicarbonate) are lost faster than they are replaced—most commonly via acute vomiting, watery diarrhea, high fever, or prolonged heavy sweating.',
+      'Reduced fluid intake from painful sore throat/mouth ulcers, dementia, mobility barriers, or age-related blunting of the thirst reflex frequently compounds losses in young children and older adults.',
+      'Medical triggers such as uncontrolled diabetes (osmotic urination in DKA/HHS), diuretics, SGLT2 inhibitors, and adrenal insufficiency can also precipitate rapid intravascular volume depletion.'
+    ],
+    atypicalPresentations: [
+      'Older adults naturally have a blunted thirst drive and inelastic skin (making skin "tenting" unreliable); they often present first with subtle delirium, sudden falls, constipation, or unexplained blood-pressure drops rather than complaining of thirst.',
+      'Infants and toddlers dehydrate far faster than adults because of higher body-surface-area-to-weight ratios and may show only fewer wet diapers, quiet lethargy, sunken fontanelle, or tearless crying.',
+      'Patients taking beta-blockers may fail to mount the expected warning rapid heart rate (tachycardia) even in moderate-to-severe dehydration, masking circulatory strain.'
+    ],
+    clinicalTreatments: [
+      'For mild-to-moderate dehydration in alert patients who tolerate oral intake, WHO/CDC-standard low-osmolarity Oral Rehydration Solution (ORS)—balancing glucose and sodium to drive active gut water absorption—is clinically as effective as IV therapy with fewer complications.',
+      'In emergency settings where persistent vomiting blocks oral intake, clinicians often give an anti-nausea medication (such as ondansetron) to enable successful oral rehydration, reserving IV isotonic fluids (e.g., Lactated Ringer’s or normal saline) for severe dehydration, shock, or refractory vomiting.',
+      'Severe electrolyte derangements (low potassium, high or low sodium) and acute kidney injury (prerenal azotemia) are corrected gradually under lab monitoring while treating the primary trigger (gastroenteritis, heat illness, or DKA).'
+    ],
+    complicationsAndOutlook: [
+      'Unchecked moderate-to-severe dehydration can progress to hypovolemic shock, acute kidney injury, dangerous electrolyte imbalances (arrhythmias or seizures), heat stroke, or worsening diabetic ketoacidosis.',
+      'Mild-to-moderate dehydration caught early with structured ORS typically improves noticeably within 4–8 hours and resolves completely once fluid losses cease.',
+      'Prompt emergency IV resuscitation rapidly restores kidney perfusion and circulation in most severe cases without permanent organ damage.'
+    ],
+    prevention: [
+      'Start small, frequent sips of ORS early at the very first signs of vomiting, diarrhea, or febrile illness—do not wait until severe thirst or dry diapers appear.',
+      'Hydrate proactively before, during, and after hot weather or strenuous exercise, and keep pediatric/adult ORS packets stocked in a home first-aid kit.',
+      'Review "sick-day" medication rules with a clinician if you take diuretics, SGLT2 inhibitors, ACEi/ARBs, or NSAIDs (which can worsen kidney injury during acute fluid-loss illnesses), and ensure older adults have accessible fluids throughout the day.'
+    ],
     selfCareAndManagement: [
       'Use balanced Oral Rehydration Solution (ORS — Pedialyte, Liquid I.V. / WHO-ratio electrolyte packets) rather than plain water alone or sugary sodas/juices.',
       'After vomiting, wait 15–20 minutes, then give TINY frequent sips (5–15 mL / 1 tsp to 1 tbsp every 5 minutes), gradually increasing as tolerated.',
@@ -138,6 +191,33 @@ export const systemicAndCareArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Heavy menstrual periods or pregnancy', 'Regular NSAID/aspirin or anticoagulant use', 'Celiac disease, IBD, or bariatric surgery', 'Low dietary iron/B12', 'Chronic kidney or inflammatory disease'],
     diagnosticWorkup: ['Complete blood count (CBC), ferritin/iron panel, vitamin B12, folate, TSH (thyroid), comprehensive metabolic panel, HbA1c'],
+    medlinePlusId: 'mp-anemia',
+    causes: [
+      'Anemia reflects insufficient circulating red blood cells or hemoglobin to carry oxygen to tissues, arising from three core mechanisms: blood loss (heavy menstruation, occult GI ulcers/polyps/cancer), impaired production (iron, vitamin B12, or folate deficiency; chronic kidney disease; bone marrow or chronic inflammatory disorders), or increased destruction (hemolysis/sickle cell/autoimmune causes).',
+      'Iron deficiency is the leading cause worldwide—often driven by menorrhagia, pregnancy demand, celiac/malabsorption, bariatric surgery, or chronic silent GI bleeding from NSAIDs or lesions.',
+      'Persistent fatigue without anemia frequently stems from hypothyroidism, obstructive sleep apnea, poorly controlled diabetes, depression/burnout, post-viral syndromes, medication side effects, or heart failure.'
+    ],
+    atypicalPresentations: [
+      'On darker skin tones, facial and skin pallor is often unreliable; checking the inner lower eyelids (palpebral conjunctivae), nail beds, palms, and oral mucosa/tongue provides much more accurate visual clues.',
+      'Chronic anemia develops slowly over months, allowing the body to compensate so well that hemoglobin can fall severely before symptoms appear—older adults may present first with worsening angina, new falls, leg swelling, or cognitive decline instead of classic tiredness.',
+      'Vitamin B12 deficiency can cause progressive numbness/tingling in the feet, balance loss, or memory changes even before red blood cell counts drop significantly.'
+    ],
+    clinicalTreatments: [
+      'Clinicians tailor therapy strictly to the verified underlying cause—evaluating heavy menstrual bleeding or performing upper/lower GI endoscopy when iron deficiency occurs in adult men, postmenopausal women, or patients with GI red flags.',
+      'Confirmed iron deficiency is typically treated with oral iron supplementation (often every-other-day dosing to optimize absorption and minimize GI upset) or intravenous iron when malabsorption, intolerance, chronic kidney disease, or severe deficit is present.',
+      'Vitamin B12 or folate deficiencies are corrected with targeted oral or injectable replacement, while anemia of chronic kidney disease or inflammation focuses on managing the primary condition (and occasionally erythropoiesis-stimulating agents under specialist care).',
+      'Severe acute symptomatic anemia or active hemorrhage requires emergency hospital stabilization and red blood cell transfusion.'
+    ],
+    complicationsAndOutlook: [
+      'Severe or prolonged untreated anemia forces the heart to pump harder, risking high-output heart failure, angina, arrhythmias, pregnancy complications (preterm birth/low birth weight), and delayed neurodevelopment in young children.',
+      'Untreated vitamin B12 deficiency can lead to irreversible spinal cord nerve damage (subacute combined degeneration), and missed occult GI bleeding can delay diagnosis of peptic ulcers or colorectal cancer.',
+      'With targeted replacement (such as iron therapy), energy typically begins improving within 2–4 weeks, hemoglobin normalizes over ~6–8 weeks, and body iron stores refill over 3–6 months.'
+    ],
+    prevention: [
+      'Eat a balanced diet rich in iron (lean meats, beans, lentils, fortified cereals, dark leafy greens paired with vitamin C to boost absorption), folate, and vitamin B12 (using B12-fortified foods or clinician-guided supplements if following a vegan diet or after bariatric surgery).',
+      'Follow USPSTF age-appropriate colorectal cancer screening (starting at age 45 for average-risk adults), attend routine prenatal anemia screening, and address heavy menstrual bleeding early.',
+      'Avoid unnecessary long-term NSAID use that irritates the stomach lining, keep all iron tablets locked away from children, and prioritize restorative sleep hygiene and preventive primary care checkups.'
+    ],
     selfCareAndManagement: [
       'If chronic/mild with zero red flags: schedule a primary care visit for targeted baseline labs BEFORE starting high-dose iron supplements (taking iron blindly can mask the cause or cause toxicity if iron isn’t low).',
       'Prioritize consistent sleep, balanced iron/B12-rich nutrition, hydration, and light activity.'
@@ -190,6 +270,33 @@ export const systemicAndCareArticles: MedicalArticle[] = [
     ],
     riskFactors: ['History of panic disorder or generalized anxiety', 'High acute stress or trauma', 'Excess caffeine, stimulants, nicotine, or alcohol withdrawal', 'Hyperthyroidism'],
     diagnosticWorkup: ['ECG, pulse oximetry, and basic medical exclusion (TSH, glucose) on initial presentation before diagnosing panic disorder'],
+    medlinePlusId: 'mp-panic-disorder',
+    causes: [
+      'A panic attack reflects an abrupt misfiring of the brain’s threat-response circuitry (amygdala and locus coeruleus), unleashing a surge of adrenaline (epinephrine) and sympathetic nervous system activation even without immediate physical danger.',
+      'Rapid shallow breathing (hyperventilation) during the surge drops arterial carbon dioxide (respiratory alkalosis), directly producing dizziness, chest tightness, lightheadedness, and tingling in the fingers and around the lips.',
+      'Genetic predisposition, chronic stress or past trauma, sleep deprivation, excess caffeine/stimulants, substance withdrawal, and medical triggers (hyperthyroidism, hypoglycemia, arrhythmias, asthma) can lower the threshold for panic episodes.'
+    ],
+    atypicalPresentations: [
+      'Up to 20–30% of panic episodes are "non-fearful panic attacks," dominated by alarming physical symptoms (chest tightness, shortness of breath, nausea, dizziness) without prominent subjective fear—making medical exclusion essential.',
+      'Nocturnal panic attacks jolt people awake from non-REM sleep with a racing heart and air hunger, closely mimicking obstructive sleep apnea, GERD reflux aspiration, nocturnal asthma, or cardiac arrhythmias.',
+      'Older adults and adolescents often describe panic as vague dizziness, abdominal distress, or dread rather than naming anxiety, while diagnostic overshadowing risks clinicians overlooking true pulmonary embolism or ACS in patients with known panic disorder.'
+    ],
+    clinicalTreatments: [
+      'After medical emergencies (cardiac, pulmonary, endocrine) are appropriately ruled out, first-line long-term treatment for panic disorder is Cognitive Behavioral Therapy (CBT)—including interoceptive exposure and cognitive restructuring—which yields durable symptom reduction.',
+      'Clinicians commonly discuss daily maintenance medications such as SSRIs or SNRIs (which take several weeks for full effect) to reduce panic frequency and anticipatory anxiety.',
+      'Short-term, carefully supervised adjunctive therapies may occasionally be considered during acute severe crises while maintenance therapy takes hold, alongside treatment of coexisting sleep, thyroid, or substance triggers.',
+      'If suicidal ideation or acute safety concerns coexist, immediate crisis stabilization (988 Suicide & Crisis Lifeline, mobile crisis teams, or emergency psychiatric care) takes top priority.'
+    ],
+    complicationsAndOutlook: [
+      'Untreated recurrent panic attacks frequently lead to anticipatory fear ("fear of the next attack"), avoidance of public places (agoraphobia), disrupted work/school functioning, depression, and increased risk of alcohol or sedative misuse.',
+      'Individual panic attacks are physically distressing but self-limited—typically peaking within ~10 minutes and subsiding within 20–30 minutes once the adrenaline surge clears.',
+      'Panic disorder is one of the most treatable mental health conditions: a large majority of patients achieve substantial remission or full symptom control with evidence-based CBT, medication, or both.'
+    ],
+    prevention: [
+      'Reduce or eliminate high-dose caffeine, energy drinks, nicotine, decongestant stimulants, and heavy alcohol use (which triggers rebound next-day anxiety and adrenaline spikes).',
+      'Maintain regular aerobic physical activity, consistent sleep schedules, and daily stress-regulation practices (paced diaphragmatic breathing, mindfulness) to lower baseline sympathetic reactivity.',
+      'Establish early care with a primary care clinician or licensed therapist when panic recurs—addressing triggers before avoidance patterns or agoraphobia become entrenched—and keep 988 saved for any mental health crisis.'
+    ],
     selfCareAndManagement: [
       'ONLY if you have known medically cleared panic attacks AND zero cardiac/respiratory red flags: try paced breathing (inhale 4 sec, hold 2 sec, slow exhale 6–8 sec — slows hyperventilation), 5-4-3-2-1 sensory grounding, splashing cool water on your face, and reminding yourself the adrenaline peak typically subsides within 10–20 minutes.',
       'Limit caffeine/energy drinks and follow up with a primary care clinician or therapist (CBT and evidence-based treatments are highly effective).'
@@ -241,6 +348,33 @@ export const systemicAndCareArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Family history of allergies/eczema/asthma', 'Seasonal pollen peaks', 'Indoor dust mites, mold, or pet exposure'],
     diagnosticWorkup: ['Clinical history; allergist skin-prick or specific IgE testing if severe/refractory'],
+    medlinePlusId: 'mp-hay-fever',
+    causes: [
+      'Allergic rhinitis is a Type I IgE-mediated hypersensitivity reaction in which airborne allergens (tree/grass/weed pollen, dust-mite proteins, pet dander, cockroach allergens, or mold spores) cross-link IgE on nasal mast cells, releasing histamine and inflammatory leukotrienes.',
+      'Early-phase histamine release causes immediate sneezing, itching, and clear watery rhinorrhea within minutes, while late-phase eosinophilic inflammation hours later drives persistent nasal blockage and post-nasal drip.',
+      'Genetic predisposition to atopy (the "allergic triad" of allergic rhinitis, eczema, and asthma) plus indoor/outdoor allergen burden and air pollution amplify sensitivity.'
+    ],
+    atypicalPresentations: [
+      'Young children often present predominantly with chronic mouth-breathing, snoring, throat-clearing, dark under-eye venous circles ("allergic shiners"), or a horizontal nasal crease from rubbing upward ("allergic salute") rather than reporting classic nasal itch.',
+      'Older adults may experience predominantly watery post-nasal drip or non-allergic vasomotor rhinitis (triggered by cold air, perfumes, or eating) that mimics allergies but responds poorly to oral antihistamines.',
+      'Patients with underlying allergic asthma frequently experience allergy flares as worsening nighttime cough, chest tightness, or reduced exercise tolerance alongside minimal sneezing.'
+    ],
+    clinicalTreatments: [
+      'Guidelines identify daily intranasal corticosteroid sprays (e.g., fluticasone, triamcinolone, mometasone) as the most effective single maintenance therapy for moderate-to-severe nasal congestion and multi-symptom allergic rhinitis.',
+      'Second-generation non-drowsy oral antihistamines (cetirizine, fexofenadine, loratadine), intranasal antihistamine sprays (azelastine), and targeted antihistamine/mast-cell-stabilizer eye drops are widely used for itching, sneezing, and watery eyes.',
+      'For persistent or refractory allergies, allergists commonly discuss formal skin-prick or specific IgE testing and allergen immunotherapy—either allergy shots (SCIT) or FDA-approved sublingual tablets (SLIT)—which uniquely modifies the underlying immune response.',
+      'Saline nasal irrigation (using strictly distilled, sterile, or previously boiled-and-cooled water) provides safe, drug-free adjunct mucus and allergen clearance.'
+    ],
+    complicationsAndOutlook: [
+      'Poorly controlled allergic rhinitis impairs sleep quality, daytime concentration, and school/work productivity, and predisposes patients to secondary acute/chronic sinusitis, Eustachian tube dysfunction/ear fullness, and poorly controlled asthma flares.',
+      'Symptoms are chronic or seasonally recurrent rather than life-threatening (unlike systemic anaphylaxis), and most patients achieve very good day-to-day control with consistent environmental steps and targeted OTC/prescription therapy.',
+      'Allergen immunotherapy can provide multi-year lasting relief even after treatment completes and may reduce progression to asthma in sensitized children.'
+    ],
+    prevention: [
+      'Track local daily pollen counts, keep home and car windows closed with clean HVAC/HEPA filtration during peak seasons, and shower/change clothes after spending time outdoors.',
+      'Reduce indoor dust-mite and mold exposure using zippered allergen-proof mattress/pillow encasements, weekly hot-water (>= 130°F / 54°C) bedding washes, indoor humidity kept below 50%, and keeping pets out of bedrooms.',
+      'Begin preventive daily intranasal steroid sprays 1–2 weeks before predictable seasonal pollen peaks if recommended by a clinician, and use strictly sterile/distilled water for sinus rinses to avoid rare waterborne nasal infections.'
+    ],
     selfCareAndManagement: [
       'Environmental reduction: keep windows closed on high-pollen days, shower/change clothes after outdoor exposure, use HEPA filters and dust-mite pillow covers, and rinse nasal passages with sterile/distilled saline.',
       'Evidence-based OTC options (if safe for you): intranasal corticosteroid sprays (fluticasone/triamcinolone — most effective for congestion, aim slightly outward away from nasal septum) and second-generation non-drowsy oral antihistamines (cetirizine, fexofenadine, loratadine) or antihistamine eye drops (ketotifen/olopatadine).'
@@ -293,6 +427,33 @@ export const systemicAndCareArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Liver disease or >= 3 alcoholic drinks/day (acetaminophen liver toxicity)', 'Chronic kidney disease, dehydration, age >= 65, ulcers, or anticoagulants (NSAID bleeding/kidney risk)', 'Pregnancy (avoid NSAIDs especially >= 20 weeks)', 'Children < 18 with viral illness (NEVER aspirin — Reye syndrome)'],
     diagnosticWorkup: ['Poison Control consultation (1-800-222-1222 in US) or ED serum acetaminophen level if overdose suspected'],
+    medlinePlusId: 'mp-pain-relievers',
+    causes: [
+      'Most serious OTC analgesic harms stem from narrow therapeutic safety margins or predictable organ effects: acetaminophen overdose saturates hepatic glutathione stores and forms toxic NAPQI metabolites that directly destroy liver cells.',
+      'NSAIDs (ibuprofen, naproxen, aspirin) inhibit COX-1/COX-2 prostaglandin synthesis, which relieves inflammation and pain but simultaneously thins protective stomach mucus, reduces kidney blood flow (especially during dehydration), impairs platelet clotting, and raises blood pressure.',
+      'Unintentional double-dosing—taking a standalone pain reliever alongside multi-symptom cold/flu, sinus, sleep, or migraine products containing hidden acetaminophen or NSAIDs—is a leading preventable cause of OTC toxicity.'
+    ],
+    atypicalPresentations: [
+      'Early acetaminophen overdose (first 12–24 hours) classically causes no symptoms or only mild vague nausea—creating a dangerous false sense of security during the exact window when emergency antidote treatment works best.',
+      'Older adults (>= 65) and chronic NSAID users can develop silent, painless peptic ulcers that present abruptly with black tarry stools, lightheadedness, or severe anemia without preceding heartburn.',
+      'In young children, confusion between infant drops vs. children’s liquid concentrations or using household kitchen spoons instead of calibrated mL syringes causes subtle cumulative dosing errors; in pregnancy >= 20 weeks, maternal NSAID use causes silent fetal kidney/amniotic-fluid harm without maternal symptoms.'
+    ],
+    clinicalTreatments: [
+      'For suspected acute acetaminophen overdose, emergency teams plot timed serum acetaminophen levels (4+ hours post-ingestion) on the Rumack-Matthew nomogram and administer the specific antidote N-acetylcysteine (NAC), which is nearly 100% effective at preventing severe liver failure when started within 8 hours.',
+      'Clinicians manage NSAID-related gastrointestinal bleeding with IV acid suppression (proton pump inhibitors), fluid/blood resuscitation if needed, and urgent endoscopy, while NSAID-triggered acute kidney injury is treated by stopping the offending drug and restoring renal hydration.',
+      'America’s Poison Centers (1-800-222-1222 in the U.S.) provide free, confidential 24/7 toxicology risk assessment for accidental OTC dosing mistakes, often determining immediately whether safe home observation or ED care is needed.',
+      'For chronic pain or high-risk patients (anticoagulants, CKD, cirrhosis, pregnancy), clinicians discuss safer personalized alternatives—such as topical NSAIDs/lidocaine, physical therapy, or carefully bounded acetaminophen limits.'
+    ],
+    complicationsAndOutlook: [
+      'Severe untreated acetaminophen toxicity is a leading cause of acute fulminant liver failure and liver transplantation in the U.S., while chronic inappropriate NSAID use causes GI hemorrhage/perforation, acute or chronic kidney injury, elevated blood pressure, and increased cardiovascular events.',
+      'Aspirin given to children or adolescents (< 18) with viral illnesses carries a rare but potentially fatal risk of Reye syndrome (acute encephalopathy and liver failure).',
+      'When taken strictly within labeled limits and matched to personal organ and medication safety profiles, OTC analgesics have an excellent safety record; early Poison Control / ED care after dosing errors results in full recovery in the vast majority of cases.'
+    ],
+    prevention: [
+      'Read the "Active Ingredients" section of every Drug Facts label before taking any pain, fever, migraine, sleep, or cold/flu product, and never combine two products sharing acetaminophen or an NSAID.',
+      'Track total 24-hour doses in writing (especially when caring for a sick child or alternating medicines), always measure pediatric liquids by weight in milliliters using the supplied dosing syringe/cup, and avoid alcohol when taking acetaminophen.',
+      'Keep all OTC and prescription medications locked up high and out of reach of children, save Poison Control (1-800-222-1222) in your phone, and consult a pharmacist before choosing OTC meds if you take blood thinners, have liver/kidney/heart disease, or are pregnant.'
+    ],
     selfCareAndManagement: [
       'Acetaminophen (Tylenol): Generally preferred for fever/pain in people with kidney disease, ulcers, blood thinners, or pregnancy (confirm with OB) — watch STRICT maximum daily total across ALL products (label max <= 3,000–4,000 mg/day for healthy adults; lower <= 2,000 mg/day or avoid in liver disease).',
       'NSAIDs (Ibuprofen / Naproxen): Effective anti-inflammatories for sprains/aches when safe — take with food, use lowest effective dose for shortest duration, and verify safety if you have HTN, kidney, stomach, heart, or bleeding risks.',

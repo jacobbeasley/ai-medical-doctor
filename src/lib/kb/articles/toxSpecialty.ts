@@ -30,6 +30,33 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Long-standing uncontrolled hypertension (#1 risk factor)', 'Marfan, Loeys-Dietz, or vascular Ehlers-Danlos syndrome', 'Bicuspid aortic valve or known aortic aneurysm', 'Cocaine/amphetamine use', 'Pregnancy (third trimester / postpartum)'],
     diagnosticWorkup: ['Stat CT angiography (CTA) of chest/abdomen/pelvis', 'Immediate IV impulse-control (beta-blocker first, then vasodilator)', 'Emergent cardiothoracic surgery consult for Type A dissection'],
+    medlinePlusId: 'mp-aortic-aneurysm',
+    causes: [
+      'An intimal tear in the inner aortic lining allows pressurized blood to surge into the middle arterial wall (tunica media), creating a false lumen that can propagate proximally or distally and occlude major branch vessels.',
+      'Chronic uncontrolled hypertension is the most common driver, subjecting the aortic wall to decades of mechanical shear stress and medial degeneration.',
+      'Genetic connective-tissue disorders (Marfan, Loeys-Dietz, vascular Ehlers-Danlos syndromes), bicuspid aortic valve, acute stimulant surges (cocaine/amphetamines), severe blunt chest trauma, and late pregnancy/postpartum vascular changes also precipitate tears.'
+    ],
+    atypicalPresentations: [
+      'Up to 6–10% of dissections are painless, presenting primarily with sudden syncope, acute stroke-like focal deficits, paraplegia, or sudden heart failure rather than classic tearing chest pain.',
+      'Older adults (> 70) and women more often report atypical or milder pain, delayed symptom recognition, hypotension, or abdominal/flank discomfort mimicking kidney stones or pancreatitis.',
+      'Normal blood pressure or equal arm pressures do not exclude dissection; severe hypertension may be absent if cardiac tamponade or rupture causes abrupt shock.'
+    ],
+    clinicalTreatments: [
+      'Emergency teams immediately initiate intravenous "anti-impulse" therapy—typically an IV beta-blocker first (such as esmolol or labetalol) to lower heart rate and aortic shear force, followed by a vasodilator if blood pressure remains elevated.',
+      'Stanford Type A dissections (involving the ascending aorta) require emergent open cardiothoracic surgical repair to replace the torn aortic segment and protect the aortic valve and coronary arteries.',
+      'Uncomplicated Stanford Type B dissections (descending aorta) are commonly managed in the ICU with strict IV blood pressure and pain control, whereas complicated Type B cases with organ malperfusion or rupture often undergo thoracic endovascular aortic repair (TEVAR).',
+      'Clinicians also provide IV opioid analgesia to blunt sympathetic surges that worsen wall stress and strictly avoid antiplatelet or anticoagulant agents.'
+    ],
+    complicationsAndOutlook: [
+      'Without urgent intervention, ascending (Type A) dissection carries very high early mortality (roughly 1–2% per hour in the first 48 hours) due to free aortic rupture, cardiac tamponade, acute aortic valve regurgitation, myocardial infarction, or stroke.',
+      'Malperfusion of branch arteries can cause irreversible stroke, spinal cord ischemia/paraplegia, bowel ischemia, kidney failure, or acute limb ischemia.',
+      'Survivors of emergency surgical or endovascular repair typically achieve good long-term function but require lifelong strict blood pressure control, activity modification, and periodic CT/MRI aortic surveillance for residual false-lumen enlargement.'
+    ],
+    prevention: [
+      'Consistent long-term blood pressure management (lifestyle measures and clinician-guided antihypertensives) is the single most effective population-level step to reduce dissection risk.',
+      'Individuals with Marfan, Loeys-Dietz, vascular Ehlers-Danlos, bicuspid aortic valve, or a family history of thoracic aortic disease should undergo genetic counseling, family screening, and scheduled echocardiogram/CT/MRI surveillance for timely prophylactic repair.',
+      'Avoid cocaine, amphetamines, and tobacco use, and discuss safe exercise limits (avoiding extreme heavy Valsalva isometric lifting) with a cardiologist if an aortic aneurysm is present.'
+    ],
     selfCareAndManagement: [
       'CALL 911 IMMEDIATELY — do NOT drive to the hospital.',
       'DO NOT give aspirin, ibuprofen, or extra blood thinners — unlike a routine heart attack, antiplatelets/anticoagulants can worsen fatal aortic bleeding.',
@@ -81,6 +108,33 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Age > 50 (peak ages 70–80)', 'Existing Polymyalgia Rheumatica', 'Female sex (2–3x higher)'],
     diagnosticWorkup: ['Stat ESR, CRP, and CBC (platelets)', 'Immediate high-dose corticosteroids in ED for suspected GCA (never wait for biopsy if vision is threatened!)', 'Temporal artery ultrasound / biopsy'],
+    medlinePlusId: 'mp-giant-cell-arteritis',
+    causes: [
+      'Giant Cell Arteritis (GCA) is an immune-mediated granulomatous vasculitis targeting medium- and large-sized arteries—especially cranial branches of the carotid artery (temporal and ophthalmic arteries) and the aorta—causing vessel wall swelling and narrowed blood flow.',
+      'Polymyalgia Rheumatica (PMR) shares overlapping immune pathways with GCA, driving inflammation of shoulder and hip bursae and periarticular tissues rather than arterial occlusion.',
+      'Aging-related immune dysregulation in adults over 50 combined with genetic susceptibility (such as HLA-DRB1 variants) and possible environmental triggers underlies both conditions.'
+    ],
+    atypicalPresentations: [
+      'Occult ("silent") GCA causes sudden irreversible vision loss without any prior headache, jaw claudication, or scalp tenderness in up to 20% of visual-loss cases.',
+      'Large-vessel GCA may present primarily as fever of unknown origin, unexplained weight loss, night sweats, or arm claudication/unequal arm blood pressures rather than classic temple pain.',
+      'A small subset of GCA/PMR patients (and patients already taking low-dose steroids for PMR) may have normal or only mildly elevated ESR/CRP, so normal markers alone do not exclude GCA when clinical suspicion is high.'
+    ],
+    clinicalTreatments: [
+      'For suspected GCA—especially with any visual threat—clinicians start high-dose corticosteroids immediately (oral prednisone, or IV pulse methylprednisolone if vision loss or amaurosis fugax is present) without delaying for biopsy confirmation.',
+      'Rheumatologists commonly discuss adding steroid-sparing biologic therapy (such as tocilizumab, an IL-6 receptor antagonist) to maintain remission and reduce long-term glucocorticoid side effects.',
+      'Isolated PMR without GCA features is typically managed with much lower daily oral glucocorticoid doses tapered slowly over 12–24 months under primary care or rheumatology follow-up.',
+      'Clinicians also routinely address bone protection (calcium, vitamin D, bone density screening) and monitor blood glucose, blood pressure, and infection risk during extended steroid therapy.'
+    ],
+    complicationsAndOutlook: [
+      'Untreated GCA can cause permanent, irreversible monocular blindness from anterior ischemic optic neuropathy and can involve the second eye within days to weeks; it also raises long-term risk of stroke and thoracic aortic aneurysm.',
+      'Systemic symptoms (headache, jaw pain, PMR stiffness) usually improve dramatically within 24–72 hours of appropriate corticosteroid therapy, though relapses can occur during dose tapering.',
+      'Most patients require 1–2 years (or longer) of carefully supervised tapering, with favorable long-term prognosis when vision is preserved early.'
+    ],
+    prevention: [
+      'There is no known way to prevent initial onset of GCA or PMR, so early recognition of cranial and visual warning signs in adults over 50—especially those already diagnosed with PMR—is the primary strategy to prevent blindness.',
+      'Patients on prolonged steroid courses can reduce medication complications through regular bone mineral density (DEXA) screening, clinician-guided osteoporosis prevention, up-to-date vaccines, and eye exams.',
+      'Periodic clinician monitoring for vascular symptoms or aortic enlargement helps catch late large-vessel complications early in patients with established GCA.'
+    ],
     selfCareAndManagement: [
       'If GCA clues (temple headache, jaw pain chewing, scalp tenderness, or ANY visual change) are present: go immediately to the Emergency Department today (do not drive yourself if vision flickered).',
       'If isolated bilateral shoulder/hip morning stiffness (PMR) with ALL GCA signs explicitly absent: schedule a prompt Primary Care visit (24–72h) for ESR/CRP labs and return immediately to the ED if any headache, jaw pain, or vision change starts.'
@@ -130,6 +184,33 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Recent Campylobacter gastroenteritis, viral URI, influenza, Zika, or surgery (1–4 weeks prior)'],
     diagnosticWorkup: ['Immediate bedside respiratory monitoring (Negative Inspiratory Force / Forced Vital Capacity)', 'Neurologic exam (reduced/absent deep tendon reflexes), lumbar puncture, and IVIG or plasmapheresis'],
+    medlinePlusId: 'mp-guillain-barre-syndrome',
+    causes: [
+      'Guillain-Barré Syndrome (GBS) is an acute post-infectious autoimmune polyneuropathy driven by molecular mimicry, where antibodies produced against an infection mistakenly attack peripheral nerve myelin sheaths or axons.',
+      'Campylobacter jejuni gastroenteritis (often from undercooked poultry) is the most frequently identified trigger, followed by respiratory or viral infections including influenza, CMV, EBV, Mycoplasma, SARS-CoV-2, and Zika virus.',
+      'Rarely, GBS can follow surgery, trauma, or (at very low excess rates—roughly 1–2 per million doses, far lower than after influenza infection itself) certain immunizations.'
+    ],
+    atypicalPresentations: [
+      'Miller Fisher syndrome is a key GBS variant presenting with a descending triad of double vision (ophthalmoplegia), severe loss of balance/coordination (ataxia), and absent reflexes—often with minimal leg weakness.',
+      'In young children, GBS may present atypically with refusal to walk, irritability, or severe back/leg pain before weakness is clearly recognized.',
+      'Some patients experience predominant back/radicular pain, early facial diplegia, or pharyngeal-cervical-brachial (swallowing/neck/arm) weakness rather than textbook foot-upward progression; normal SpO2 can also mask early diaphragm fatigue.'
+    ],
+    clinicalTreatments: [
+      'Hospitalized patients receive disease-modifying immunotherapy—either intravenous immunoglobulin (IVIG) or therapeutic plasma exchange (plasmapheresis)—which are equally effective at hastening recovery when started early.',
+      'Oral or IV corticosteroids alone are not effective for GBS and are not recommended by standard neurology guidelines.',
+      'Critical supportive care in an ICU or step-down unit includes frequent respiratory mechanics monitoring (vital capacity/NIF), early mechanical ventilation if breathing muscles tire, cardiac telemetry for autonomic blood-pressure/heart-rate swings, DVT prophylaxis, and neuropathic pain management.',
+      'Multidisciplinary physical, occupational, and speech/swallow rehabilitation begins early to restore strength and mobility.'
+    ],
+    complicationsAndOutlook: [
+      'Roughly 20–30% of patients develop neuromuscular respiratory failure requiring temporary mechanical ventilation, and autonomic dysfunction can cause dangerous arrhythmias, severe blood pressure swings, or ileus.',
+      'Weakness typically peaks within 2–4 weeks, reaches a plateau, and then improves gradually over months; about 80% of patients walk independently by 6 months.',
+      'Long-term residual fatigue, numbness, or mild distal weakness persists in roughly 15–20% of survivors, and mortality is approximately 3–7% even with modern ICU care.'
+    ],
+    prevention: [
+      'Practice strict food safety—especially cooking poultry thoroughly to 165°F (74°C), avoiding unpasteurized milk, and preventing kitchen cross-contamination—to lower Campylobacter infection risk.',
+      'Maintain regular hand hygiene and stay current with recommended vaccinations (influenza vaccination reduces overall GBS risk because natural flu carries a higher GBS risk than the vaccine); discuss future vaccine decisions with a neurologist if you previously had GBS within 6 weeks of a specific vaccine.',
+      'Seek prompt hospital evaluation for progressive bilateral tingling or leg weakness after any viral or diarrheal illness to prevent respiratory arrest.'
+    ],
     selfCareAndManagement: [
       'Go immediately to the Emergency Department today — have someone drive you (call 911 if breathing feels labored, swallowing is difficult, or walking is unsafe).',
       'Do NOT wait weeks for an outpatient neurology appointment; ~20–30% of GBS patients require ventilator support if progression continues.'
@@ -181,6 +262,33 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Pregnancy (third trimester / early postpartum)', 'Diabetes', 'Recent viral URI or HSV reactivation'],
     diagnosticWorkup: ['Full neurologic exam (cranial nerves, limbs, gait, ear canal inspection)', 'Brain imaging ONLY if atypical/central/stroke features exist', 'Oral corticosteroid course within 72 hours + eye protection'],
+    medlinePlusId: 'mp-bell-s-palsy',
+    causes: [
+      'Bell’s palsy is an idiopathic acute peripheral neuropathy of cranial nerve VII (the facial nerve), widely linked to reactivation of latent herpes simplex virus type 1 (HSV-1) inside the geniculate ganglion.',
+      'Inflammation and swelling compress the facial nerve inside the narrow bony fallopian canal of the temporal bone, temporarily disrupting motor signals to facial muscles as well as taste and tear/saliva fibers.',
+      'Important secondary mimics of peripheral facial palsy include varicella-zoster reactivation (Ramsay Hunt syndrome), Lyme disease, middle ear infections, parotid tumors, and sarcoidosis—while central facial weakness stems from stroke or brain lesions.'
+    ],
+    atypicalPresentations: [
+      'Bilateral facial palsy, gradual progression beyond 72 hours, or lack of any recovery after 3–4 months is atypical for Bell’s palsy and warrants evaluation for Lyme disease, Guillain-Barré syndrome, sarcoidosis, or structural tumors.',
+      'Pregnant patients (especially third trimester and early postpartum) have a roughly 3-fold higher risk of Bell’s palsy and slightly lower rates of complete recovery than non-pregnant adults.',
+      'Patients with diabetes or Ramsay Hunt syndrome without visible ear vesicles ("zoster sine herpete") may present with disproportionately severe ear pain or subtle taste/hearing changes before facial droop peaks.'
+    ],
+    clinicalTreatments: [
+      'After stroke and secondary causes are excluded, clinicians typically prescribe a short course of oral corticosteroids (e.g., prednisone) started within 72 hours of symptom onset, which significantly improves complete recovery rates.',
+      'For severe or complete facial paralysis, clinicians may discuss adding an oral antiviral (such as valacyclovir or acyclovir) alongside steroids—and antivirals plus steroids are standard for Ramsay Hunt syndrome.',
+      'Aggressive ocular surface protection (preservative-free daytime drops, bedtime lubricating ointment, moisture chambers, or gentle eyelid taping) is universally emphasized whenever eyelid closure is incomplete.',
+      'Ophthalmology or facial nerve specialist referral is considered for corneal injury, incomplete recovery beyond 3 months, or involuntary facial synkinesis (targeted physical therapy or botulinum toxin).'
+    ],
+    complicationsAndOutlook: [
+      'Exposure keratitis and corneal ulceration are the most urgent preventable complications when the eyelid cannot blink or close fully, risking permanent vision loss if unprotected.',
+      'Most patients with classic Bell’s palsy begin improving within 2–3 weeks, and roughly 70–85% achieve full or near-full recovery within 3–6 months (higher with early steroid treatment).',
+      'A minority experience lingering facial weakness, involuntary linked movements (synkinesis, such as eye closure when smiling), or tearing while eating ("crocodile tears").'
+    ],
+    prevention: [
+      'While idiopathic Bell’s palsy itself cannot be directly prevented, managing underlying risk factors such as diabetes and hypertension supports overall nerve and vascular health.',
+      'Recombinant zoster (shingles) vaccination in eligible adults >= 50 helps prevent herpes zoster reactivation, including Ramsay Hunt syndrome.',
+      'Tick-bite prevention in Lyme-endemic regions reduces Lyme-associated facial palsy, and prompt corneal lubrication prevents vision-threatening eye complications once palsy begins.'
+    ],
     selfCareAndManagement: [
       'Protect the affected eye immediately if the eyelid cannot close fully: use preservative-free artificial tears during the day and lubricating ointment + gentle eye patch/tape at night to prevent corneal ulceration.',
       'Seek same-day in-person medical evaluation (Tier 2 ED if ANY stroke uncertainty or acute onset; Tier 3 Urgent Care/Clinic within 24h if classic isolated peripheral palsy already cleared for stroke) to start steroids within the 72-hour window.'
@@ -233,6 +341,33 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Farsightedness & older age (angle-closure glaucoma)', 'High myopia or eye surgery (retinal detachment)', 'Coughing/straining/hypertension (subconjunctival hemorrhage)'],
     diagnosticWorkup: ['Visual acuity check, intraocular pressure (tonometry), slit-lamp fluorescein exam, dilated retinal exam'],
+    medlinePlusId: 'mp-glaucoma',
+    causes: [
+      'Acute angle-closure glaucoma occurs when the iris bows forward and abruptly blocks the eye’s drainage angle (trabecular meshwork), causing intraocular pressure (IOP) to spike rapidly and injure the optic nerve.',
+      'Retinal detachment most often begins with age-related posterior vitreous separation tugging a tear in the retina, allowing fluid to seep underneath and lift the light-sensing retina off its nourishing blood supply.',
+      'Subconjunctival hemorrhage results from rupture of a tiny fragile surface blood vessel beneath the clear conjunctiva—commonly triggered by hard coughing, sneezing, straining, vomiting, eye rubbing, hypertension, or blood thinners—while corneal ulcers often follow contact-lens microtrauma and bacterial (e.g., Pseudomonas) infection.'
+    ],
+    atypicalPresentations: [
+      'Acute angle-closure glaucoma can masquerade as a migraine, sinus headache, or stomach flu when severe headache, nausea, and vomiting overshadow eye discomfort—especially in older adults.',
+      'Some patients with early retinal detachment notice only subtle peripheral shadows or a few new floaters without pain, while dark iris pigmentation or dim lighting can make pupil asymmetry harder to spot.',
+      'Patients with diabetic neuropathy or contact lens overuse may have diminished corneal sensation, masking pain even in serious sight-threatening corneal ulcers.'
+    ],
+    clinicalTreatments: [
+      'For acute angle-closure glaucoma, emergency clinicians and ophthalmologists urgently lower eye pressure using combinations of topical pressure-lowering drops (beta-blockers, alpha-agonists, pilocarpine) and systemic carbonic anhydrase inhibitors or hyperosmotic agents, followed by definitive laser peripheral iridotomy (LPI) in both eyes.',
+      'Retinal tears are often sealed promptly with outpatient laser photocoagulation or cryotherapy, whereas established retinal detachments require urgent surgical repair (vitrectomy, pneumatic retinopexy, or scleral buckle).',
+      'Chemical eye burns demand immediate copious neutral-pH irrigation (often liters of saline) until tear-film pH normalizes, followed by specialist evaluation for corneal injury; contact-lens corneal ulcers are treated aggressively with fortified or broad-spectrum antibiotic drops.',
+      'Uncomplicated subconjunctival hemorrhage requires no medical intervention beyond reassurance and optional lubricating drops while blood resorbs over 1–2 weeks.'
+    ],
+    complicationsAndOutlook: [
+      'Untreated acute angle-closure glaucoma can cause permanent optic nerve damage and blindness within hours to days; retinal detachment threatens permanent central vision loss if the macula detaches before repair.',
+      'Chemical alkali burns penetrate ocular tissues rapidly and can cause corneal scarring, perforation, or blindness if irrigation is delayed by even minutes.',
+      'With rapid emergency treatment, IOP control and laser iridotomy frequently preserve sight in angle-closure glaucoma, and timely retinal surgery successfully reattaches the retina in roughly 85–90% of primary cases; benign subconjunctival hemorrhages resolve completely without sequelae.'
+    ],
+    prevention: [
+      'Schedule regular dilated comprehensive eye exams—especially after age 40 or with family history of glaucoma, high nearsightedness (myopia), diabetes, or farsightedness—to detect narrow drainage angles and retinal thinning early.',
+      'Wear ANSI-rated protective eye goggles during home repairs, chemical/bleach handling, yard work, and high-impact sports.',
+      'Follow strict contact-lens hygiene (never sleep, swim, or shower in lenses; never rinse lenses or cases with tap water; replace solutions and cases regularly) and review anticholinergic/decongestant medications with an eye doctor if you have known narrow angles.'
+    ],
     selfCareAndManagement: [
       'For classic painless Subconjunctival Hemorrhage (normal vision, ZERO pain/photophobia/trauma, normal BP, not on blood thinners): no treatment is needed — like a skin bruise, it clears naturally over 1–2 weeks; preservative-free artificial tears ease mild scratchiness.',
       'For suspected chemical burn: flush immediately with copious lukewarm water for >= 15 minutes before/during emergency transport.',
@@ -282,6 +417,32 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Winter power outages using indoor generators/space heaters', 'Unvented gas appliances or blocked chimney', 'Attached garages'],
     diagnosticWorkup: ['Co-oximetry carboxyhemoglobin (COHb) blood test (standard finger pulse oximeters CANNOT detect CO and falsely read 99–100%!)', '100% high-flow oxygen / hyperbaric oxygen evaluation in hospital'],
+    medlinePlusId: 'mp-carbon-monoxide-poisoning',
+    causes: [
+      'Carbon monoxide (CO) is produced by incomplete combustion of carbon-containing fuels—including portable generators, gas furnaces, unvented kerosene/propane space heaters, charcoal grills, fireplaces, water heaters, and motor vehicle exhaust in enclosed or poorly ventilated spaces.',
+      'CO binds hemoglobin with over 200 times the affinity of oxygen to form carboxyhemoglobin, starving tissues (especially the brain and heart) of oxygen while also directly inhibiting cellular mitochondrial respiration.',
+      'Structure-fire smoke inhalation can simultaneously introduce CO, hydrogen cyanide, and thermal/chemical airway injury.'
+    ],
+    atypicalPresentations: [
+      'CO poisoning frequently mimics winter viral gastroenteritis or influenza without fever; older adults with underlying heart disease may present primarily with angina, arrhythmia, or sudden confusion before others feel ill.',
+      'Infants, young children, and fetuses (whose fetal hemoglobin binds CO tightly and clears it more slowly) can suffer severe toxicity or lethargy even when exposed adults experience only mild headache.',
+      'Classic "cherry-red skin" is a rare, largely postmortem finding and is unreliable across all skin tones—especially darker skin tones—and standard pulse oximeters read falsely normal (98–100%) even in lethal poisoning.'
+    ],
+    clinicalTreatments: [
+      'Immediate first-line medical therapy is 100% high-flow normobaric oxygen via a tight-fitting non-rebreather mask (or endotracheal intubation if airway-compromised), which cuts CO half-life in blood from ~4–5 hours on room air down to ~60–90 minutes.',
+      'Emergency clinicians evaluate high-risk patients—such as those with loss of consciousness, neurological deficits, cardiac ischemia, severe metabolic acidosis, very high COHb levels, or pregnancy—for hyperbaric oxygen therapy (HBOT) to accelerate tissue clearance and reduce delayed brain injury.',
+      'Hospital care includes co-oximetry blood gas testing, 12-lead ECG and cardiac troponin screening for myocardial injury, fetal monitoring in pregnant patients, and targeted cyanide antidote evaluation when house-fire smoke inhalation is involved.'
+    ],
+    complicationsAndOutlook: [
+      'Severe CO exposure can cause acute myocardial infarction, life-threatening arrhythmias, seizures, coma, fetal demise, or death.',
+      'Up to 15–40% of survivors of moderate-to-severe poisoning develop Delayed Neuropsychiatric Sequelae (DNS)—memory loss, personality changes, concentration problems, or gait/Parkinsonian symptoms—appearing 2 days to 6 weeks after apparent initial recovery.',
+      'Mild exposures evacuated early and treated with oxygen typically recover fully with no lasting effects once the environmental hazard is permanently eliminated.'
+    ],
+    prevention: [
+      'Install UL-listed battery-operated or battery-backup carbon monoxide detectors on every level of the home and outside all sleeping areas; test alarms monthly and replace batteries/units per manufacturer schedules.',
+      'Never operate portable generators, charcoal grills, camp stoves, or pressure washers indoors, in basements, or inside attached garages—keep generators outdoors at least 20 feet away from windows, doors, and vents.',
+      'Have gas furnaces, water heaters, chimneys, and fuel-burning appliances inspected and serviced annually by a qualified technician, and never idle a vehicle inside an attached garage (even with the garage door open).'
+    ],
     selfCareAndManagement: [
       '1. GET EVERYONE AND PETS OUTSIDE INTO FRESH AIR IMMEDIATELY — do not stop to pack or search for the leak.',
       '2. CALL 911 FROM OUTSIDE (and Poison Control 1-800-222-1222 if needed).',
@@ -332,6 +493,33 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Combining SSRIs/SNRIs with linezolid (an MAOI antibiotic!), tramadol, DXM cough medicine, MAOIs, or MDMA', 'Dose escalations of serotonergic or antipsychotic drugs'],
     diagnosticWorkup: ['Hunter Serotonin Toxicity Criteria clinical evaluation', 'CK (creatine kinase), CMP, ECG, continuous cooling & IV benzodiazepines / cyproheptadine in hospital'],
+    medlinePlusId: 'mp-drug-reactions',
+    causes: [
+      'Serotonin syndrome results from excessive postsynaptic serotonin (5-HT2A/5-HT1A) receptor stimulation in the central and peripheral nervous system—typically from combining two or more serotonergic drugs (e.g., SSRI/SNRI + MAOI, linezolid, tramadol, dextromethorphan, meperidine, triptans, or St. John’s wort) or after overdose/dose escalation.',
+      'Neuroleptic Malignant Syndrome (NMS) is an idiosyncratic reaction to central dopamine (D2) receptor blockade—most commonly triggered by first- or second-generation antipsychotics (or antiemetics like metoclopramide) or abrupt withdrawal of dopaminergic Parkinson’s medications (like levodopa).',
+      'Both syndromes generate extreme neuromuscular activity (clonus/hyperreflexia in serotonin syndrome; "lead-pipe" rigidity in NMS) that drives dangerous hyperthermia and autonomic instability.'
+    ],
+    atypicalPresentations: [
+      'Early or mild serotonin syndrome often looks like routine anxiety, stomach upset, sweating, or tremor and can be missed when patients do not realize OTC cough syrups (DXM), herbal supplements, or antibiotics (linezolid) interact with antidepressants.',
+      'Serotonin syndrome typically erupts rapidly within hours (< 24h) of a medication change, whereas NMS evolves more insidiously over 1–3+ days (sometimes up to 2 weeks after starting an antipsychotic) and can present atypically with less severe rigidity when triggered by newer atypical antipsychotics.',
+      'Older adults and patients on beta-blockers may have blunted tachycardia or nonspecific delirium rather than textbook autonomic surges.'
+    ],
+    clinicalTreatments: [
+      'Immediate clinical cornerstones for both syndromes are discontinuing all offending agents, aggressive supportive stabilization (IV crystalloids, continuous cardiac/temperature monitoring), and active external cooling for hyperthermia.',
+      'In serotonin syndrome, clinicians rely primarily on IV benzodiazepines to control agitation, tremor, and muscle-driven heat generation, and may administer a serotonin antagonist (cyproheptadine) in moderate-to-severe cases.',
+      'In NMS, hospital teams use IV benzodiazepines, aggressive hydration to protect kidneys from rhabdomyolysis, and—in severe cases—dopamine agonists (bromocriptine) or skeletal muscle relaxants (dantrolene); if abrupt levodopa withdrawal triggered NMS, dopaminergic therapy is carefully resumed.',
+      'Severe hyperthermia (> 106°F / 41.1°C) or refractory rigidity may require ICU sedation, neuromuscular paralysis, and mechanical ventilation.'
+    ],
+    complicationsAndOutlook: [
+      'If unrecognized, severe muscle hyperactivity and hyperthermia can rapidly cause rhabdomyolysis, acute kidney injury, metabolic acidosis, disseminated intravascular coagulation (DIC), seizures, cardiac arrest, or death.',
+      'Most mild-to-moderate serotonin syndrome cases resolve within 24–72 hours after stopping triggering agents and receiving supportive care (though long-half-life drugs like fluoxetine can prolong symptoms).',
+      'NMS resolves more slowly—typically over 7–14 days—with mortality dropping below ~5–10% when diagnosed early and managed in an ICU.'
+    ],
+    prevention: [
+      'Keep a single updated list of all prescriptions, OTC cough/cold medicines, pain relievers, and herbal supplements (such as St. John’s wort), and fill prescriptions through one pharmacy so automated drug-interaction checks flag serotonergic combinations.',
+      'Always inform prescribers and pharmacists if you take an SSRI, SNRI, or MAOI before starting antibiotics (especially linezolid), pain medicines (tramadol/fentanyl), migraine triptans, or DXM cough syrups, and respect required washout intervals when switching antidepressants.',
+      'Never abruptly stop Parkinson’s dopaminergic medications without neurologist guidance, and stay well hydrated when initiating or adjusting antipsychotic doses.'
+    ],
     selfCareAndManagement: [
       'Call 911 or go immediately to the Emergency Department — bring EVERY prescription bottle and OTC cough/supplement package.',
       'Call Poison Control (1-800-222-1222) while arranging emergency transport if symptoms are mild/uncertain; do NOT give additional doses of suspected triggering OTC meds.'
@@ -382,6 +570,33 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Recent initiation (1–4 weeks) of lamotrigine, sulfonamides (Bactrim), allopurinol, carbamazepine, phenytoin, nevirapine, or oxicam NSAIDs', 'Mycoplasma pneumoniae infection'],
     diagnosticWorkup: ['Immediate ED dermatology/ophthalmology/burn-unit evaluation', 'Prompt clinician discontinuation of offending drug, fluid/electrolyte & specialized wound/eye care'],
+    medlinePlusId: 'mp-drug-reactions',
+    causes: [
+      'SJS and TEN sit along a single severity spectrum (classified by body surface area of skin detachment: < 10% for SJS, 10–30% overlap, > 30% for TEN) driven by a delayed drug-specific cytotoxic T-cell (CD8+) immune attack that triggers widespread keratinocyte cell death.',
+      'High-risk medication triggers—typically started 4 days to 4 weeks prior—include allopurinol, lamotrigine, carbamazepine, phenytoin, sulfonamide antibiotics (TMP-SMX), nevirapine, and certain oxicam NSAIDs.',
+      'Infections such as Mycoplasma pneumoniae (especially in children) and HSV can also trigger SJS-like mucocutaneous eruptions, and specific genetic HLA alleles (such as HLA-B*15:02 or HLA-B*58:01) markedly increase susceptibility.'
+    ],
+    atypicalPresentations: [
+      'On darker skin tones (Fitzpatrick IV–VI), early SJS/TEN macules may look subtle, dark purple, violaceous, gray-brown, or hyperpigmented rather than bright pink/red—making skin tenderness/pain, dusky hue, and early eye/lip/mouth soreness vital diagnostic clues.',
+      'Children and adolescents more commonly develop Mycoplasma-induced rash and mucositis (MIRM), presenting with severe mouth/eye/genital blistering and prominent mucosal pain despite relatively sparse skin rash.',
+      'A 1–3 day flu-like prodrome (fever, malaise, burning eyes, sore throat) routinely precedes skin lesions, leading to initial misdiagnosis as viral URI, conjunctivitis, or strep throat.'
+    ],
+    clinicalTreatments: [
+      'Immediate clinician-directed withdrawal of the culprit medication is the single most impactful intervention linked to improved survival.',
+      'Hospital care mirrors major burn management—often in a dedicated Burn Unit or ICU—focusing on gentle non-adhesive wound care, IV fluid and electrolyte replacement, temperature regulation, strict infection surveillance, and nutritional/pain support.',
+      'Early daily ophthalmology consultation is essential to treat ocular surface inflammation (lubricants, topical anti-inflammatories, or amniotic membrane grafting in severe cases) and prevent permanent corneal scarring.',
+      'Dermatology specialists may also discuss systemic immunomodulatory therapies (such as cyclosporine, TNF-alpha inhibitors like etanercept, or short-course systemic corticosteroids) depending on clinical severity and institutional protocols.'
+    ],
+    complicationsAndOutlook: [
+      'Loss of the skin barrier creates high risk for life-threatening bacterial sepsis, severe dehydration, respiratory mucosal sloughing, and multi-organ failure (mortality ranges from ~5–10% in SJS up to ~25–35%+ in extensive TEN).',
+      'Skin re-epithelialization typically takes 2–4 weeks once progression halts, though fatigue and skin pigment changes persist longer.',
+      'Long-term survivors can experience chronic dry eye, corneal scarring/vision impairment, skin dyspigmentation, nail loss, or mucosal strictures (oral, esophageal, or genitourinary), making specialist follow-up crucial.'
+    ],
+    prevention: [
+      'FDA and clinical guidelines recommend pharmacogenomic screening (such as HLA-B*15:02 before carbamazepine/phenytoin in patients of Asian ancestry and HLA-B*58:01 before allopurinol in high-risk ancestry groups) to prevent avoidable reactions.',
+      'Follow slow, prescriber-directed starter titration schedules for high-risk medications like lamotrigine—never double up missed doses or exceed recommended escalation steps—and report any new rash promptly.',
+      'After an SJS/TEN episode, strictly avoid the culprit drug and structurally related medications for life, carry a medical alert ID, and ensure the reaction is permanently documented across all medical and pharmacy records.'
+    ],
     selfCareAndManagement: [
       'Go IMMEDIATELY to the Emergency Department today — bring a complete list and start dates of every medication taken in the past 8 weeks.',
       'Do NOT pop blisters or apply unapproved OTC creams; protect fragile skin gently.'
@@ -430,6 +645,32 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Older adults, infants, outdoor workers/athletes', 'Diuretics, anticholinergics, beta-blockers, alcohol, or stimulants'],
     diagnosticWorkup: ['Core rectal/esophageal temperature, electrolytes, CK, kidney/liver panel, ECG', 'Ice-water immersion cooling (heat stroke) or active core rewarming (hypothermia)'],
+    medlinePlusId: 'mp-heat-illness',
+    causes: [
+      'Heat illness develops when environmental heat, humidity, and muscular heat production overwhelm evaporative sweating and blood-flow cooling; in heat stroke, thermoregulation fails and core temperatures >= 104°F (40°C) directly injure brain, gut, kidney, liver, and blood-clotting systems.',
+      'Classic (non-exertional) heat stroke affects vulnerable older adults, infants, and people without air conditioning during heat waves, whereas exertional heat stroke strikes healthy athletes, outdoor laborers, or military recruits during intense heat/humidity exertion.',
+      'Hypothermia occurs when heat loss (from cold air, wind chill, rain, cold-water immersion, or unheated indoor spaces) outpaces metabolic heat production—accelerated by alcohol, sedatives, hypoglycemia, sepsis, or impaired shivering.'
+    ],
+    atypicalPresentations: [
+      'Exertional heat stroke frequently presents with profuse sweating rather than dry skin; relying on "hot dry skin" leads to dangerous missed diagnoses.',
+      'Older adults and infants can develop classic heat stroke or indoor hypothermia at surprisingly mild ambient temperatures (e.g., 60–65°F indoors in frail elderly), presenting subtly with quiet confusion, falls, or lethargy instead of obvious distress.',
+      'Medications such as beta-blockers (blunting heart-rate warning signs), anticholinergics/antihistamines (impairing sweating), and diuretics (worsening dehydration) can mask early signs and accelerate decompensation; frostbite or cold mottling can appear grayish-brown or ashen rather than bright red on darker skin tones.'
+    ],
+    clinicalTreatments: [
+      'For heat stroke, rapid aggressive cooling takes absolute priority ("cool first, transport second" when cold-water immersion is immediately on site)—using cold/ice-water immersion (gold standard for exertional heat stroke) or evaporative mist-and-fan cooling plus ice packs in the ED, aiming to drop core temperature below ~102°F quickly.',
+      'Hospital teams manage heat stroke complications with IV isotonic fluids, electrolyte correction, benzodiazepines to suppress shivering/seizures, and serial kidney, liver, CK, and coagulation lab monitoring.',
+      'For mild-to-moderate hypothermia, clinicians apply passive and active external rewarming (warm dry blankets, forced-air warming blankets, warmed IV fluids); severe hypothermia (< 82.4°F / 28°C) or cardiac arrest requires gentle handling and active internal core rewarming (warmed body-cavity lavage or ECMO/cardiopulmonary bypass).'
+    ],
+    complicationsAndOutlook: [
+      'Delayed cooling in heat stroke can trigger multi-organ failure—cerebral edema, rhabdomyolysis, acute kidney/liver failure, DIC, and death—whereas lowering core temperature within 30 minutes yields survival rates approaching 95–100% in exertional heat stroke.',
+      'Severe hypothermia depresses cardiac conduction and risks fatal ventricular fibrillation (often triggered by rough handling), coagulopathy, and cold-related frostbite tissue necrosis.',
+      'Uncomplicated heat exhaustion and mild hypothermia typically recover fully within 24–48 hours with rest, rehydration/rewarming, and gradual return to activity.'
+    ],
+    prevention: [
+      'Acclimatize gradually to hot environments over 7–14 days of incrementally longer exposure, schedule strenuous outdoor work/exercise during cooler morning/evening hours, and take mandatory shaded rest and electrolyte hydration breaks.',
+      'Check frequently on older neighbors, infants, and people taking diuretics or psychiatric/anticholinergic drugs during heat waves or cold snaps, use cooling/warming centers when needed, and never leave children or pets in parked cars even briefly.',
+      'In cold weather, dress in moisture-wicking layered clothing with windproof outer shells and hats/gloves, change out of wet gear promptly, limit alcohol before cold exposure, and carry emergency blankets during winter travel.'
+    ],
     selfCareAndManagement: [
       'Heat Stroke (Tier 1): Call 911 AND cool FIRST — move to shade, remove excess clothing, immerse in cold water or apply continuous cold wet towels/ice packs to neck, armpits, and groin. Do NOT force fluids into a confused person.',
       'Heat Exhaustion (alert, normal mental status): Move to AC/shade, loosen clothes, apply cool wet cloths, sip cool electrolyte water; escalate to ED if not improving within 30–60 min or vomiting.',
@@ -482,6 +723,33 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Wooded/grassy trails in Northeast, Mid-Atlantic, Upper Midwest, or Northern California/Europe', 'Tick attached >= 36 hours'],
     diagnosticWorkup: ['Clinical diagnosis for classic Erythema Migrans (do NOT delay treatment waiting for serology!)', 'Two-tier Lyme serology only for later/disseminated stages; ECG if cardiac symptoms'],
+    medlinePlusId: 'mp-lyme-disease',
+    causes: [
+      'Lyme disease is caused by the spirochete bacterium Borrelia burgdorferi (and rarely B. mayonii in the Upper Midwest), transmitted to humans through the bite of infected Ixodes scapularis (blacklegged/deer) or I. pacificus ticks—typically requiring >= 36 hours of attachment.',
+      'Other serious regional tick-borne pathogens in the U.S. include Rickettsia rickettsii (Rocky Mountain Spotted Fever from dog/wood ticks), Anaplasma phagocytophilum, Ehrlichia species, and Babesia microti (which infects red blood cells).',
+      'Once inoculated into the skin, Borrelia spreads locally to create the expanding erythema migrans rash and can disseminate via the bloodstream to the nervous system, heart conduction system, or large joints if untreated.'
+    ],
+    atypicalPresentations: [
+      'On darker skin tones, erythema migrans frequently appears bruise-like, purplish, violaceous, hyperpigmented, or subtly dark brown rather than bright red—causing higher rates of missed early Lyme and delayed presentation with joint swelling or neurologic disease.',
+      'Up to 20–30% of early Lyme patients never notice a rash (or have a uniformly colored oval rather than a classic bullseye), presenting solely with summer flu-like fatigue, fever, and aches without respiratory symptoms.',
+      'In children and adults alike, Lyme neuroborreliosis can present as isolated facial palsy (sometimes bilateral) or aseptic meningitis, while Lyme carditis can present as sudden unexplained lightheadedness or fainting from AV heart block even weeks after an unnoticed bite.'
+    ],
+    clinicalTreatments: [
+      'Clinicians typically prescribe a 10- to 14-day course of oral antibiotics (commonly doxycycline, amoxicillin, or cefuroxime—chosen based on age, pregnancy status, and allergies) for early localized erythema migrans, started promptly on clinical diagnosis.',
+      'For selected high-risk Ixodes tick bites (endemic area, engorged tick attached >= 36 hours, removed within 72 hours), clinicians may discuss a single prophylactic dose of doxycycline per CDC/IDSA guidelines.',
+      'Disseminated manifestations such as Lyme meningitis, severe carditis (with hospital telemetry/temporary pacing if needed), or refractory Lyme arthritis may involve longer oral courses or intravenous antibiotics (such as ceftriaxone).',
+      'Suspected Rocky Mountain Spotted Fever, ehrlichiosis, or anaplasmosis is treated emergently with empiric doxycycline across all age groups without waiting for laboratory confirmation.'
+    ],
+    complicationsAndOutlook: [
+      'Untreated early Lyme disease can progress over weeks to months into early disseminated disease (facial palsy, lymphocytic meningitis, AV block carditis) or late Lyme arthritis causing intermittent large-joint (especially knee) swelling.',
+      'When treated early with standard oral antibiotics, the vast majority of patients recover completely; a small subset experience Post-Treatment Lyme Disease Syndrome (lingering fatigue, joint aches, or brain fog) that typically improves gradually over months with supportive care.',
+      'Untreated Rocky Mountain Spotted Fever can progress rapidly to vasculitis, shock, and fatal organ failure—making early antibiotic start within the first 5 days life-saving.'
+    ],
+    prevention: [
+      'Use EPA-registered insect repellents containing DEET, picaridin, IR3535, or oil of lemon eucalyptus on exposed skin, and treat hiking boots, socks, and outdoor clothing with 0.5% permethrin.',
+      'Perform full-body tick checks (including scalp, behind ears, armpits, waist, groin, behind knees, and pets) immediately after outdoor exposure, shower within 2 hours, and tumble-dry outdoor clothes on high heat for 10 minutes to kill stray ticks.',
+      'Remove attached ticks promptly with fine-tipped tweezers (removing deer ticks within 24 hours dramatically lowers Lyme transmission risk) and keep residential yards trimmed away from brushy deer-habitat edges.'
+    ],
     selfCareAndManagement: [
       'Remove an attached tick promptly using fine-tipped tweezers grasped close to the skin, pulling straight upward steadily; wash with soap/water and note the date.',
       'Photograph any expanding rash next to a coin/ruler and seek prompt clinic/urgent care evaluation (Tier 3) for timely prescription antibiotics — hydrocortisone cream will NOT cure Lyme disease!'
@@ -532,6 +800,32 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Prosthetic joint, diabetes, immunocompromise, skin infection (septic arthritis)', 'High uric acid, kidney disease, diuretics, alcohol/purine-rich meals (gout)'],
     diagnosticWorkup: ['Joint fluid aspiration (arthrocentesis: Gram stain, culture, WBC count, crystal microscopy) — the ONLY definitive way to distinguish septic arthritis from gout!'],
+    medlinePlusId: 'mp-gout',
+    causes: [
+      'Gout is an inflammatory crystal arthropathy caused by persistently elevated blood uric acid (hyperuricemia), leading to needle-shaped monosodium urate crystals depositing inside joint fluid and triggering an intense neutrophil-mediated inflammatory flare.',
+      'Acute gout flares are commonly precipitated by sudden uric acid shifts—from dehydration, alcohol (especially beer/spirits), purine-rich meals (red meat/shellfish), sugary high-fructose beverages, diuretic medications, surgery, or starting uric-acid-lowering therapy.',
+      'Septic arthritis occurs when bacteria (most commonly Staphylococcus aureus, including MRSA, or streptococci; Neisseria gonorrhoeae in sexually active young adults) seed a joint via the bloodstream, nearby skin infection, or direct trauma/prosthetic surgery.'
+    ],
+    atypicalPresentations: [
+      'Older adults, immunocompromised patients, and people taking corticosteroids or NSAIDs can have bacterial septic arthritis with minimal or no fever and blunted pain, delaying life-saving joint drainage.',
+      'Postmenopausal women and patients with chronic kidney disease more often develop polyarticular gout or flares in finger joints, ankles, or knees (sometimes near osteoarthritic Heberden nodes) rather than classic male big-toe podagra.',
+      'On darker skin tones, overlying joint erythema may appear violaceous, dusky, or subtly darkened rather than bright red—so local warmth, swelling, exquisite tenderness, and lost range of motion are more reliable exam findings.'
+    ],
+    clinicalTreatments: [
+      'For confirmed acute gout flares without infection, clinicians typically use short-term anti-inflammatory therapy—chosen based on kidney, stomach, and heart safety—such as prescription NSAIDs, low-dose oral colchicine (most effective within 24–36 hours of onset), or short courses of oral/intra-articular corticosteroids.',
+      'For recurrent flares, tophi, kidney stones, or joint erosion, physicians commonly discuss long-term urate-lowering therapy (such as allopurinol or febuxostat) titrated to a target serum uric acid (< 6 mg/dL) alongside temporary flare prophylaxis.',
+      'Confirmed or suspected septic arthritis is a surgical and infectious-disease emergency requiring immediate intravenous broad-spectrum antibiotics tailored to Gram stain/cultures plus prompt joint drainage (serial arthrocentesis, arthroscopic washout, or open surgical debridement, especially for hips and prosthetic joints).'
+    ],
+    complicationsAndOutlook: [
+      'Untreated septic arthritis can permanently destroy articular cartilage within 24–48 hours and spread to life-threatening sepsis (carrying ~10–15% mortality, higher in elderly or prosthetic-joint cases).',
+      'Most treated acute gout flares improve markedly within 24–72 hours and resolve over 1–2 weeks, though untreated chronic hyperuricemia can eventually cause joint-deforming tophi, chronic gouty arthritis, and uric acid kidney stones.',
+      'Long-term target-driven urate-lowering therapy prevents future gout flares and can gradually dissolve existing urate crystal deposits.'
+    ],
+    prevention: [
+      'To lower gout flare frequency: maintain steady hydration, limit alcohol (especially beer and liquor), cut back on high-fructose corn syrup drinks and excess red/organ meats or shellfish, maintain a healthy weight, and stay consistent with clinician-prescribed urate-lowering therapy (never stop allopurinol abruptly during a flare unless instructed).',
+      'Review diuretics and blood-pressure medications with a clinician (for example, losartan lowers uric acid whereas thiazides/loop diuretics raise it) when recurrent gout is an issue.',
+      'To prevent septic arthritis: clean and monitor skin wounds promptly, keep diabetes well controlled, practice safer sex (preventing gonococcal arthritis), and seek rapid care for any infection if you have a prosthetic joint.'
+    ],
     selfCareAndManagement: [
       'For a classic recurrent big-toe gout flare with NO fever and NO systemic illness: rest, elevate, apply ice packs, hydrate well, and seek same-day clinic care (Tier 3) for targeted anti-inflammatory therapy.',
       'For ANY febrile hot swollen joint, prosthetic joint pain, or first-time severe knee/hip swelling: go to the Emergency Department today (Tier 2).'
@@ -582,6 +876,33 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Gallstones (#1 cause)', 'Heavy alcohol use (#2 cause)', 'Triglycerides > 1000 mg/dL', 'Certain medications (e.g., valproate, azathioprine, GLP-1 warning)'],
     diagnosticWorkup: ['Serum lipase (>= 3x upper limit of normal), liver enzymes, triglycerides, CBC, renal panel', 'Right upper quadrant ultrasound (for gallstones)', 'Early IV crystalloid fluids & pain/nausea control in hospital'],
+    medlinePlusId: 'mp-pancreatitis',
+    causes: [
+      'Acute pancreatitis occurs when digestive pancreatic enzymes activate prematurely inside the pancreas itself, causing autodigestion, severe local tissue swelling, and systemic inflammation.',
+      'Gallstones migrating into and temporarily obstructing the common bile/pancreatic duct (~40%) and heavy alcohol consumption (~30%) account for the vast majority of adult cases.',
+      'Less common but important causes include severe hypertriglyceridemia (> 1,000 mg/dL), endoscopic biliary procedures (post-ERCP), abdominal trauma, high blood calcium, autoimmune/genetic factors, and certain prescription medications.'
+    ],
+    atypicalPresentations: [
+      'Older adults and diabetic patients may present with muted abdominal pain dominated by sudden confusion, hypotension, mild nausea, or unexplained kidney injury rather than classic intense epigastric-to-back boring pain.',
+      'In pediatric patients, causes shift away from alcohol toward blunt trauma, structural duct anomalies, systemic infections, or medications, and young children may show generalized irritability and vomiting without localizing epigastric pain.',
+      'Patients on chronic opioids or steroids may have partially blunted tenderness on physical exam despite severe necrotizing pancreatic inflammation.'
+    ],
+    clinicalTreatments: [
+      'Initial hospital management centers on goal-directed moderate intravenous fluid resuscitation (typically Lactated Ringer’s solution), targeted IV pain control, and anti-nausea medications while closely monitoring vital signs and urine output.',
+      'Modern gastroenterology guidelines favor resuming gentle oral feeding (low-fat solid diet) early—as soon as nausea and severe pain improve—rather than prolonged starvation; tube feeding is used if severe pancreatitis prevents oral intake.',
+      'When gallstones cause concurrent bile duct obstruction or ascending cholangitis, clinicians perform urgent ERCP to clear the stone, and surgeons generally recommend gallbladder removal (cholecystectomy) during the same hospitalization for mild gallstone pancreatitis to prevent recurrence.',
+      'Routine antibiotics are avoided unless documented infection (infected pancreatic necrosis or cholangitis) is present; severe hypertriglyceridemia may receive specialized IV insulin or apheresis therapy.'
+    ],
+    complicationsAndOutlook: [
+      'Roughly 80% of acute pancreatitis cases are mild and interstitial, resolving within 3–7 days of supportive hospital care with full recovery.',
+      'About 15–20% develop moderately severe or severe pancreatitis complicated by pancreatic necrosis, infected fluid collections (pseudocysts/walled-off necrosis), acute respiratory distress syndrome (ARDS), acute kidney injury, or shock (carrying significant mortality in ICU cases).',
+      'Repeated acute episodes can progress to chronic pancreatitis with permanent digestive enzyme insufficiency, chronic pain, and pancreatogenic diabetes.'
+    ],
+    prevention: [
+      'Eliminating or strictly limiting alcohol use and stopping tobacco smoking dramatically reduce both initial attacks and recurrent or chronic pancreatitis.',
+      'Complete timely clinician-recommended cholecystectomy after gallstone pancreatitis to prevent repeat stone-triggered episodes.',
+      'Control elevated blood triglycerides (< 500 mg/dL) through balanced low-saturated-fat nutrition, diabetes control, regular physical activity, and lipid-lowering therapy when indicated, and review potentially implicated medications with a prescriber.'
+    ],
     selfCareAndManagement: [
       'Go promptly to the Emergency Department (Tier 2) — stop eating and drinking while heading in, as food stimulates painful pancreatic enzymes and vomiting.',
       'Do NOT try to manage severe constant epigastric-to-back vomiting at home.'
@@ -632,6 +953,33 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Untreated hyperthyroidism or stopped antithyroid meds', 'Adrenal insufficiency or abrupt cessation of chronic prednisone + acute infection/vomiting', 'Chronic kidney disease + ACEi/ARB/spironolactone/Bactrim (hyperkalemia)'],
     diagnosticWorkup: ['Immediate 12-lead ECG (peaked T waves in hyperkalemia!), stat BMP/electrolytes, TSH/free T4, cortisol', 'IV hydrocortisone + saline (adrenal crisis), beta-blocker/PTU/iodine (thyroid storm), IV calcium/insulin-dextrose (critical hyperkalemia)'],
+    medlinePlusId: 'mp-hyperthyroidism',
+    causes: [
+      'Thyroid storm is a life-threatening decompensation of severe hyperthyroidism (most often Graves’ disease), typically precipitated by an acute stressor such as infection, surgery, trauma, childbirth, iodine contrast exposure, or abrupt discontinuation of antithyroid medication.',
+      'Adrenal crisis arises when critically low cortisol (from autoimmune Addison’s disease, pituitary disorders, or HPA-axis suppression after chronic steroid use) cannot meet the body’s heightened stress demand during infection, gastroenteritis/vomiting, injury, or sudden steroid withdrawal.',
+      'Critical electrolyte emergencies stem from impaired renal excretion or medication combos (CKD + ACEi/ARB/spironolactone/TMP-SMX causing hyperkalemia), severe GI/diuretic losses (hypokalemia), or excessive free water retention/SIADH/thiazides (severe hyponatremia).'
+    ],
+    atypicalPresentations: [
+      'Older adults can develop "apathetic thyroid storm," presenting with lethargy, quiet confusion, unexplained atrial fibrillation, or decompensated heart failure instead of classic agitation and tremor.',
+      'Beta-blockers can mask the extreme tachycardia of thyroid storm, while early adrenal crisis frequently masquerades as viral gastroenteritis (nausea, vomiting, abdominal pain) until shock abruptly develops.',
+      'Even life-threatening hyperkalemia (K+ >= 6.5 mEq/L) can be completely asymptomatic or cause only vague muscle fatigue before triggering sudden cardiac arrest—and hyperpigmentation of skin creases/gums in primary Addison’s disease may be subtle or overlooked on darker skin tones.'
+    ],
+    clinicalTreatments: [
+      'Emergency thyroid storm care uses a coordinated multi-step hospital regimen: beta-blockers (e.g., propranolol/esmolol) to blunt adrenergic surge, antithyroid drugs (PTU or methimazole) to halt new hormone synthesis, iodine solutions given afterward to block hormone release, IV glucocorticoids, active cooling, and treatment of the underlying trigger.',
+      'Adrenal crisis requires immediate intravenous hydrocortisone alongside rapid isotonic saline (and dextrose if hypoglycemic) resuscitation without waiting for confirmatory cortisol test results.',
+      'Critical hyperkalemia with ECG changes is stabilized urgently in the ED using IV calcium (to protect cardiac membranes), temporary potassium-shifting agents (IV insulin with dextrose, nebulized albuterol), and potassium elimination therapies (diuretics, binders, or emergent dialysis).',
+      'Severe symptomatic hyponatremia is carefully corrected in a monitored setting using hypertonic saline at controlled rates to relieve brain swelling while avoiding osmotic demyelination syndrome.'
+    ],
+    complicationsAndOutlook: [
+      'Without rapid hospital treatment, thyroid storm can progress to high-output heart failure, fatal arrhythmia, delirium/coma, and multi-organ failure (mortality ~10–30%); adrenal crisis causes refractory distributive shock and cardiovascular collapse.',
+      'Untreated severe hyperkalemia or hypokalemia can trigger fatal ventricular arrhythmias or asystole, while rapid severe hyponatremia risks seizures, cerebral edema, and brainstem herniation.',
+      'With prompt ED stabilization and trigger management, most patients recover well and return to stable outpatient endocrine and electrolyte management.'
+    ],
+    prevention: [
+      'Take prescribed antithyroid or hormone-replacement medications consistently—never abruptly stop antithyroid drugs or long-term corticosteroids without clinician tapering instructions.',
+      'Individuals with adrenal insufficiency should follow a written "sick-day" stress-dosing action plan during fever/illness, wear medical alert identification, keep an unexpired emergency injectable hydrocortisone kit accessible, and train family members to use it.',
+      'Patients with chronic kidney disease or heart failure taking potassium-affecting drugs (ACE inhibitors, ARBs, spironolactone, diuretics) should complete routine lab monitoring and check with a clinician or pharmacist before using NSAIDs, potassium salt substitutes, or high-risk antibiotics.'
+    ],
     selfCareAndManagement: [
       'Call 911 immediately for collapse, confusion, chest pain, SBP <= 90, or HR >= 140 with fever/agitation.',
       'If you have adrenal insufficiency and carry an emergency Solu-Cortef (hydrocortisone) injection kit, administer it per your endocrinologist’s emergency action plan and call 911.'

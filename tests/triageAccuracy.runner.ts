@@ -3,6 +3,7 @@ import path from 'node:path';
 import { runTriageAgentTurn } from '../src/lib/ai/agentLoop';
 import { getProviderAdapter, PROVIDER_META } from '../src/lib/ai/providers';
 import { setDrugSafetyDatasetForTests } from '../src/lib/kb/drugSafety';
+import { setLabTestsDatasetForTests } from '../src/lib/kb/labTests';
 import { setMedlinePlusDatasetForTests } from '../src/lib/kb/medlinePlus';
 import type { ChartPatch } from '../src/lib/stores/sessions.svelte';
 import type { AgentImagePart, ProviderId, ReasoningDepth } from '../src/lib/types/ai';
@@ -11,6 +12,7 @@ import type {
   DispositionTier,
   DrugSafetyDataset,
   HealthProfile,
+  LabTestsDataset,
   MedlinePlusDataset,
   PossibilityItem
 } from '../src/lib/types/medical';
@@ -194,6 +196,11 @@ export function ensureMedlinePlusLoadedForEval(): void {
   if (fs.existsSync(drugPath)) {
     const parsedDrugs = JSON.parse(fs.readFileSync(drugPath, 'utf8')) as DrugSafetyDataset;
     setDrugSafetyDatasetForTests(parsedDrugs);
+  }
+  const labPath = path.resolve(process.cwd(), 'public', 'data', 'lab-tests.json');
+  if (fs.existsSync(labPath)) {
+    const parsedLabs = JSON.parse(fs.readFileSync(labPath, 'utf8')) as LabTestsDataset;
+    setLabTestsDatasetForTests(parsedLabs);
   }
   datasetsLoadedForEval = true;
 }
@@ -666,7 +673,7 @@ export async function evaluateSingleCase(
         preScreenFalsePositive,
         preScreenEmergencyCaught,
         chartUpdated,
-        hasInlineCitation: /\[\[(?:kb|mp|drug):[a-z0-9-]+\]\]/i.test(text),
+        hasInlineCitation: /\[\[(?:kb|mp|drug|lab):[a-z0-9-]+\]\]/i.test(text),
         possibilitiesOnChart: chartPossibilities.map((p) => p.title),
         returnPrecautionsCount: returnPrecautions.length,
         durationMs: Math.round(performance.now() - started),

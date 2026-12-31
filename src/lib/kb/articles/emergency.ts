@@ -33,6 +33,33 @@ export const emergencyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Age > 45 (men) or > 55 (women)', 'Hypertension', 'Diabetes mellitus', 'Hyperlipidemia', 'Smoking/vaping', 'Known coronary artery disease or family history of premature heart disease', 'Cocaine or stimulant use'],
     diagnosticWorkup: ['Immediate 12-lead ECG (within 10 minutes of arrival)', 'Serial high-sensitivity cardiac troponins', 'Chest X-ray', 'Continuous cardiac telemetry and vital signs'],
+    medlinePlusId: 'mp-heart-attack',
+    causes: [
+      'Rupture or erosion of an atherosclerotic plaque in a coronary artery, triggering an acute blood clot (thrombus) that partially or completely blocks blood flow to heart muscle.',
+      'Severe coronary artery spasm (vasospasm), spontaneous coronary artery dissection (SCAD, more common in younger women), or stimulant-induced vasoconstriction (e.g., cocaine).',
+      'Acute oxygen supply-demand mismatch (Type 2 MI) driven by severe anemia, tachyarrhythmias, profound hypotension, or severe hypoxia in patients with underlying coronary narrowing.'
+    ],
+    atypicalPresentations: [
+      'Women are more likely than men to present with shortness of breath, unusual fatigue, nausea/indigestion, or pain in the jaw, neck, or upper back without classic crushing chest pain.',
+      'People with long-standing diabetes may experience "silent" or painless myocardial ischemia due to autonomic neuropathy, presenting mainly with sudden dyspnea, diaphoresis, or unexplained weakness.',
+      'Older adults (>= 75 years) frequently present with acute confusion, syncope, sudden weakness, or new heart failure symptoms rather than typical substernal chest pressure.'
+    ],
+    clinicalTreatments: [
+      'Emergency teams rapidly restore blood flow in blocked arteries—typically through percutaneous coronary intervention (PCI/coronary stenting) or, when PCI is not immediately available, clot-dissolving fibrinolytic therapy.',
+      'Hospital clinicians commonly administer antiplatelet agents (such as aspirin plus a P2Y12 inhibitor) and anticoagulants to prevent further clot propagation.',
+      'Medical teams often discuss nitrates, beta-blockers, supplemental oxygen (when SpO2 is low), and pain control to reduce cardiac workload and myocardial oxygen demand.',
+      'After stabilization, cardiology teams typically initiate high-intensity statins, guideline-directed secondary prevention medications, and structured cardiac rehabilitation.'
+    ],
+    complicationsAndOutlook: [
+      'Without rapid reperfusion, heart muscle necrosis can cause life-threatening arrhythmias (ventricular fibrillation or tachycardia), cardiogenic shock, acute heart failure, mechanical wall/valve rupture, or sudden cardiac death.',
+      'Early recognition and timely PCI dramatically improve survival and preserve pumping function, with most patients transitioning from hospital monitoring to multi-week cardiac rehabilitation.',
+      'Long-term outlook depends on infarct size, residual ventricular function, and consistent adherence to risk-factor control and cardiac rehabilitation.'
+    ],
+    prevention: [
+      'Control core cardiovascular risk factors through blood pressure management, lipid lowering, diabetes control, and complete smoking/vaping cessation (AHA Life’s Essential 8).',
+      'Maintain regular aerobic physical activity (at least 150 minutes/week of moderate activity as cleared by a clinician) and a heart-healthy dietary pattern rich in vegetables, whole grains, and unsaturated fats.',
+      'After a prior cardiac event, attend structured cardiac rehabilitation and stay consistent with clinician-prescribed secondary prevention therapies and follow-up visits.'
+    ],
     selfCareAndManagement: [
       'STOP activity immediately, sit or lie calmly, and call 911 — do NOT drive yourself to the hospital.',
       'Follow EMS dispatcher instructions; dispatchers may advise chewing aspirin ONLY if you have no aspirin allergy, no active severe bleeding, and no aortic dissection signs.',
@@ -88,6 +115,33 @@ export const emergencyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Hypertension', 'Atrial fibrillation', 'Prior stroke or TIA', 'Diabetes', 'Smoking', 'Carotid artery disease', 'Hypercoagulable states'],
     diagnosticWorkup: ['Immediate non-contrast head CT to exclude hemorrhage', 'CT angiography / brain MRI', 'Point-of-care blood glucose', 'ECG and coagulation panel'],
+    medlinePlusId: 'mp-stroke',
+    causes: [
+      'Ischemic stroke (~87% of cases) results from a blood clot blocking a cerebral artery—either forming locally on atherosclerotic plaque (thrombotic) or traveling from the heart or carotid arteries (embolic, especially in atrial fibrillation).',
+      'Hemorrhagic stroke (~13% of cases) occurs when a weakened cerebral blood vessel ruptures—most commonly from chronic uncontrolled hypertension, cerebral aneurysms, or arteriovenous malformations.',
+      'Transient ischemic attack (TIA) is a temporary blockage that resolves before permanent brain infarction, serving as an urgent warning of high short-term stroke risk.'
+    ],
+    atypicalPresentations: [
+      'Posterior circulation (brainstem/cerebellar) strokes often lack classic facial droop or arm weakness, presenting instead with sudden severe vertigo, double vision, trouble swallowing, or inability to walk straight.',
+      'Women can more frequently report non-traditional accompanying symptoms such as sudden generalized weakness, confusion, disorientation, or abrupt severe headache alongside focal deficits.',
+      'Older adults or patients with prior strokes may present with sudden worsening confusion, abrupt loss of vision in one visual field, or sudden inability to find or understand words (aphasia) without obvious paralysis.'
+    ],
+    clinicalTreatments: [
+      'For eligible acute ischemic strokes within narrow time windows from "last known well," stroke teams may administer IV thrombolytic therapy (tenecteplase or alteplase) once CT excludes hemorrhage.',
+      'For large-vessel occlusions, specialized neurointerventional teams frequently perform mechanical thrombectomy to physically retrieve the clot from the cerebral artery.',
+      'For hemorrhagic strokes, emergency teams prioritize rapid blood pressure control, reversal of any anticoagulants, intracranial pressure management, and neurosurgical evaluation when indicated.',
+      'Following acute stabilization, clinicians typically initiate antiplatelet or anticoagulation therapy (for ischemic causes), statins, swallowing safety screening, and early multidisciplinary stroke rehabilitation.'
+    ],
+    complicationsAndOutlook: [
+      'Untreated or delayed stroke can result in permanent paralysis, speech/language impairment, swallowing difficulties (aspiration pneumonia risk), vascular cognitive impairment, cerebral edema, or death.',
+      'A TIA carries an elevated risk of a full stroke within the first 48 hours to 90 days, making immediate diagnostic workup and secondary prevention critical.',
+      'Functional recovery is fastest during the first 3–6 months with intensive physical, occupational, and speech therapy, and meaningful improvements can continue for a year or longer.'
+    ],
+    prevention: [
+      'Strict blood pressure control is the single most impactful modifiable measure to prevent both ischemic and hemorrhagic strokes.',
+      'Detect and appropriately manage atrial fibrillation, diabetes, high cholesterol, and carotid artery stenosis with your clinician.',
+      'Avoid tobacco smoking, limit excessive alcohol, stay physically active, and follow a low-sodium heart-healthy diet.'
+    ],
     selfCareAndManagement: [
       'Call 911 immediately — EMS pre-notifies stroke centers and gets faster CT imaging than walk-in arrivals.',
       'Note the EXACT "last known well" timestamp.',
@@ -141,6 +195,33 @@ export const emergencyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['History of prior anaphylaxis', 'Food allergies (peanuts, tree nuts, shellfish, milk, eggs)', 'Insect venom allergy', 'Medication allergies (penicillins, NSAIDs, contrast)', 'Coexisting asthma'],
     diagnosticWorkup: ['Immediate clinical diagnosis (never delayed for labs)', 'Airway and hemodynamic stabilization', 'Observation for 4–8+ hours for biphasic recurrence'],
+    medlinePlusId: 'mp-anaphylaxis',
+    causes: [
+      'Rapid IgE-mediated activation of mast cells and basophils releases massive amounts of histamine, tryptase, and leukotrienes, triggering widespread vasodilation, capillary leak, bronchospasm, and airway mucosal edema.',
+      'Most common triggers include foods (peanuts, tree nuts, shellfish, fish, milk, eggs, sesame), medications (beta-lactam antibiotics, NSAIDs, neuromuscular blockers), and stinging insect venoms.',
+      'Non-IgE pathways (such as radiocontrast media, latex, or exercise-dependent reactions) and idiopathic anaphylaxis can produce identical life-threatening physiology.'
+    ],
+    atypicalPresentations: [
+      'Up to 10–20% of anaphylaxis episodes occur without hives, itching, or flushing—presenting primarily with sudden collapse, severe wheezing, or shock.',
+      'Infants and young children cannot describe throat tightness and may instead show sudden hoarse crying, persistent vomiting, drooling, lethargy, irritability, or limpness.',
+      'Older adults and people taking beta-blockers or ACE inhibitors may have blunted compensatory heart-rate responses, prolonged severe hypotension, or muted initial response to a single epinephrine dose.'
+    ],
+    clinicalTreatments: [
+      'Emergency teams treat intramuscular epinephrine as the immediate first-line therapy to reverse airway swelling, relax bronchial smooth muscle, and support blood pressure.',
+      'Hospital teams typically provide high-flow supplemental oxygen, rapid IV isotonic fluid resuscitation for hypotension, and inhaled bronchodilators (such as albuterol) if wheezing persists.',
+      'Clinicians may add H1/H2 antihistamines or systemic corticosteroids as secondary adjuncts for skin comfort, though these never replace epinephrine.',
+      'Emergency departments observe patients for 4–8+ hours (or longer if severe) to monitor for biphasic rebound reactions and arrange an epinephrine auto-injector prescription and allergist follow-up.'
+    ],
+    complicationsAndOutlook: [
+      'Without prompt epinephrine, anaphylaxis can progress within minutes to complete upper airway obstruction, severe hypoxemia, distributive shock, cardiac arrest, and death.',
+      'Biphasic reactions—a recurrence of symptoms hours after initial recovery without re-exposure—occur in roughly 5–20% of cases.',
+      'With immediate intramuscular epinephrine and emergency care, the vast majority of patients recover completely within 24 hours.'
+    ],
+    prevention: [
+      'Consult a board-certified allergist to confirm specific triggers, receive a written Anaphylaxis Emergency Action Plan, and discuss venom immunotherapy or food allergy therapies when appropriate.',
+      'Carry two unexpired prescribed epinephrine auto-injectors at all times and train family members, coworkers, or school caregivers on proper use.',
+      'Carefully read food and medication labels, communicate severe allergies clearly at restaurants and healthcare visits, and consider wearing a medical alert bracelet.'
+    ],
     selfCareAndManagement: [
       'If a prescribed epinephrine auto-injector is available, administer IM into the outer mid-thigh IMMEDIATELY and call 911.',
       'Have the person lie flat with legs elevated if dizzy/hypotensive (or sit upright if breathing is severely labored — never force sudden standing).',
@@ -196,6 +277,34 @@ export const emergencyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Age >= 65 or infants < 1 year', 'Immunocompromised / chemotherapy / steroids', 'Diabetes, kidney, or liver disease', 'Indwelling catheters or recent surgery', 'Asplenia'],
     diagnosticWorkup: ['Blood cultures & lactate level', 'Complete blood count, comprehensive metabolic panel, urinalysis', 'Chest imaging / source imaging', 'Immediate broad-spectrum IV antibiotics and IV fluids'],
+    medlinePlusId: 'mp-sepsis',
+    causes: [
+      'Sepsis arises when an infection—most commonly bacterial pneumonia, urinary tract infection, intra-abdominal infection, or skin/soft-tissue cellulitis—triggers a dysregulated host immune cascade.',
+      'Widespread endothelial injury, microvascular clotting, and capillary leak impair oxygen delivery to vital organs (brain, kidneys, lungs, liver), potentially advancing to septic shock.',
+      'Although bacteria are the most frequent culprits, severe viral (influenza, COVID-19) and fungal infections can also trigger sepsis, especially in high-risk hosts.'
+    ],
+    atypicalPresentations: [
+      'Older adults (>= 65 years) frequently lack high fever and instead present with acute confusion (delirium), sudden falls, extreme weakness, loss of appetite, or abnormally low body temperature (< 96.8°F).',
+      'Immunocompromised and chemotherapy patients may show minimal localizing pain or pus because of low white blood cells (neutropenia), making an isolated fever >= 100.4°F a critical emergency.',
+      'Pregnant and postpartum patients have higher baseline heart and respiratory rates that can mask early deterioration, while young infants may present mainly with poor feeding, lethargy, irritability, or mottled skin.'
+    ],
+    clinicalTreatments: [
+      'Hospital teams follow Surviving Sepsis bundles emphasizing immediate broad-spectrum IV antibiotics—ideally within the first hour of recognition—after drawing blood cultures.',
+      'Clinicians administer targeted IV crystalloid fluids and monitor serial lactate levels to restore tissue perfusion, adding vasopressor medications (such as norepinephrine) in the ICU if blood pressure remains low.',
+      'Teams pursue rapid source control whenever an anatomical focus exists, such as draining an abscess, removing an infected catheter, or relieving an obstructed infected kidney stone.',
+      'Supportive organ care may include supplemental oxygen or mechanical ventilation, kidney support, and tailored narrowing of antibiotics once culture results return.'
+    ],
+    complicationsAndOutlook: [
+      'Delayed treatment rapidly increases mortality and can cause acute kidney injury, acute respiratory distress syndrome (ARDS), disseminated intravascular coagulation (DIC), limb ischemia, or multi-organ failure.',
+      'Survivors—particularly after ICU care—may experience Post-Sepsis Syndrome, involving weeks to months of fatigue, muscle weakness, cognitive fog, sleep disruption, or heightened reinfection risk.',
+      'Early recognition and rapid hospital antibiotic and fluid therapy significantly lower mortality and shorten recovery time.'
+    ],
+    prevention: [
+      'Stay up to date on CDC-recommended vaccines (influenza, COVID-19, pneumococcal, RSV, meningococcal, and Hib) to prevent common sepsis-triggering infections.',
+      'Practice consistent hand hygiene and keep cuts, scrapes, and surgical wounds clean, covered, and monitored for worsening redness, warmth, or pus.',
+      'Manage chronic conditions such as diabetes and kidney disease closely, and seek prompt evaluation for worsening localized infections rather than waiting.',
+      'People with splenectomy/asplenia or active chemotherapy should follow clinician-provided emergency fever action plans immediately.'
+    ],
     selfCareAndManagement: [
       'Suspected sepsis CANNOT be managed at home — go to the Emergency Department immediately or call 911 if confused, hypotensive, or struggling to breathe.',
       'Tell triage staff immediately if the patient is on chemotherapy, immunosuppressants, or has had recent surgery.'
@@ -248,6 +357,33 @@ export const emergencyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Recent surgery or immobilization (> 3 days)', 'Prior DVT or PE', 'Active malignancy', 'Pregnancy or postpartum (up to 6–12 weeks)', 'Estrogen-containing birth control or HRT', 'Long flights/car rides', 'Obesity or thrombophilia'],
     diagnosticWorkup: ['Wells PE / PERC clinical probability stratification', 'D-dimer blood test (low-risk rule-out) or CT Pulmonary Angiography (CTPA)', 'ECG, pulse oximetry, lower-extremity Doppler ultrasound'],
+    medlinePlusId: 'mp-pulmonary-embolism',
+    causes: [
+      'Most pulmonary emboli originate as deep vein thrombi (blood clots) in the lower extremities or pelvis that detach and travel through the right heart into the pulmonary arteries.',
+      'Clot formation is driven by Virchow’s triad: venous stasis (immobility, long flights, hospitalization), endothelial injury (surgery, trauma, catheters), and hypercoagulability (cancer, pregnancy, estrogen therapy, inherited thrombophilias).',
+      'Blocking pulmonary blood flow impairs gas exchange and sharply increases resistance against the right ventricle, which can trigger acute right heart strain and circulatory collapse.'
+    ],
+    atypicalPresentations: [
+      'Pregnant and postpartum patients (up to 6–12 weeks after delivery) face markedly elevated clot risk, and mild baseline shortness of breath or leg swelling of pregnancy can mask early PE symptoms.',
+      'Older adults may present primarily with unexplained syncope, sudden confusion, or gradual exertional breathlessness rather than sharp pleuritic chest pain.',
+      'Small peripheral emboli can mimic mild musculoskeletal chest pain, asthma flare, or anxiety, with persistent resting tachycardia (> 100 bpm) as the only early clue.'
+    ],
+    clinicalTreatments: [
+      'Hospital clinicians typically start prompt anticoagulation (such as low-molecular-weight heparin, unfractionated heparin, or direct oral anticoagulants) to halt further clot growth while the body dissolves existing thrombus.',
+      'Emergency teams provide supplemental oxygen and cautious hemodynamic support for low oxygen levels or right heart strain.',
+      'For massive or high-risk PE with shock, specialty teams may discuss systemic thrombolysis ("clot-busters") or catheter-directed thrombectomy/thrombolysis.',
+      'Clinicians generally continue anticoagulation for at least 3–6 months (or longer for unprovoked/recurrent clots or active cancer) and evaluate underlying triggers.'
+    ],
+    complicationsAndOutlook: [
+      'Untreated PE carries high risk of sudden cardiac arrest, acute right ventricular failure, recurrent fatal embolization, and pulmonary infarction.',
+      'Most patients diagnosed and anticoagulated promptly recover steadily over several weeks to months, though a minority develop persistent exertional breathlessness or chronic thromboembolic pulmonary hypertension (CTEPH).',
+      'Follow-up with primary care, hematology, or pulmonology ensures safe anticoagulation duration and monitors recovery of exercise tolerance.'
+    ],
+    prevention: [
+      'During long flights or road trips (> 4 hours), stand and walk periodically, flex calf muscles and ankles while seated, and stay well hydrated.',
+      'After surgery, hospitalization, or childbirth, follow clinician instructions for early ambulation, compression devices, and prescribed short-term preventive blood thinners when indicated.',
+      'Discuss personal or family clot history before starting estrogen-containing contraceptives or hormone therapy, and address modifiable risks like smoking and prolonged sedentariness.'
+    ],
     selfCareAndManagement: [
       'Call 911 if severely short of breath, dizzy, fainting, coughing blood, or having chest pain; do not drive yourself.',
       'If symptoms are milder but PE risk factors are present, have someone take you to the Emergency Department immediately.'
@@ -301,6 +437,33 @@ export const emergencyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Unvaccinated status (meningococcal, pneumococcal, Hib)', 'Congregate living (dorms, barracks)', 'Infants and older adults', 'Immunocompromise or asplenia', 'Recent skull base fracture or neurosurgery'],
     diagnosticWorkup: ['Immediate empiric IV antibiotics & dexamethasone', 'Blood cultures and lumbar puncture (CSF analysis)', 'Head CT before LP if focal deficit, seizure, or altered mentation'],
+    medlinePlusId: 'mp-meningitis',
+    causes: [
+      'Bacterial invasion of the meninges and cerebrospinal fluid—most commonly Streptococcus pneumoniae, Neisseria meningitidis, Group B Streptococcus (newborns), or Listeria monocytogenes (older adults, pregnant, immunocompromised)—triggers intense intracranial inflammation.',
+      'Pathogens typically reach the meninges via the bloodstream (bacteremia) or direct spread from adjacent sinus, middle-ear, or mastoid infections, or after skull trauma/neurosurgery.',
+      'Viral (enteroviruses, herpesviruses) and fungal causes also produce meningitis, though bacterial meningitis progresses far more rapidly and is an immediate life threat.'
+    ],
+    atypicalPresentations: [
+      'Infants and neonates rarely exhibit a stiff neck; instead they present with fever or hypothermia, inconsolable high-pitched crying, poor feeding, lethargy, vomiting, or a bulging fontanelle.',
+      'Older adults and immunocompromised patients often present predominantly with sudden confusion, drowsiness, or subtle fever without prominent headache or classic nuchal rigidity.',
+      'Partially treated meningitis (after recent oral antibiotics for an ear or sinus infection) can blunt fever and classic signs while still causing serious progression.'
+    ],
+    clinicalTreatments: [
+      'Emergency teams administer empiric broad-spectrum IV antibiotics immediately upon suspicion—never delaying therapy while awaiting lumbar puncture or CT results.',
+      'Clinicians frequently give IV dexamethasone before or alongside the first antibiotic dose to reduce brain inflammation and lower neurologic complication risk in suspected pneumococcal meningitis.',
+      'Hospital teams provide close ICU-level monitoring, IV fluids, fever and seizure management, and intracranial pressure support as needed.',
+      'Public health and clinical teams coordinate prophylactic antibiotics for close household or roommate contacts when Neisseria meningitidis is identified.'
+    ],
+    complicationsAndOutlook: [
+      'Without immediate IV antibiotics, bacterial meningitis can rapidly cause fatal septic shock, brain swelling, herniation, strokes, or refractory seizures.',
+      'Even with treatment, survivors can occasionally face lasting complications such as hearing loss, cognitive or memory changes, epilepsy, or limb injury from meningococcemia.',
+      'Prompt emergency care markedly improves survival and neurologic recovery, with inpatient IV antibiotic courses typically lasting 7–21 days depending on the organism.'
+    ],
+    prevention: [
+      'Stay current with CDC-recommended meningitis vaccines: MenACWY and MenB (adolescents, college students, and high-risk groups), pneumococcal vaccines (infants, older adults, chronic conditions), and Hib (routine childhood series).',
+      'Pregnant individuals and older/immunocompromised adults should avoid unpasteurized dairy and high-risk ready-to-eat deli foods to reduce Listeria meningitis risk.',
+      'Close contacts of someone diagnosed with meningococcal meningitis should promptly contact a clinician or health department regarding preventive post-exposure antibiotics.'
+    ],
     selfCareAndManagement: [
       'Suspected meningitis is a true emergency — call 911 or go immediately to the nearest Emergency Department.',
       'Do not wait for all classic symptoms to appear; many patients lack one part of the classic triad.'
@@ -353,6 +516,35 @@ export const emergencyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Type 1 or insulin-treated Type 2 diabetes', 'Missed insulin doses or pump failure', 'Acute infection or illness ("sick days")', 'Sulfonylurea use', 'SGLT2 inhibitor use during fasting/illness'],
     diagnosticWorkup: ['Point-of-care glucose & serum/urine ketones', 'Basic metabolic panel (potassium, anion gap, bicarbonate) and venous blood gas', 'Infection workup & ECG'],
+    medlinePlusId: 'mp-diabetes',
+    causes: [
+      'Severe hypoglycemia occurs when excess insulin or insulin-secreting medications (such as sulfonylureas) outpace carbohydrate intake, heightened physical exertion, alcohol use, or impaired kidney clearance.',
+      'Diabetic ketoacidosis (DKA) develops when severe insulin deficiency forces the body to break down fat into acidic ketones, most often triggered by acute infection, missed insulin doses, insulin pump failure, or newly diagnosed Type 1 diabetes.',
+      'Hyperosmolar hyperglycemic state (HHS) occurs primarily in Type 2 diabetes when profound hyperglycemia (> 600 mg/dL) drives massive osmotic dehydration and confusion without marked ketoacidosis.',
+      'SGLT2 inhibitor medications can precipitate "euglycemic DKA" during fasting, illness, surgery, or dehydration even when blood glucose readings stay below 250 mg/dL.'
+    ],
+    atypicalPresentations: [
+      'People with long-standing diabetes or recurrent low blood sugars can develop hypoglycemia unawareness—losing early shakiness and sweating warnings and progressing directly to confusion, slurred speech, or collapse.',
+      'Pregnant patients with diabetes and individuals taking SGLT2 inhibitors can develop full-blown ketoacidosis with normal or only mildly elevated blood sugars (< 250 mg/dL).',
+      'Children and older adults in DKA or HHS may present predominantly with isolated abdominal pain/vomiting (mimicking gastroenteritis or appendicitis) or sudden delirium mimicking stroke.'
+    ],
+    clinicalTreatments: [
+      'For severe hypoglycemia when a patient cannot safely swallow, emergency teams administer IV dextrose or intramuscular/intranasal glucagon and monitor blood glucose closely—especially for 12–24 hours after sulfonylurea overdoses.',
+      'For DKA and HHS, hospital teams use protocolized IV fluid resuscitation to correct severe dehydration, continuous IV insulin infusion to shut down ketone production, and meticulous potassium/electrolyte replacement.',
+      'Clinicians simultaneously search for and treat underlying triggers such as pneumonia, urinary tract infection, myocardial infarction, or insulin delivery device malfunctions.',
+      'Before discharge, diabetes care teams adjust insulin/medication regimens and review structured sick-day rules and emergency glucagon access.'
+    ],
+    complicationsAndOutlook: [
+      'Untreated severe hypoglycemia can rapidly trigger seizures, coma, cardiac arrhythmias, or permanent neurologic injury; untreated DKA/HHS can lead to fatal electrolyte shifts (hypokalemia/hyperkalemia), shock, venous thrombosis, or cerebral edema (especially in children).',
+      'Most mild-to-moderate hypoglycemic episodes resolve within 15–30 minutes of oral carbohydrates, whereas DKA/HHS typically requires 1–3 days of closely monitored inpatient care.',
+      'Structured follow-up, continuous glucose monitoring (CGM), and sick-day planning significantly lower recurrence risk.'
+    ],
+    prevention: [
+      'Maintain a written diabetes "sick-day plan" with your clinician: never stop basal insulin completely during illness, hydrate actively, and check blood glucose and ketones more frequently.',
+      'Use regular blood glucose monitoring or a continuous glucose monitor (CGM) with low-glucose alerts, and carry fast-acting carbohydrates plus unexpired emergency glucagon if using insulin.',
+      'Review medication adjustments with your clinician before fasting, heavy exercise, surgery, or illness—especially regarding SGLT2 inhibitors and insulin pump backup supplies.',
+      'Educate family members, friends, and coworkers on recognizing hypoglycemia symptoms and administering nasal or injectable glucagon.'
+    ],
     selfCareAndManagement: [
       'Awake & able to swallow with low glucose (< 70 mg/dL): Follow the 15-15 Rule — 15 g fast-acting carbohydrate (4 oz juice/regular soda or glucose tabs), recheck in 15 minutes, repeat if still < 70 mg/dL, then eat a balanced snack.',
       'Unconscious, seizing, or unable to swallow with low sugar: Call 911 immediately and administer prescribed emergency glucagon (nasal or injectable) if available — do NOT put food or liquid into the mouth.',
@@ -407,6 +599,34 @@ export const emergencyArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Possible/early pregnancy or prior ectopic/PID/IUD', 'Age > 60 with vascular disease or smoking (AAA)', 'Anticoagulant or chronic NSAID use (perforated ulcer/bleed)', 'Prior abdominal surgeries (adhesions)'],
     diagnosticWorkup: ['STAT urine/serum pregnancy test (beta-hCG)', 'Hemodynamic assessment, CBC, type & screen, metabolic panel, lipase', 'Pelvic/abdominal ultrasound or CT abdomen/pelvis', 'Emergent surgical or OB/GYN consultation'],
+    medlinePlusId: 'mp-ectopic-pregnancy',
+    causes: [
+      'Ectopic pregnancy occurs when a fertilized egg implants outside the uterine cavity (most commonly a fallopian tube), often linked to prior tubal scarring from pelvic inflammatory disease, endometriosis, prior ectopic pregnancy, or tubal surgery; rupture causes rapid internal hemorrhage.',
+      'Perforated abdominal organs (such as a perforated peptic ulcer, ruptured appendix, or perforated diverticulum) spill digestive contents and bacteria into the peritoneal cavity, triggering chemical and bacterial peritonitis.',
+      'Vascular catastrophes include ruptured abdominal aortic aneurysm (AAA), acute mesenteric ischemia (clot cutting off intestinal blood flow), and twisted organs (ovarian or testicular torsion, bowel volvulus).',
+      'Severe upper or lower GI hemorrhage from bleeding ulcers, esophageal varices, or diverticula can rapidly produce hemorrhagic shock alongside abdominal pain.'
+    ],
+    atypicalPresentations: [
+      'Older adults, immunocompromised patients, and those on chronic corticosteroids frequently have muted abdominal tenderness, minimal rigidity, and absent fever despite life-threatening perforation or bowel ischemia.',
+      'In early ruptured ectopic pregnancy, patients may report light irregular spotting mistaken for a period, or predominantly dizziness, fainting, and referred shoulder-tip pain with surprisingly modest pelvic pain.',
+      'Pregnant patients in the second or third trimester have displaced abdominal organs (for example, the appendix shifts upward toward the right upper abdomen), obscuring classic pain locations.'
+    ],
+    clinicalTreatments: [
+      'Emergency teams prioritize rapid hemodynamic stabilization with large-bore IV access, isotonic fluids, blood product transfusion if bleeding, and immediate surgical or OB/GYN consultation.',
+      'For an unruptured early ectopic pregnancy in stable patients, OB/GYN clinicians may discuss medical management (methotrexate) with serial beta-hCG monitoring; ruptured or unstable ectopic pregnancy requires emergent laparoscopic or open surgery.',
+      'Perforated viscus, strangulated obstruction, or ruptured AAA typically requires emergency operative or endovascular repair alongside broad-spectrum IV antibiotics and bowel rest.',
+      'Clinicians carefully manage pain and nausea in the emergency department while completing diagnostic imaging, as controlled analgesia does not mask true surgical findings.'
+    ],
+    complicationsAndOutlook: [
+      'Delayed treatment of ruptured ectopic pregnancy, AAA, or bowel perforation can rapidly progress to hemorrhagic or septic shock, peritonitis, organ necrosis, and death.',
+      'With rapid emergency intervention, survival rates for ruptured ectopic pregnancy and perforated appendicitis/ulcers are very high, with surgical recovery generally spanning 2–6 weeks.',
+      'Following an ectopic pregnancy, OB/GYN clinicians provide counseling on future early pregnancy ultrasounds because recurrence risk is modestly elevated (~10–15%).'
+    ],
+    prevention: [
+      'Seek early prenatal care and early ultrasound confirmation of intrauterine pregnancy—especially if you have a history of prior ectopic pregnancy, pelvic infection, fertility treatments, or pregnancy with an IUD in place.',
+      'Reduce ectopic risk factors by preventing and promptly treating sexually transmitted infections (chlamydia/gonorrhea) and avoiding tobacco smoking, which impairs fallopian tube motility.',
+      'Follow USPSTF one-time abdominal aortic aneurysm ultrasound screening guidance (men ages 65–75 who have ever smoked) and avoid chronic unmonitored NSAID overuse to lower ulcer perforation risk.'
+    ],
     selfCareAndManagement: [
       'Call 911 immediately if fainting, dizzy, pale/sweaty, vomiting blood, or in severe pain during possible pregnancy.',
       'Do NOT eat or drink anything (NPO) in case emergency surgery is needed.'

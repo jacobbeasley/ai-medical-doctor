@@ -85,6 +85,7 @@ export function searchMedlinePlusInMemory(
   for (const topic of dataset.topics) {
     const titleLow = topic.title.toLowerCase();
     const aliasLow = topic.aliases.join(' ').toLowerCase();
+    const meshLow = (topic.meshHeadings ?? []).join(' ').toLowerCase();
     const groupLow = topic.groups.join(' ').toLowerCase();
     const summaryLow = topic.summary.toLowerCase();
 
@@ -94,12 +95,14 @@ export function searchMedlinePlusInMemory(
     else if (titleLow.includes(q)) score += 40;
 
     if (aliasLow.includes(q)) score += 35;
+    if (meshLow.includes(q)) score += 30;
     if (groupLow.includes(q)) score += 15;
     if (summaryLow.includes(q)) score += 10;
 
     for (const tok of tokens) {
       if (titleLow.includes(tok)) score += 14;
       if (aliasLow.includes(tok)) score += 12;
+      if (meshLow.includes(tok)) score += 10;
       if (groupLow.includes(tok)) score += 5;
       if (summaryLow.includes(tok)) score += 3;
     }

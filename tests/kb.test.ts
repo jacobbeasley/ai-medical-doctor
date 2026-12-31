@@ -8,6 +8,11 @@ import {
   setDrugSafetyDatasetForTests
 } from '../src/lib/kb/drugSafety';
 import {
+  getCachedLabTestById,
+  searchLabTestsInMemory,
+  setLabTestsDatasetForTests
+} from '../src/lib/kb/labTests';
+import {
   getCachedMedlineTopicById,
   getMedlinePlusAssetUrl,
   searchMedlinePlusInMemory,
@@ -19,7 +24,7 @@ import { generateSbarMarkdown } from '../src/lib/utils/exportHandoff';
 import { renderClinicalMarkdown } from '../src/lib/utils/markdown';
 import { analyzeSymptomDifferential, searchMedicalKB } from '../src/lib/kb/search';
 import { CLINICAL_SKILLS } from '../src/lib/kb/skills';
-import type { DrugSafetyDataset, MedlinePlusDataset } from '../src/lib/types/medical';
+import type { DrugSafetyDataset, LabTestsDataset, MedlinePlusDataset } from '../src/lib/types/medical';
 
 describe('Tier 1 Medical Knowledge Base Integrity', () => {
   it('contains at least 66 structured clinical triage monographs with unique IDs', () => {
@@ -39,6 +44,12 @@ describe('Tier 1 Medical Knowledge Base Integrity', () => {
       expect(art.whenToSeekCare.emergency911.length).toBeGreaterThan(0);
       expect(art.whenToSeekCare.emergencyDeptNow.length).toBeGreaterThan(0);
       expect(art.references.length).toBeGreaterThan(0);
+      expect(art.causes?.length ?? 0).toBeGreaterThanOrEqual(2);
+      expect(art.atypicalPresentations?.length ?? 0).toBeGreaterThanOrEqual(2);
+      expect(art.clinicalTreatments?.length ?? 0).toBeGreaterThanOrEqual(2);
+      expect(art.complicationsAndOutlook?.length ?? 0).toBeGreaterThanOrEqual(2);
+      expect(art.prevention?.length ?? 0).toBeGreaterThanOrEqual(2);
+      expect(art.medlinePlusId).toMatch(/^mp-[a-z0-9-]+$/);
     }
   });
 
@@ -128,18 +139,49 @@ describe('Tier 2 Public-Domain NIH MedlinePlus Snapshot', () => {
     expect(html).toContain(`NIH: ${gca.title}`);
     expect(html).toContain(gca.url);
 
-    // get_kb_article includes underlying guideline references
+    // get_kb_article exposes riskFactors, diagnosticWorkup, Tier B educational sections, medlinePlusTopicId, and references
     const toolRes = (await executeClinicalTool(
       'get_kb_article',
-      { article_id: 'acute-coronary-syndrome', sections: ['redFlags'] },
+      { article_id: 'acute-coronary-syndrome' },
       {
         compactMode: false,
         includeProfile: false,
         profile: null,
         serializeProfile: () => ({})
       }
-    )) as { references?: string[] };
+    )) as {
+      references?: string[];
+      riskFactors?: string[];
+      diagnosticWorkup?: string[];
+      causes?: string[];
+      atypicalPresentations?: string[];
+      clinicalTreatments?: string[];
+      complicationsAndOutlook?: string[];
+      prevention?: string[];
+      medlinePlusTopicId?: string;
+    };
     expect(toolRes.references?.length).toBeGreaterThan(0);
+    expect(toolRes.riskFactors?.length).toBeGreaterThan(0);
+    expect(toolRes.diagnosticWorkup?.length).toBeGreaterThan(0);
+    expect(toolRes.causes?.length).toBeGreaterThan(0);
+    expect(toolRes.atypicalPresentations?.length).toBeGreaterThan(0);
+    expect(toolRes.clinicalTreatments?.length).toBeGreaterThan(0);
+    expect(toolRes.complicationsAndOutlook?.length).toBeGreaterThan(0);
+    expect(toolRes.prevention?.length).toBeGreaterThan(0);
+    expect(toolRes.medlinePlusTopicId).toBe('mp-heart-attack');
+
+    // Verify ZERO broken Tier 1 -> Tier 2 medlinePlusId cross-links
+    const mpIdSet = new Set(dataset.topics.map((t) => t.id));
+    const brokenMpLinks = MEDICAL_ARTICLES.filter(
+      (a) => a.medlinePlusId && !mpIdSet.has(a.medlinePlusId)
+    ).map((a) => `${a.id}->${a.medlinePlusId}`);
+    expect(brokenMpLinks).toEqual([]);
+
+    // Verify MedlinePlus preserves MeSH headings, structured headings, and curated NIH resources
+    const heartTopic = dataset.topics.find((t) => t.id === 'mp-heart-attack');
+    expect(heartTopic?.meshHeadings?.length).toBeGreaterThan(0);
+    expect(heartTopic?.resources?.length).toBeGreaterThan(0);
+    expect(heartTopic?.summary).toContain('## ');
 
     // SBAR Markdown export includes Sources & Clinical References Consulted
     const session = createNewSession(false, 'Eval Citation Session');
@@ -175,12 +217,12 @@ describe('Tier 2 Public-Domain NIH MedlinePlus Snapshot', () => {
     )) as { checklist?: string[] };
     expect(skillRes.checklist?.length).toBeGreaterThanOrEqual(9);
 
-    // Tier 3 Public-Domain OpenFDA Drug Safety Index
+    // Tier 3 Public-Domain OpenFDA Drug Safety Index (expanded 400+ drugs)
     const drugPath = path.resolve(process.cwd(), 'public/data/drug-safety.json');
     expect(fs.existsSync(drugPath)).toBe(true);
     const drugDataset = JSON.parse(fs.readFileSync(drugPath, 'utf8')) as DrugSafetyDataset;
     setDrugSafetyDatasetForTests(drugDataset);
-    expect(drugDataset.count).toBeGreaterThanOrEqual(140);
+    expect(drugDataset.count).toBeGreaterThanOrEqual(350);
 
     const eliquis = searchDrugSafetyInMemory(drugDataset, 'Eliquis', 3)[0];
     expect(eliquis).toBeDefined();
@@ -191,9 +233,35 @@ describe('Tier 2 Public-Domain NIH MedlinePlus Snapshot', () => {
     const drugHtml = renderClinicalMarkdown(`Check [[drug:${eliquis.id}]] warnings.`);
     expect(drugHtml).toContain(`FDA: ${eliquis.genericName}`);
 
-    const session = createNewSession(false, 'Drug Citation Test');
+    // Tier 4 Public-Domain NIH MedlinePlus Lab Tests Index
+    const labPath = path.resolve(process.cwd(), 'public/data/lab-tests.json');
+    expect(fs.existsSync(labPath)).toBe(true);
+    const labDataset = JSON.parse(fs.readFileSync(labPath, 'utf8')) as LabTestsDataset;
+    setLabTestsDatasetForTests(labDataset);
+    expect(labDataset.count).toBeGreaterThanOrEqual(200);
+
+    const kTest = searchLabTestsInMemory(labDataset, 'K+', 3)[0];
+    expect(kTest).toBeDefined();
+    expect(kTest.title.toLowerCase()).toContain('potassium');
+    expect(kTest.whatResultsMean.length).toBeGreaterThan(100);
+    expect(getCachedLabTestById(kTest.id)?.url).toMatch(/^https:\/\/medlineplus\.gov\/lab-tests\//);
+
+    const labToolRes = (await executeClinicalTool(
+      'lookup_lab_test',
+      { query: 'troponin' },
+      { compactMode: false, includeProfile: false, profile: null, serializeProfile: () => ({}) }
+    )) as { count?: number; matches?: Array<{ id: string; title: string; whatResultsMean: string }> };
+    expect(labToolRes.count).toBeGreaterThan(0);
+    expect(labToolRes.matches?.[0].title.toLowerCase()).toContain('troponin');
+
+    const labHtml = renderClinicalMarkdown(`Discuss [[lab:${kTest.id}]] with your clinician.`);
+    expect(labHtml).toContain(`Lab: ${kTest.title}`);
+
+    const session = createNewSession(false, 'Drug & Lab Citation Test');
     session.chart.citedDrugIds = [eliquis.id];
+    session.chart.citedLabIds = [kTest.id];
     const sbar = generateSbarMarkdown(session, null);
     expect(sbar).toContain(eliquis.dailymedUrl);
+    expect(sbar).toContain(kTest.url);
   });
 });

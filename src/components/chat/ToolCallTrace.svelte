@@ -23,6 +23,8 @@
         return { icon: '📚', label: 'Read Full NIH MedlinePlus Topic' };
       case 'lookup_medication_safety':
         return { icon: '💊', label: 'FDA Drug Safety Lookup' };
+      case 'lookup_lab_test':
+        return { icon: '🧪', label: 'NIH Lab Test Lookup' };
       case 'load_clinical_skill':
         return { icon: '📋', label: 'Loaded Nursing Skill' };
       case 'check_symptom_differential':
@@ -58,7 +60,8 @@
     if (
       tc.name === 'search_medical_kb' ||
       tc.name === 'search_medlineplus' ||
-      tc.name === 'lookup_medication_safety'
+      tc.name === 'lookup_medication_safety' ||
+      tc.name === 'lookup_lab_test'
     ) {
       return `${r.count ?? 0} match(es)`;
     }
@@ -115,6 +118,17 @@
     return r.matches
       .filter((m): m is { id: string; genericName: string; dailymedUrl: string } =>
         Boolean(m && typeof m.id === 'string' && typeof m.genericName === 'string')
+      )
+      .slice(0, 3);
+  }
+
+  function getLabMatches(tc: ToolCallRecord): Array<{ id: string; title: string; url: string }> {
+    if (tc.name !== 'lookup_lab_test' || !tc.result || typeof tc.result !== 'object') return [];
+    const r = tc.result as { matches?: Array<{ id?: string; title?: string; url?: string }> };
+    if (!Array.isArray(r.matches)) return [];
+    return r.matches
+      .filter((m): m is { id: string; title: string; url: string } =>
+        Boolean(m && typeof m.id === 'string' && typeof m.title === 'string')
       )
       .slice(0, 3);
   }
@@ -224,6 +238,26 @@
                     class="btn btn-sm"
                   >
                     FDA / DailyMed ↗
+                  </a>
+                {/if}
+              {/each}
+            {:else if tc.name === 'lookup_lab_test'}
+              {#each getLabMatches(tc) as lMatch}
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onclick={() => appState.openLabTest(lMatch.id, true)}
+                >
+                  🧪 {lMatch.title} (Wiki)
+                </button>
+                {#if lMatch.url}
+                  <a
+                    href={lMatch.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-sm"
+                  >
+                    NIH ↗
                   </a>
                 {/if}
               {/each}

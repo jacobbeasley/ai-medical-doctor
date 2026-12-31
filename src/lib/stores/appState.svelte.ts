@@ -1,7 +1,7 @@
 import { getLocalStorage, safeReadJSON, safeWriteJSON, STORAGE_KEYS } from './storage';
 
 export type AppTab = 'chat' | 'wiki' | 'profile';
-export type WikiSubView = 'protocols' | 'medlineplus' | 'drugs' | 'skills' | 'calculators';
+export type WikiSubView = 'protocols' | 'medlineplus' | 'drugs' | 'labs' | 'skills' | 'calculators';
 export type ThemeMode = 'light' | 'dark';
 
 export const CONSENT_VERSION = '1.0';
@@ -53,6 +53,7 @@ class AppStateStore {
   selectedArticleId = $state<string>('acute-pharyngitis');
   selectedMedlineId = $state<string | null>(null);
   selectedDrugId = $state<string | null>(null);
+  selectedLabTestId = $state<string | null>(null);
   selectedCalculatorId = $state<string>('centor');
   cameFromChat = $state<boolean>(false);
 
@@ -194,6 +195,21 @@ class AppStateStore {
     this.scrollToTop();
   }
 
+  openLabTest(labId?: string, fromChat = false): void {
+    this.cameFromChat = fromChat;
+    if (labId) this.selectedLabTestId = labId;
+    this.wikiSubView = 'labs';
+    this.activeTab = 'wiki';
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(
+        null,
+        '',
+        labId ? `#/wiki/labs/${labId}` : '#/wiki/labs'
+      );
+    }
+    this.scrollToTop();
+  }
+
   openWikiSkills(fromChat = false): void {
     this.cameFromChat = fromChat;
     this.wikiSubView = 'skills';
@@ -240,6 +256,9 @@ class AppStateStore {
       } else if (sub === 'drugs') {
         this.wikiSubView = 'drugs';
         if (parts[2]) this.selectedDrugId = parts[2];
+      } else if (sub === 'labs') {
+        this.wikiSubView = 'labs';
+        if (parts[2]) this.selectedLabTestId = parts[2];
       } else if (sub && sub !== 'protocols') {
         this.wikiSubView = 'protocols';
         this.selectedArticleId = sub;

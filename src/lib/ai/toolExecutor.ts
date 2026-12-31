@@ -1,6 +1,7 @@
 import { getArticleById } from '../kb';
 import { runClinicalCalculator } from '../kb/calculators';
 import { lookupMedicationSafety } from '../kb/drugSafety';
+import { lookupLabTest } from '../kb/labTests';
 import { getMedlinePlusTopicById, MEDLINEPLUS_ATTRIBUTION, searchMedlinePlus } from '../kb/medlinePlus';
 import { evaluateRedFlags, extractProfileRiskFlags } from '../kb/redFlags';
 import { analyzeSymptomDifferential, searchMedicalKB } from '../kb/search';
@@ -39,7 +40,7 @@ export interface ToolExecutionContext {
   onRedFlagAlerts?: (alerts: RedFlagAlert[]) => void;
   onCalculatorResult?: (result: CalculatorResult) => void;
   onChartPatch?: (patch: ChartPatch) => void;
-  onCitation?: (kind: 'kb' | 'mp' | 'drug', id: string) => void;
+  onCitation?: (kind: 'kb' | 'mp' | 'drug' | 'lab', id: string) => void;
   onMemoryProposal?: (proposal: MemoryProposal) => void;
 }
 
@@ -101,6 +102,27 @@ export async function executeClinicalTool(
       if (include('redFlags')) out.redFlags = article.redFlags;
       if (include('historyQuestions')) out.historyQuestions = article.historyQuestions;
       if (include('differentials')) out.differentialDiagnoses = article.differentialDiagnoses;
+      if (include('riskFactors') && article.riskFactors?.length) {
+        out.riskFactors = article.riskFactors;
+      }
+      if (include('workup') && article.diagnosticWorkup?.length) {
+        out.diagnosticWorkup = article.diagnosticWorkup;
+      }
+      if (include('causes') && article.causes?.length) {
+        out.causes = article.causes;
+      }
+      if (include('atypical') && article.atypicalPresentations?.length) {
+        out.atypicalPresentations = article.atypicalPresentations;
+      }
+      if (include('treatments') && article.clinicalTreatments?.length) {
+        out.clinicalTreatments = article.clinicalTreatments;
+      }
+      if (include('complications') && article.complicationsAndOutlook?.length) {
+        out.complicationsAndOutlook = article.complicationsAndOutlook;
+      }
+      if (include('prevention') && article.prevention?.length) {
+        out.prevention = article.prevention;
+      }
       if (include('selfCare')) {
         out.selfCareAndManagement = article.selfCareAndManagement;
         out.contraindicationsAndCautions = article.contraindicationsAndCautions;
@@ -108,6 +130,7 @@ export async function executeClinicalTool(
       if (include('whenToSeekCare')) out.whenToSeekCare = article.whenToSeekCare;
       if (include('pearls')) out.clinicalPearls = article.clinicalPearls;
       if (article.calculators?.length) out.calculators = article.calculators;
+      if (article.medlinePlusId) out.medlinePlusTopicId = article.medlinePlusId;
       if (article.references?.length) out.references = article.references;
 
       return out;
@@ -157,8 +180,11 @@ export async function executeClinicalTool(
           title: topic.title,
           aliases: topic.aliases,
           groups: topic.groups,
+          primaryInstitute: topic.primaryInstitute,
+          meshHeadings: topic.meshHeadings,
           summary: topic.summary,
           relatedTopics: topic.relatedTopics,
+          resources: topic.resources,
           url: topic.url
         };
       } catch (err) {
@@ -198,6 +224,39 @@ export async function executeClinicalTool(
       } catch (err) {
         return {
           error: `FDA drug safety dataset unavailable right now (${err instanceof Error ? err.message : 'fetch failed'}).`
+        };
+      }
+    }
+
+    case 'lookup_lab_test': {
+      const query = String(args.query ?? '');
+      const parsedLimit = coerceOptionalNumber(args.limit) ?? 2;
+      const limit = Math.max(1, Math.min(ctx.compactMode ? 2 : 4, Math.round(parsedLimit)));
+      try {
+        const res = await lookupLabTest(query, limit);
+        for (const t of res.matches.slice(0, 2)) {
+          ctx.onCitation?.('lab', t.id);
+        }
+        return {
+          attribution: res.attribution,
+          count: res.matches.length,
+          matches: res.matches.map((t) => ({
+            id: t.id,
+            citationToken: `[[lab:${t.id}]]`,
+            title: t.title,
+            aliases: t.aliases,
+            whatIsIt: ctx.compactMode ? t.whatIsIt.slice(0, 400) : t.whatIsIt,
+            usedFor: t.usedFor,
+            whyNeeded: ctx.compactMode ? t.whyNeeded.slice(0, 400) : t.whyNeeded,
+            whatResultsMean: ctx.compactMode ? t.whatResultsMean.slice(0, 900) : t.whatResultsMean,
+            preparation: t.preparation || undefined,
+            extraNotes: t.extraNotes || undefined,
+            url: t.url
+          }))
+        };
+      } catch (err) {
+        return {
+          error: `NIH Lab Tests dataset unavailable right now (${err instanceof Error ? err.message : 'fetch failed'}).`
         };
       }
     }

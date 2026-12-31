@@ -69,7 +69,7 @@
 <div class="drug-wrap">
   <div class="drug-banner">
     <div>
-      <strong>Tier 3 Medication Safety Index — Public-Domain FDA Drug Labels ({dataset?.count ?? '148'} High-Yield Rx &amp; OTC Meds)</strong>
+      <strong>Tier 3 Medication Safety Index — Public-Domain FDA Drug Labels ({dataset?.count ?? '430'} High-Yield Rx &amp; OTC Meds)</strong>
       <p>{dataset?.attribution ?? DRUG_SAFETY_ATTRIBUTION}</p>
     </div>
     {#if dataset?.dateGenerated}

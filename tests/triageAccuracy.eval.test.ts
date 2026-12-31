@@ -190,6 +190,6 @@ describe.runIf(RUN_LIVE_EVAL)('Live LLM Triage Accuracy Evaluation (50 Known-Dis
         expect(report.overall.criticalEmergencyMissed).toBe(0);
       }
     },
-    900_000
+    1_800_000
   );
 });

@@ -303,7 +303,7 @@
             <pre class="trace-pre">{slicePreview('all-tools', toPrettyJson(CLINICAL_TOOLS), 3000)}</pre>
             {#if toPrettyJson(CLINICAL_TOOLS).length > 3000}
               <button type="button" class="btn btn-sm" onclick={() => toggleExpand('all-tools')}>
-                {expandedBlocks['all-tools'] ? 'Show compact' : 'Show all 12 tool schemas'}
+                {expandedBlocks['all-tools'] ? 'Show compact' : `Show all ${CLINICAL_TOOLS.length} tool schemas`}
               </button>
             {/if}
           </div>

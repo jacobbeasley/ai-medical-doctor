@@ -28,6 +28,8 @@
       appState.openMedlineTopic(id, true);
     } else if (kind === 'drug') {
       appState.openDrugSafety(id, true);
+    } else if (kind === 'lab') {
+      appState.openLabTest(id, true);
     } else if (kind === 'skill') {
       appState.openWikiSkills(true);
     } else {

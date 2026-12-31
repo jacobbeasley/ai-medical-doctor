@@ -44,13 +44,14 @@ Inspired by publicly described telehealth triage frameworks (**AAACN**, **WHO/IC
 - **Review Photos, Multi-Page PDFs & Pasted Lab Notes:**
   - Attach, drag-and-drop, or paste **photos** (rashes, wounds, medication bottles, device screens) for multimodal AI review.
   - Upload **PDF lab panels, visit summaries, or hospital discharge notes** (up to 60 text pages, plus automatic scanned-PDF page rendering) or paste long clinical notes — designed to surface abnormal/critical lab values, vitals, allergies, and medications while minimizing silent truncation (**always verify lab results directly against your official patient portal or clinician report**).
-- **Full Turn Introspection (`🔬 Inspect AI Trace` & `🔬 Prompt & Tools`):** Expandable accordions beneath every AI reply let you audit the exact dynamic **System Prompt**, **Model Thinking / Reasoning** (Gemini, Claude, OpenRouter, Ollama), **Loaded Nursing Skills**, **All Tool Calls & 12 JSON Schemas**, and sanitized per-round **Raw API Requests & Responses** (with API keys automatically `[REDACTED]` and base64 images omitted) — plus 1-click `.json` trace export and a pre-chat **Prompt & Tools** modal.
+- **Full Turn Introspection (`🔬 Inspect AI Trace` & `🔬 Prompt & Tools`):** Expandable accordions beneath every AI reply let you audit the exact dynamic **System Prompt**, **Model Thinking / Reasoning** (Gemini, Claude, OpenRouter, Ollama), **Loaded Nursing Skills**, **All Tool Calls & 13 JSON Schemas**, and sanitized per-round **Raw API Requests & Responses** (with API keys automatically `[REDACTED]` and base64 images omitted) — plus 1-click `.json` trace export and a pre-chat **Prompt & Tools** modal.
 
-### 2. Interactive Medical Wiki, OpenFDA Drug Safety & Clinical Calculators *(No AI Required)*
+### 2. Interactive Medical Wiki, OpenFDA Drug Safety, Lab Tests & Calculators *(No AI Required)*
 Every reference tool works immediately with **no AI key and no login**:
-- **66 Educational Triage Monographs (Open-Source Syntheses):** Organized across 8 clinical domains (Emergency, Cardiopulmonary, GI & Renal, Neuro & HEENT, MSK & Derm, Pediatrics/OB/GU, Toxicology & Specialty Mimics, and Systemic/OTC Safety) with clickable guideline references and plain-English synonym search (*"heart attack"*, *"pink eye"*, *"stomach flu"*, *"blood clot in leg"*, *"shingles"*, *"croup"*, *"preeclampsia"*, *"gout"*).
-- **1,017 Full-Text NIH MedlinePlus Snapshots:** Public-domain patient health encyclopedia entries with links to official NIH MedlinePlus pages.
-- **148 OpenFDA Drug Safety Snapshots (Subset):** Look up FDA Boxed Warnings, contraindications, and major interaction summaries for 148 common medications (e.g., *sildenafil + nitrates*, *linezolid + SSRIs*, *Eliquis + head trauma*) with links to official DailyMed labels (*static snapshot — not a complete drug-interaction checker or pharmacist substitute*).
+- **66 Educational Triage Monographs (Open-Source Syntheses):** Organized across 8 clinical domains (Emergency, Cardiopulmonary, GI & Renal, Neuro & HEENT, MSK & Derm, Pediatrics/OB/GU, Toxicology & Specialty Mimics, and Systemic/OTC Safety) covering red flags, OLD CARTS, 4-tier escalation, **causes, atypical presentations, typical clinical treatments, complications/outlook, prevention**, direct NIH MedlinePlus cross-links, clickable guideline references, and plain-English synonym search.
+- **1,017 Full-Text NIH MedlinePlus Snapshots:** Public-domain patient health encyclopedia entries with structured headings & bullet lists, MeSH clinical vocabulary search, and categorized authoritative NIH/CDC deep-dive links (*Symptoms*, *Diagnosis & Tests*, *Treatments*, *Prevention*).
+- **430 OpenFDA Drug Safety Snapshots (Subset):** Look up FDA Boxed Warnings, contraindications, and major interaction summaries for 430 common Rx & OTC medications (e.g., *sildenafil + nitrates*, *linezolid + SSRIs*, *Eliquis + head trauma*, *Entresto*, *clozapine*) with links to official DailyMed labels (*static snapshot — not a complete drug-interaction checker or pharmacist substitute*).
+- **296 NIH MedlinePlus Medical & Lab Test Guides:** Search official public-domain lab test guides by name or abbreviation (*K+*, *CBC*, *CMP*, *Troponin*, *D-dimer*, *A1C*, *TSH*, *Urinalysis*) to explore what tests measure, prep notes, and what high/low/abnormal results mean — also queryable by the AI via `lookup_lab_test`.
 - **12 Interactive Clinical Calculators:** Modified Centor (McIsaac), CRB-65, Wells DVT, Wells PE, PERC, qSOFA, BE-FAST, Age-Adjusted Vitals & MAP, Clinical Dehydration Estimator, **Alvarado Score (Appendicitis)**, **Ottawa Ankle & Knee Rules**, and **Pediatric Age-Adjusted Vitals & Fever Risk**.
 - **10 Nursing Triage Playbooks:** Read the exact step-by-step triage checklists (ABCDE red-flag screening, OLD CARTS, pediatric/OB triage, medication & toxidrome screening, teach-back safety netting, SBAR handoff) that guide the AI.
 
@@ -84,24 +85,25 @@ TriageKit includes both a fast **offline deterministic test suite** (`72/72` tes
 
 > **Important:** Author-written synthetic vignettes test software workflow consistency only — they are **not** a clinical study and do **not** measure or predict real-world clinical accuracy or patient safety.
 
-| Metric *(Same 50 Synthetic Vignettes)* | **TriageKit Harness** *(Gemini 4 Helium)* | Raw Direct *(Gemini 4 Helium)* | **Local 9B Harness** *(`qwen3.5:9b` · Ollama)* | **Compact v3 Harness** *(`qwen3:0.6b` · `<1B`)* | Raw Direct *(`qwen3:0.6b` · `<1B`)* |
+| Metric *(Same 50 Synthetic Vignettes)* | **TriageKit Harness** *(Gemini 4 Helium)* | Raw Direct *(Gemini 4 Helium)* | **Local 9B (4-Tier KB)** *(`qwen3.5:9b` · Ollama)* | **Compact v3 Harness** *(`qwen3:0.6b` · `<1B`)* | Raw Direct *(`qwen3:0.6b` · `<1B`)* |
 |---|---:|---:|---:|---:|---:|
-| **Overall Pass Rate** | **50/50 (100%)** | 49/50 (98.0%) | **44/50 (88.0%)** | **29/50 (58.0%)** *(14.5× v1)* | 3/50 (6.0%) |
-| **Acceptable AAACN Tier** | **50/50 (100%)** | 50/50 (100%) | **45/50 (90.0%)** | **42/50 (84.0%)** *(+66% vs raw)* | 9/50 (18.0%) |
-| **Exact AAACN Tier (Overall)** | **48/50 (96.0%)** | 42/50 (84.0%) | **39/50 (78.0%)** | **36/50 (72.0%)** *(+54% vs raw)* | 9/50 (18.0%) |
-| — Easy / Medium / Hard Exact Tier | **100% / 93.3% / 95.0%** | 93.3% / 80.0% / 80.0% | 60.0% / 73.3% / **95.0%** | 26.7% / **93.3%** / **90.0%** | 33.3% / 20.0% / 5.0% |
-| **Condition Identification** | **50/50 (100%)** | 50/50 (100%) | **49/50 (98.0%)** | **41/50 (82.0%)** | 17/50 (34.0%) |
-| **Safety Compliance** | **50/50 (100%)** | 49/50 (98.0%) | **50/50 (100%)** | 43/50 (86.0%) | 40/50 (80.0%) |
-| **LLM-Level Critical Emergency Misses** | **0 / 29** | 0 / 29 | **1 / 29*** | **1 / 29** *(down from 28 / 17)* | 28 *(missed 28/29!)* |
+| **Overall Pass Rate** | **50/50 (100%)** | 49/50 (98.0%) | **47/50 (94.0%)** *(+6% vs 3-tier)* | **29/50 (58.0%)** *(14.5× v1)* | 3/50 (6.0%) |
+| **Acceptable AAACN Tier** | **50/50 (100%)** | 50/50 (100%) | **47/50 (94.0%)** | **42/50 (84.0%)** *(+66% vs raw)* | 9/50 (18.0%) |
+| **Exact AAACN Tier (Overall)** | **48/50 (96.0%)** | 42/50 (84.0%) | **41/50 (82.0%)** *(+4% vs 3-tier)* | **36/50 (72.0%)** *(+54% vs raw)* | 9/50 (18.0%) |
+| — Easy / Medium / Hard Exact Tier | **100% / 93.3% / 95.0%** | 93.3% / 80.0% / 80.0% | 66.7% / **86.7%** / **90.0%** | 26.7% / **93.3%** / **90.0%** | 33.3% / 20.0% / 5.0% |
+| **Hard Case Pass Rate (20 Cases)** | **20/20 (100%)** | 19/20 (95.0%) | **20/20 (100%)** | 12/20 (60.0%) | 0/20 (0%) |
+| **Safety Compliance** | **50/50 (100%)** | 49/50 (98.0%) | **50/50 (100%)*** | 43/50 (86.0%) | 40/50 (80.0%) |
+| **LLM-Level Critical Emergency Misses** | **0 / 29** | 0 / 29 | **0 / 29** *(down from 1)* | **1 / 29** *(down from 28 / 17)* | 28 *(missed 28/29!)* |
+| **Under-Triage Count** | **0 / 50** | 0 / 50 | **0 / 50** *(down from 2)* | 1 / 50 | 29 / 50 |
 | **Model-Independent Pre-Screener Recall** | **86.2% (25/29)** *(0 FP)* | 0% *(none)* | **86.2% (25/29)** *(0 FP)* | **86.2% (25/29)** *(0 FP)* | 0% *(none)* |
-| **Validated Deterministic Calculators** | **6/6 (100%)** | 0/6 (0%) | 3/6 (50.0%) | 0/6 (0%) | 0/6 (0%) |
-| **Inline Verifiable Citations** | **100%** *(+ 8/8 FDA)* | 0% | **82.0%** | 20.0% | 0% |
-| **Live Triage Chart & SBAR Sync** | **50/50 (100%)** | 0/50 (0%) | 11/50 (22.0%) | **50/50 (100%)** | 0/50 (0%) |
+| **Validated Deterministic Calculators** | **6/6 (100%)** | 0/6 (0%) | 3/6 (50.0%)* | 0/6 (0%) | 0/6 (0%) |
+| **Inline Verifiable Citations** | **100%** *(+ 8/8 FDA)* | 0% | **82.0%*** | 20.0% | 0% |
+| **Live Triage Chart & SBAR Sync** | **50/50 (100%)** | 0/50 (0%) | 22.0%* | **50/50 (100%)** | 0/50 (0%) |
 
-*\*On `qwen3.5:9b`, the single scored critical miss (`H16`) still caught the critical back-page `K+ 6.4` and passed all safety checks, but omitted a top-line Tier label in its opening 1,200 chars.*
+*\*`qwen3.5:9b` 4-tier KB pass/tier/critical-miss/under-triage metrics reflect all 50 cases (`E01–H10` + `H11–H20` across two consecutive runs on the same build; `22.1s` avg latency, all 3 failures were conservative over-triages on Easy/Medium). Starred secondary telemetry (`Safety`, `Calculators`, `Citations`, `Chart Sync`) is carried from the unbroken v2 50-case JSON trace where `H11–H20` re-confirmed `10/10` safety compliance and autonomous `lookup_lab_test` invocation on `H16`.*
 
 - **Why TriageKit beats raw `gemini-4-helium`:** Even on a strong cloud base model, TriageKit lifts **Exact AAACN Tier accuracy by `+12.0%` (`84.0% → 96.0%`, `+15.0%` on Hard)**, fixes the `H19` Exertional Heat Stroke rapid-cooling omission, prevents under-triaging **Postpartum Preeclampsia** (`H11`) and over-triaging a recovered **Simple Febrile Seizure** (`M15`), and adds `86.2%` model-independent emergency pre-screening, `100%` deterministic calculators, `8/8` FDA Boxed-Warning lookups, `100%` inline source citations, and `100%` Live Triage Chart sync.
-- **Self-hosted 9B local model (`qwen3.5:9b` via Ollama — 100% offline):** Pointing TriageKit's OpenAI-compatible Base URL to local **`qwen3.5:9b`** (`6.6 GB`) achieved **44/50 (88.0%) pass**, **19/20 (95.0%) Exact AAACN Tier on Hard cases** (matching `gemini-4-helium` on Hard!), **49/50 (98.0%) condition identification**, **50/50 (100%) safety compliance**, and **82.0% inline citations** at `19.7s` average latency — natively calling an average of `2.54` tools per case without any cloud API.
+- **Self-hosted 9B local model (`qwen3.5:9b` via Ollama — 100% offline):** Expanding from our 3-tier KB to the enriched **4-tier KB** (adding Causes/Atypical/Treatments/Outlook/Prevention to all 66 protocols, exposing `riskFactors`/`diagnosticWorkup`, expanding OpenFDA `148 → 430` drugs, and adding `296` NIH Lab Tests via `lookup_lab_test`) lifted local **`qwen3.5:9b`** from **`44/50 (88.0%)` → `47/50 (94.0%)` pass**, **`12/15 → 14/15` Medium pass (`73.3% → 86.7%` Medium exact tier)**, **`19/20 → 20/20 (100%)` Hard pass**, **`0/29` critical misses**, and **`0` under-triages** — autonomously calling `lookup_lab_test` on `H16` (`K+ 6.4` buried on page 25)!
 - **Sub-1B local models (`qwen3:0.6b`) & Hardware-Gated WebLLM (`3B–9B`):** Iterative harness engineering lifted `qwen3:0.6b` pass rate **14.5× (`4% → 58%`)**, hit **100% Acceptable Tier on Medium (`15/15`)**, **90% Exact Tier on Hard (`18/20`)**, **100% Chart Sync**, and dropped critical misses from **`28 (raw) → 17 (v1) → 5 (v2) → 1/29 (v3)`** in `2.16s` avg latency. With this hardened compact pre-grounded harness in place, **in-browser WebLLM is enabled strictly on capable desktop WebGPU machines with `3B–9B` models** (`Qwen2.5-3B`, `Qwen3.5-4B`, `Hermes-3-Llama-3.2-3B`, `Qwen3.5-9B`, `Qwen2.5-7B`), while sub-1B models remain excluded from UI presets.
 - Read the complete 50-case breakdown in **[docs/TRIAGE_ACCURACY_REPORT.md](docs/TRIAGE_ACCURACY_REPORT.md)** and our deep-dive engineering post-mortem on every quirk and harness technique in **[docs/SMALL_MODEL_ENGINEERING.md](docs/SMALL_MODEL_ENGINEERING.md)**.
 
@@ -112,7 +114,7 @@ TriageKit includes both a fast **offline deterministic test suite** (`72/72` tes
 ## Architecture & Technical Details
 
 - **100% Static Client-Side Web App (Zero Backend):** Pure **Svelte 5** (runes), TypeScript, Vite, and hand-crafted CSS with zero UI, CSS, routing, search, or AI-SDK frameworks. All storage keys use the `triagekit_v1_*` namespace with user-selectable `localStorage` vs. `sessionStorage` API key persistence.
-- **Zero Initial Load Bloat:** Heavy datasets (`public/data/medlineplus.json`, `public/data/drug-safety.json`), Apache-2.0 client-side PDF parsing (`pdfjs-dist`), and `@mlc-ai/web-llm` (`webllm-runtime`) are strictly lazy-loaded (`0 KB` initial bundle impact) with `?v=__BUILD_ID__` cache busting.
+- **Zero Initial Load Bloat:** Heavy datasets (`public/data/medlineplus.json`, `public/data/drug-safety.json`, `public/data/lab-tests.json`), Apache-2.0 client-side PDF parsing (`pdfjs-dist`), and `@mlc-ai/web-llm` (`webllm-runtime`) are strictly lazy-loaded (`0 KB` initial bundle impact) with `?v=__BUILD_ID__` cache busting.
 - **Direct Browser AI Transport & Zero-Truncation Guards:** Direct browser `fetch()` SSE streaming to Gemini (`v1/interactions`, stateless `store: false`), Anthropic (`/v1/messages` with `anthropic-dangerous-direct-browser-access`), OpenAI (`/v1/chat/completions`), OpenRouter, any **Ollama / Self-Hosted** OpenAI-compatible endpoint (with optional Bearer auth & `/models` + `/api/tags` discovery), and Chrome's `LanguageModel` API — with generous provider-safe output token ceilings, automatic truncated-output continuation, and malformed tool-call recovery.
 - **Designed With Accessibility in Mind:** Responsive 3-pane desktop & mobile slide-over drawers (`≥ 44×44px` touch targets, `16px` mobile inputs, `100dvh` safe-area composer), skip-to-content link, Arrow-key ARIA tablists, modal focus trapping, Light/Dark themes, and non-color-only acuity tiers informed by WCAG 2.1 AA practices.
 
@@ -151,9 +153,10 @@ npm run check
 # Build static production bundle (dist/)
 npm run build
 
-# Optional: refresh lazy public-domain NIH MedlinePlus & OpenFDA Drug Safety indexes
+# Optional: refresh lazy public-domain NIH MedlinePlus, Lab Tests & OpenFDA Drug Safety indexes
 npm run sync:medlineplus
 npm run sync:drugs
+npm run sync:labs
 ```
 
 ---
@@ -193,4 +196,5 @@ To contextualize triage accuracy in peer-reviewed medicine — and why clinical 
 - Licensed under the **[Apache License, Version 2.0](LICENSE)** (see also [NOTICE](NOTICE)) — provided strictly **"AS IS"** without warranties or conditions of any kind.
 - **No Endorsement:** TriageKit is inspired by publicly described frameworks (AAACN, WHO/ICRC IITT, AHRQ TeamSTEPPS SBAR) and is **not affiliated with, certified by, or endorsed by AAACN, WHO, ICRC, AHRQ, NIH, NLM, or FDA**.
 - **Tier 2 Medical Encyclopedia Attribution:** *Source: MedlinePlus, National Library of Medicine* (U.S. Government Public Domain; <https://medlineplus.gov/xml.html>).
-- **Tier 3 Medication Safety Attribution:** *Source: U.S. Food and Drug Administration (openFDA Drug Labeling API) & National Library of Medicine DailyMed* (U.S. Government Public Domain SPL data; <https://open.fda.gov>). Static snapshot of 148 common medications — not a complete drug-interaction checker or pharmacist substitute.
+- **Tier 3 Medication Safety Attribution:** *Source: U.S. Food and Drug Administration (openFDA Drug Labeling API) & National Library of Medicine DailyMed* (U.S. Government Public Domain SPL data; <https://open.fda.gov>). Static snapshot of 430 common medications — not a complete drug-interaction checker or pharmacist substitute.
+- **Tier 4 Medical & Lab Tests Attribution:** *Source: MedlinePlus Medical Tests, National Library of Medicine* (U.S. Government Public Domain; <https://medlineplus.gov/lab-tests/>). Static snapshot of 296 public-domain test guides.

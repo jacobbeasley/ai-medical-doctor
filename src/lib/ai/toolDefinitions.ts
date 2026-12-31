@@ -42,7 +42,7 @@ export const CLINICAL_TOOLS: ToolDefinition[] = [
   {
     name: 'get_kb_article',
     description:
-      'Retrieve full details or specific sections of a Tier 1 medical triage monograph by article_id.',
+      'Retrieve full details or specific sections of a Tier 1 medical triage monograph by article_id (including risk factors, workup, causes, atypical presentations, typical clinical treatments, complications/outlook, prevention, and matching NIH MedlinePlus topic ID).',
     parameters: {
       type: 'object',
       properties: {
@@ -60,6 +60,13 @@ export const CLINICAL_TOOLS: ToolDefinition[] = [
               'redFlags',
               'historyQuestions',
               'differentials',
+              'riskFactors',
+              'workup',
+              'causes',
+              'atypical',
+              'treatments',
+              'complications',
+              'prevention',
               'selfCare',
               'whenToSeekCare',
               'pearls'
@@ -108,13 +115,32 @@ export const CLINICAL_TOOLS: ToolDefinition[] = [
   {
     name: 'lookup_medication_safety',
     description:
-      'Search the Tier 3 public-domain FDA Drug Labeling (openFDA / DailyMed) safety index (~148 top Rx & OTC meds) for Boxed Warnings, contraindications, major drug interactions, pregnancy cautions, and high-risk flags.',
+      'Search the Tier 3 public-domain FDA Drug Labeling (openFDA / DailyMed) safety index (400+ top Rx & OTC meds) for Boxed Warnings, contraindications, major drug interactions, pregnancy cautions, and high-risk flags.',
     parameters: {
       type: 'object',
       properties: {
         query: {
           type: 'string',
           description: 'Generic name, brand name, or drug class (e.g., "Eliquis", "sertraline", "linezolid", "lamotrigine", "ibuprofen").'
+        },
+        limit: {
+          type: 'integer',
+          description: 'Maximum results (1–4, default 2).'
+        }
+      },
+      required: ['query']
+    }
+  },
+  {
+    name: 'lookup_lab_test',
+    description:
+      'Search the Tier 4 public-domain NIH MedlinePlus Medical & Lab Tests directory (~300 official lab and diagnostic test guides) to explain what a lab test measures, why it is ordered, and what high/low/abnormal results mean (e.g., "potassium", "troponin", "CBC", "D-dimer", "A1C", "TSH", "creatinine", "urinalysis").',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Lab test name, panel, or abbreviation (e.g., "potassium", "K+", "CBC", "CMP", "troponin", "D-dimer", "HbA1c", "TSH").'
         },
         limit: {
           type: 'integer',

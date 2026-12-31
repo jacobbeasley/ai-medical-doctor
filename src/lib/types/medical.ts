@@ -42,6 +42,18 @@ export interface MedicalArticle {
   differentialDiagnoses: DifferentialLink[];
   riskFactors: string[];
   diagnosticWorkup: string[];
+  /** Pathophysiology, underlying etiologies, and common triggers (NIH/CDC-grounded). */
+  causes?: string[];
+  /** Key atypical presentations by age, sex, pregnancy, diabetes, or immunocompromise. */
+  atypicalPresentations?: string[];
+  /** Evidence-based medical treatments clinicians commonly discuss/offer (educational, non-prescriptive). */
+  clinicalTreatments?: string[];
+  /** Potential complications if untreated and expected recovery timeline/outlook. */
+  complicationsAndOutlook?: string[];
+  /** Evidence-based prevention, vaccinations, and recurrence risk reduction. */
+  prevention?: string[];
+  /** Exact matching Tier 2 NIH MedlinePlus topic ID (e.g. "mp-heart-attack") for direct cross-linking. */
+  medlinePlusId?: string;
   selfCareAndManagement: string[];
   contraindicationsAndCautions: string[];
   whenToSeekCare: WhenToSeekCare;
@@ -49,6 +61,13 @@ export interface MedicalArticle {
   calculators?: CalculatorId[];
   references: string[];
   relatedIds: string[];
+}
+
+export interface MedlinePlusResource {
+  title: string;
+  url: string;
+  organization?: string;
+  category: string;
 }
 
 export interface MedlinePlusTopic {
@@ -59,6 +78,9 @@ export interface MedlinePlusTopic {
   summary: string;
   url: string;
   relatedTopics: string[];
+  meshHeadings?: string[];
+  primaryInstitute?: string;
+  resources?: MedlinePlusResource[];
 }
 
 export interface MedlinePlusDataset {
@@ -67,6 +89,28 @@ export interface MedlinePlusDataset {
   dateGenerated: string;
   count: number;
   topics: MedlinePlusTopic[];
+}
+
+export interface LabTestEntry {
+  id: string;
+  title: string;
+  aliases: string[];
+  whatIsIt: string;
+  usedFor: string;
+  whyNeeded: string;
+  whatResultsMean: string;
+  preparation?: string;
+  extraNotes?: string;
+  relatedTopics?: string[];
+  url: string;
+}
+
+export interface LabTestsDataset {
+  source: string;
+  attribution: string;
+  dateGenerated: string;
+  count: number;
+  tests: LabTestEntry[];
 }
 
 export interface DrugSafetyEntry {
@@ -218,6 +262,7 @@ export interface TriageChart {
   citedKbIds: string[];
   citedMedlineIds: string[];
   citedDrugIds?: string[];
+  citedLabIds?: string[];
   updatedAt: string;
 }
 

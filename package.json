@@ -17,7 +17,8 @@
     "test:eval:compare": "node scripts/run-triage-eval.mjs --mode=compare",
     "test:eval:local": "node scripts/run-webllm-eval.mjs",
     "sync:medlineplus": "node scripts/sync-medlineplus.mjs",
-    "sync:drugs": "node scripts/sync-openfda-drugs.mjs"
+    "sync:drugs": "node scripts/sync-openfda-drugs.mjs",
+    "sync:labs": "node scripts/sync-lab-tests.mjs"
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.79",

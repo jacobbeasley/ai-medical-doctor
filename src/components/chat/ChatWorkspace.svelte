@@ -435,7 +435,7 @@
             type="button"
             class="btn btn-sm"
             onclick={() => (showPromptInspector = true)}
-            title="Inspect the live system prompt, all 12 tool schemas, and all 10 nursing skills"
+            title="Inspect the live system prompt, registered clinical tool schemas, and nursing skills"
           >
             🔬 Prompt &amp; Tools
           </button>

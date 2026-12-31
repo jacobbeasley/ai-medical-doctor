@@ -1,5 +1,6 @@
 import { getArticleById } from '../kb';
 import { getCachedDrugById } from '../kb/drugSafety';
+import { getCachedLabTestById } from '../kb/labTests';
 import { getCachedMedlineTopicById } from '../kb/medlinePlus';
 import { getSkillById } from '../kb/skills';
 
@@ -61,6 +62,22 @@ function renderInline(text: string): string {
       ? `FDA SPL Drug Safety (${drug.category}) — ${drug.dailymedUrl}`
       : 'Open FDA Drug Safety profile in Wiki';
     return `<button type="button" class="wiki-cite-chip wiki-cite-drug" data-cite-kind="drug" data-cite-id="${escapeHtml(id)}" title="${escapeHtml(hint)}">💊 FDA: ${label}</button>`;
+  });
+
+  out = out.replace(/\[\[lab:([a-z0-9-]+)\]\]/gi, (_, id: string) => {
+    const lab = getCachedLabTestById(id);
+    const label = lab
+      ? escapeHtml(lab.title)
+      : escapeHtml(
+          id
+            .replace(/^lab-/, '')
+            .replace(/-/g, ' ')
+            .replace(/\b\w/g, (c) => c.toUpperCase())
+        );
+    const hint = lab
+      ? `NIH MedlinePlus Medical Test (Public Domain) — ${lab.url}`
+      : 'Open NIH Lab Test guide in Wiki';
+    return `<button type="button" class="wiki-cite-chip wiki-cite-mp" data-cite-kind="lab" data-cite-id="${escapeHtml(id)}" title="${escapeHtml(hint)}">🧪 Lab: ${label}</button>`;
   });
 
   // Inline code

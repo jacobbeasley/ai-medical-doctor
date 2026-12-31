@@ -32,6 +32,31 @@ export const neuroHeentArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Psychological stress', 'Poor sleep or skipped meals', 'Dehydration', 'Prolonged screen posture / neck strain', 'Frequent pain-reliever overuse'],
     diagnosticWorkup: ['Clinical history and normal neurologic status; neuroimaging is NOT needed for classic stable tension headaches without red flags'],
+    causes: [
+      'Episodic tension-type headaches are linked to heightened sensitivity of pericranial (scalp, jaw, and neck) myofascial pain receptors, while chronic tension headaches involve central nervous system pain sensitization.',
+      'Frequent behavioral and physical triggers include psychological stress, sleep deprivation, skipped meals, dehydration, eye strain, jaw clenching (bruxism), and prolonged forward-head screen posture.',
+      'Taking OTC pain relievers or caffeine-containing headache remedies too frequently (> 10–15 days per month) can paradoxically cause medication-overuse ("rebound") headaches.'
+    ],
+    atypicalPresentations: [
+      'In adults over age 50, a new-onset dull bilateral or temporal headache should never be assumed to be a benign tension headache until secondary causes like giant cell arteritis or mass lesions are considered.',
+      'Children and adolescents with tension headaches often report concurrent abdominal discomfort, fatigue, or school-stress exacerbation and may overlap with pediatric migraine features.',
+      'During pregnancy and the postpartum period, new persistent headaches require blood pressure evaluation to exclude preeclampsia rather than defaulting to stress-related tension headache.'
+    ],
+    clinicalTreatments: [
+      'For infrequent episodic attacks, clinicians commonly discuss simple OTC analgesics (acetaminophen, ibuprofen, or naproxen) taken sparingly and early, while counseling strictly against frequent combination caffeine/butalbital/opioid products.',
+      'For frequent or chronic tension-type headaches (>= 15 days/month), physicians often discuss daily preventive options such as low-dose tricyclic antidepressants (e.g., amitriptyline) or selected SNRIs.',
+      'Evidence-based non-pharmacologic therapies frequently recommended include physical therapy for cervical posture/trigger points, cognitive behavioral therapy (CBT), EMG biofeedback, and stress-reduction training.'
+    ],
+    complicationsAndOutlook: [
+      'Episodic tension headaches are benign, self-limited (typically lasting 30 minutes to several hours), and carry no risk of permanent neurologic injury.',
+      'The principal long-term complications are transformation into chronic daily tension headache, medication-overuse headache from frequent analgesic use, and impaired sleep, mood, or work productivity.'
+    ],
+    prevention: [
+      'Maintain consistent sleep schedules, regular balanced meals, adequate daily hydration, and regular aerobic exercise to lower baseline headache frequency.',
+      'Optimize workstation ergonomics, take regular screen/posture breaks, perform gentle neck/shoulder stretching, and address teeth grinding or uncorrected vision strain.',
+      'Track headache days and limit acute pain-reliever use to fewer than 2–3 days per week to prevent medication-overuse rebound headaches.'
+    ],
+    medlinePlusId: 'mp-headache',
     selfCareAndManagement: [
       'Hydrate with water, rest in a comfortable setting, apply a warm compress to tight neck/shoulder muscles or cool pack to forehead, and take screen breaks.',
       'Occasional OTC acetaminophen or ibuprofen if medically safe for you (limit to <= 2–3 days/week to avoid medication-overuse headaches).'
@@ -84,6 +109,33 @@ export const neuroHeentArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Family history of migraine', 'Hormonal fluctuations', 'Sleep disruption, skipped meals, or dehydration', 'Stress letdown, weather changes, alcohol/caffeine shifts'],
     diagnosticWorkup: ['Clinical criteria (ICHD-3) when pattern is classic and stable', 'Neuroimaging only if red flags, atypical aura, or first-time severe presentation'],
+    causes: [
+      'Migraine is a genetically influenced neurovascular brain disorder involving activation of the trigeminovascular pain pathway and release of inflammatory neuropeptides — notably calcitonin gene-related peptide (CGRP) — causing meningeal sensitization and throbbing head pain.',
+      'Migraine aura results from cortical spreading depression, a slow electrical wave moving across the cerebral cortex that temporarily produces shimmering visual zigzags, blind spots, or tingling over 5–60 minutes.',
+      'Common triggers lower the attack threshold rather than directly causing the disease — including hormonal estrogen shifts (menstruation), sleep irregularity, dehydration, fasting, stress letdown, barometric weather changes, bright glare, alcohol (especially red wine), and caffeine withdrawal.'
+    ],
+    atypicalPresentations: [
+      'Children and adolescents often experience shorter (1–4 hour) bilateral headaches with prominent nausea, vomiting, or migraine variants such as abdominal migraine or cyclic vomiting.',
+      'Older adults can develop "acephalgic migraine" (visual aura without subsequent headache), which requires careful evaluation to rule out transient ischemic attack (TIA) or stroke.',
+      'Hormonal transitions strongly alter migraine behavior: attacks often cluster around menses, frequently improve during the second and third trimesters of pregnancy (while new severe headaches in late pregnancy require preeclampsia screening), and can fluctuate during perimenopause.'
+    ],
+    clinicalTreatments: [
+      'Acute prescription treatments clinicians commonly discuss include triptans (e.g., sumatriptan, rizatriptan — avoided in uncontrolled hypertension or coronary/cerebrovascular disease), CGRP receptor antagonists ("gepants"), or ditans, often paired with prescription antiemetics.',
+      'For severe refractory attacks or status migrainosus in urgent care or the ED, hospital rescue protocols typically use IV fluids, IV antiemetics/dopamine antagonists (such as metoclopramide or prochlorperazine), IV ketorolac, magnesium sulfate, or corticosteroids to break the cycle.',
+      'Preventive therapy is generally offered for patients with >= 4–6 migraine days/month or significant disability, spanning oral options (beta-blockers, topiramate, amitriptyline, candesartan), targeted CGRP monoclonal antibodies or daily gepants, and onabotulinumtoxinA (Botox) injections for chronic migraine.',
+      'Clinicians also discuss evidence-based adjuncts such as magnesium, riboflavin (vitamin B2), CoQ10, neuromodulation devices, and behavioral biofeedback.'
+    ],
+    complicationsAndOutlook: [
+      'Individual migraine attacks typically resolve within 4–72 hours (often followed by a brief fatigued "postdrome"), and most people achieve strong symptom control with modern acute and preventive therapies.',
+      'Poorly controlled episodic migraine can progress into chronic migraine (>= 15 headache days/month), status migrainosus (> 72 hours of debilitating pain), or medication-overuse headache.',
+      'Migraine with aura carries a modestly elevated baseline risk of ischemic stroke — a risk substantially magnified by smoking or estrogen-containing hormonal contraceptives.'
+    ],
+    prevention: [
+      'Practice consistent daily "SEEDS" habits: regular Sleep times, routine aerobic Exercise, balanced Eating without skipping meals, a headache Diary to identify personal triggers, and daily Stress management.',
+      'Avoid smoking and review hormonal contraception choices with a clinician if you experience migraine with aura.',
+      'Limit acute analgesics or triptans to <= 2 days/week (roughly <= 9–10 days/month) and consult a clinician early for preventive therapy if attack frequency is climbing.'
+    ],
+    medlinePlusId: 'mp-migraine',
     selfCareAndManagement: [
       'Rest in a dark, quiet room with a cool compress on the forehead/neck and sip water or electrolytes.',
       'Take your clinician-prescribed acute migraine medication early if you have one, or safe OTC analgesics early in the attack (avoiding overuse > 2–3 days/week).',
@@ -140,6 +192,33 @@ export const neuroHeentArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Hypertension & smoking (aneurysm)', 'Anticoagulant / blood thinner use + even minor head bump', 'Pregnancy / postpartum', 'Age > 50', 'Active cancer or HIV/immunosuppression'],
     diagnosticWorkup: ['STAT non-contrast head CT (and CTA or lumbar puncture if SAH suspected)', 'ESR/CRP for giant cell arteritis (age > 50)', 'Carboxyhemoglobin if CO exposure suspected', 'BP & urine protein/labs in pregnancy'],
+    causes: [
+      'Vascular emergencies causing thunderclap or severe secondary headaches include aneurysmal subarachnoid hemorrhage (ruptured cerebral aneurysm), hemorrhagic stroke, cervical artery dissection, cerebral venous sinus thrombosis, and reversible cerebral vasoconstriction syndrome (RCVS).',
+      'Traumatic and structural causes include acute or delayed subdural/epidural hematoma (particularly after minor head bumps in anticoagulated patients), brain tumors, or hydrocephalus raising intracranial pressure.',
+      'Infectious, inflammatory, and systemic causes include bacterial/viral meningitis, giant cell (temporal) arteritis in adults over 50, hypertensive emergency or pregnancy preeclampsia, and indoor carbon monoxide poisoning.'
+    ],
+    atypicalPresentations: [
+      'Older adults and patients taking anticoagulants (warfarin, apixaban, rivaroxaban) or antiplatelets can develop slowly expanding chronic subdural hematomas weeks after a trivial, forgotten head bump, presenting with progressive dull headache, confusion, or gait unsteadiness.',
+      'Pregnant and postpartum patients (up to 6 weeks after delivery) face elevated risks of preeclampsia/eclampsia and cerebral venous sinus thrombosis, where a new persistent headache may precede visual changes or seizures.',
+      'Immunocompromised patients (advanced HIV, chemotherapy, transplant recipients) may present with life-threatening CNS infections (cryptococcal meningitis, toxoplasmosis) with subacute headache and minimal fever or neck stiffness.'
+    ],
+    clinicalTreatments: [
+      'Emergency care is driven strictly by the underlying cause identified on STAT neuroimaging and labs — for example, ruptured cerebral aneurysms require emergency neurosurgical clipping or endovascular coiling, tight blood pressure control, and nimodipine in a neuro-ICU.',
+      'Anticoagulant-associated intracranial hemorrhage requires immediate anticoagulation reversal agents, blood pressure management, and neurosurgical evaluation for clot evacuation when indicated.',
+      'Suspected bacterial meningitis is treated immediately with empiric IV broad-spectrum antibiotics and dexamethasone, while suspected giant cell arteritis requires immediate high-dose corticosteroids to protect remaining vision prior to temporal artery biopsy or ultrasound.',
+      'Carbon monoxide poisoning is treated with immediate high-flow 100% oxygen (and hyperbaric oxygen in severe cases), while severe preeclampsia requires IV antihypertensives, magnesium sulfate for seizure prophylaxis, and obstetric delivery planning.'
+    ],
+    complicationsAndOutlook: [
+      'Outcomes depend critically on time to emergency diagnosis and intervention: missed subarachnoid hemorrhage carries high re-bleeding and mortality risk, whereas rapid endovascular/surgical care significantly improves survival.',
+      'Delayed diagnosis of giant cell arteritis can cause irreversible unilateral or bilateral blindness within days, and delayed treatment of meningitis or intracranial hemorrhage risks permanent neurologic disability, seizures, or death.',
+      'When rapid ED evaluation rules out structural, vascular, and infectious causes, patients can safely transition to outpatient headache management with clear return precautions.'
+    ],
+    prevention: [
+      'Control blood pressure strictly, avoid tobacco smoking, and limit heavy alcohol use — the strongest modifiable risk factors for cerebral aneurysm formation, rupture, and hemorrhagic stroke.',
+      'Use seatbelts, helmets during cycling/sports, and home fall-prevention measures (especially if taking blood thinners), and seek immediate medical assessment after any head strike on anticoagulants.',
+      'Install and regularly test battery-backed carbon monoxide detectors on every level of the home, attend all prenatal blood pressure checks during pregnancy/postpartum, and stay current on recommended meningitis vaccinations.'
+    ],
+    medlinePlusId: 'mp-headache',
     selfCareAndManagement: [
       'Any thunderclap headache, stroke sign, head injury on blood thinners, or suspected carbon monoxide exposure requires IMMEDIATE 911 / Emergency Department care.',
       'If multiple people in a home feel dizzy/headachy, move immediately to fresh air outside and call 911.'
@@ -193,6 +272,33 @@ export const neuroHeentArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Prior BPPV episodes', 'Recent viral URI (vestibular neuritis)', 'Minor head bump', 'Age > 50 + vascular risk factors (elevates posterior stroke suspicion)'],
     diagnosticWorkup: ['Neurologic & gait exam (HINTS exam by trained clinician for continuous vertigo)', 'Dix-Hallpike maneuver for suspected BPPV', 'Brain MRI/CT if central signs or high stroke risk; orthostatic vitals/ECG if lightheadedness'],
+    causes: [
+      'Benign paroxysmal positional vertigo (BPPV) is caused by tiny calcium carbonate crystals (otoconia) dislodging from the utricle into the inner ear’s semicircular canals, where head movement triggers false spinning signals.',
+      'Other common peripheral inner-ear causes include vestibular neuritis or labyrinthitis (post-viral inflammation of the vestibular nerve/inner ear) and Meniere disease (episodic inner-ear fluid pressure buildup with fluctuating hearing loss and tinnitus).',
+      'Dangerous central causes involve ischemia, hemorrhage, or demyelination affecting the brainstem or cerebellum (posterior circulation stroke/TIA, vestibular migraine), whereas non-spinning lightheadedness typically stems from dehydration, orthostatic hypotension, anemia, or cardiac arrhythmias.'
+    ],
+    atypicalPresentations: [
+      'Posterior circulation (cerebellar/brainstem) strokes in older adults or people with hypertension, diabetes, or atrial fibrillation can mimic benign inner-ear vertigo without classic arm weakness — making gait/truncal ataxia and subtle double vision crucial clues.',
+      'Older adults frequently report vague imbalance, "wooziness," or recurrent falls rather than distinct room-spinning, often compounded by polypharmacy (antihypertensives, sedatives) and orthostatic blood pressure drops.',
+      'Vestibular migraine can cause episodic vertigo lasting minutes to hours with minimal or no accompanying headache, especially in patients with a personal or family history of migraine.'
+    ],
+    clinicalTreatments: [
+      'For confirmed posterior-canal BPPV, clinicians or vestibular physical therapists perform canalith repositioning maneuvers (most commonly the Epley maneuver), which guide displaced crystals back out of the canal and often resolve symptoms in 1–2 sessions.',
+      'Acute vestibular neuritis is managed with short-term symptomatic antiemetics or vestibular suppressants (strictly limited to 1–3 days), sometimes a brief clinician-prescribed corticosteroid course, and early vestibular rehabilitation exercises.',
+      'When central posterior stroke is suspected, emergency stroke protocols apply — including urgent neuroimaging (MRI is far more sensitive than CT for posterior fossa stroke), antithrombotic/thrombolytic eligibility review, and stroke unit admission.',
+      'Orthostatic or cardiac lightheadedness is treated by addressing the underlying driver — fluid/electrolyte repletion, adjusting blood pressure medications, or managing arrhythmias.'
+    ],
+    complicationsAndOutlook: [
+      'BPPV is completely benign and typically resolves rapidly after repositioning maneuvers (or spontaneously over weeks), though recurrences affect roughly 15–50% of patients over several years.',
+      'Vestibular neuritis generally improves significantly over days to a few weeks as the brain undergoes central vestibular compensation, aided by active balance rehabilitation.',
+      'The greatest acute hazards are missed posterior circulation stroke (risking brainstem compression or permanent disability) and secondary head or hip trauma from vertigo-related falls.'
+    ],
+    prevention: [
+      'Reduce fall risk during and between dizzy spells by rising slowly from bed, using bright nightlights, removing loose rugs, installing bathroom grab bars, and avoiding driving until fully steady.',
+      'Manage vascular risk factors (blood pressure, cholesterol, diabetes, atrial fibrillation, and smoking cessation) to lower posterior circulation stroke risk, and stay consistently hydrated to prevent orthostatic dizziness.',
+      'After BPPV diagnosis, clinicians may teach verified home repositioning exercises for recurrences and evaluate vitamin D deficiency if episodes recur frequently.'
+    ],
+    medlinePlusId: 'mp-dizziness-and-vertigo',
     selfCareAndManagement: [
       'If NO red flags and classic brief positional spinning: move head slowly, sit on the edge of the bed before standing, prevent falls (keep lights on at night), and do NOT drive while dizzy.',
       'Stay hydrated and arrange primary care or vestibular physical therapy evaluation (clinician-guided Epley maneuver often cures BPPV rapidly).'
@@ -245,6 +351,33 @@ export const neuroHeentArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Recent viral URI (otitis media)', 'Swimming, humid water trapping, earbuds, or cotton swab trauma (otitis externa)', 'Young children (short Eustachian tubes)', 'Diabetes or eczema of ear canal'],
     diagnosticWorkup: ['In-person otoscopy (visualizing eardrum bulging/perforation vs. swollen ear canal)'],
+    causes: [
+      'Acute otitis media (middle ear infection) typically follows a viral upper respiratory infection that swells and blocks the Eustachian tube, trapping fluid behind the eardrum where bacteria (such as Streptococcus pneumoniae, Haemophilus influenzae, or Moraxella catarrhalis) or viruses multiply.',
+      'Acute otitis externa ("swimmer’s ear") is an infection of the outer ear canal skin — most often by Pseudomonas aeruginosa or Staphylococcus aureus — triggered when trapped water, humidity, cotton swabs, or earbuds strip protective earwax and break the skin barrier.',
+      'Non-infectious mimics of ear pain include Eustachian tube dysfunction from allergies/barotrauma, impacted cerumen (earwax), temporomandibular joint (TMJ) disorder, dental infection, and herpes zoster oticus.'
+    ],
+    atypicalPresentations: [
+      'Infants and toddlers cannot verbalize earache and often present with unexplained fussiness, disrupted sleep, fever, poor feeding, vomiting/diarrhea, or rubbing/tugging the ear.',
+      'Older adults with poorly controlled diabetes or immunosuppression can develop necrotizing (malignant) otitis externa — a deep Pseudomonas skull-base infection presenting with relentless nighttime ear pain, granulation tissue in the canal, and cranial nerve palsy even without high fever.',
+      'Adults frequently experience referred otalgia (a completely normal eardrum despite marked earache) originating from molar infections, TMJ inflammation, pharyngitis, or upper airway lesions.'
+    ],
+    clinicalTreatments: [
+      'Uncomplicated acute otitis externa is typically treated with prescription topical antibiotic ear drops (often combined with a mild steroid to reduce canal swelling) rather than oral antibiotics, sometimes using a gentle ear wick if the canal is swollen shut.',
+      'For acute otitis media, clinicians weigh age and severity: infants under 6 months, children with severe pain/high fever (>= 102.2°F), or bilateral infection in children under 2 typically receive oral antibiotics (commonly amoxicillin first-line), while mild cases in older children/adults often follow a 48–72 hour watchful-waiting protocol with pain control.',
+      'Clinicians emphasize safe analgesia (such as acetaminophen or ibuprofen when medically appropriate) as a cornerstone of early care for both middle and outer ear infections, as ear pain peaks in the first 24–48 hours.',
+      'Complicated infections such as acute mastoiditis or necrotizing otitis externa require inpatient IV antibiotics, CT imaging, and ENT surgical consultation.'
+    ],
+    complicationsAndOutlook: [
+      'Most uncomplicated cases of otitis media and otitis externa improve substantially within 48–72 hours of appropriate care, though mild middle ear fluid (effusion) and muffled hearing can take several weeks to clear completely.',
+      'Untreated or severe otitis media can occasionally cause eardrum perforation (which usually heals spontaneously), mastoiditis (bone infection behind the ear), or rarely meningitis or intracranial abscess.',
+      'Recurrent childhood middle ear fluid can temporarily affect hearing and speech development, while untreated necrotizing otitis externa in diabetic adults threatens cranial nerves and skull-base osteomyelitis.'
+    ],
+    prevention: [
+      'Keep children and eligible adults up to date on CDC-recommended pneumococcal (PCV) and annual influenza vaccines, avoid secondhand tobacco smoke exposure, and practice good hand hygiene to lower middle ear infection rates.',
+      'Prevent swimmer’s ear by drying the outer ears gently with a towel or low-heat hair dryer held at arm’s length after swimming, using well-fitted swim earplugs if prone to infections, and NEVER inserting cotton swabs or sharp objects into the ear canal.',
+      'For infants, breastfeeding when feasible and feeding in a semi-upright position (avoiding bottle-propping while lying flat) reduces Eustachian tube reflux and acute otitis media risk.'
+    ],
+    medlinePlusId: 'mp-ear-infections',
     selfCareAndManagement: [
       'Manage pain safely with OTC acetaminophen or ibuprofen (if medically safe for you) and a warm dry compress held gently over the outer ear.',
       'Keep the ear strictly DRY (avoid swimming and keep shower water out) until evaluated; NEVER insert cotton swabs, hairpins, or objects into the ear canal.'
@@ -296,6 +429,32 @@ export const neuroHeentArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Age 5–15 (highest strep incidence)', 'Close household/school exposure to confirmed strep', 'Winter/early spring seasons'],
     diagnosticWorkup: ['Modified Centor (McIsaac) clinical scoring', 'Rapid antigen detection test (RADT) +/- throat culture before prescribing antibiotics (scores >= 2–3)'],
+    causes: [
+      'Respiratory viruses (rhinovirus, adenovirus, influenza, coronavirus, parainfluenza, and Epstein-Barr virus causing infectious mononucleosis) cause 70–85% of pediatric and 85–95% of adult sore throats.',
+      'Group A Streptococcus (Streptococcus pyogenes) is the primary bacterial cause requiring antibiotic confirmation and treatment, spreading via respiratory droplets in close household or school settings.',
+      'Non-infectious irritants (allergies with post-nasal drip, dry indoor air, smoke, acid reflux) and serious deep neck infections (peritonsillar abscess, epiglottitis, retropharyngeal abscess) also cause acute throat pain.'
+    ],
+    atypicalPresentations: [
+      'Children under 3 years rarely develop classic exudative strep throat and may instead show low-grade fever, thickened nasal discharge, and irritability; school-age children with strep often report prominent stomach pain, nausea, or vomiting alongside sore throat.',
+      'Adolescents and young adults with Epstein-Barr mononucleosis or Fusobacterium necrophorum (Lemierre syndrome risk) can mimic severe strep throat with massive tonsillar exudates, fatigue, and posterior neck node swelling despite a negative rapid strep test.',
+      'Older adults and immunocompromised patients with deep neck space infections or epiglottitis may deteriorate rapidly into airway obstruction despite initially modest throat appearance on casual inspection.'
+    ],
+    clinicalTreatments: [
+      'Viral pharyngitis is managed supportively with hydration, analgesia, and soothing throat measures — antibiotics offer zero benefit and increase adverse effects and resistance.',
+      'When Group A Strep is confirmed via rapid antigen test or throat culture, clinicians prescribe a targeted antibiotic course (typically penicillin or amoxicillin, or a safe alternative such as cephalexin, azithromycin, or clindamycin in penicillin-allergic patients).',
+      'Deep neck emergencies such as peritonsillar abscess require urgent ED/ENT needle aspiration or incision-and-drainage plus IV antibiotics and steroids, while suspected epiglottitis demands immediate controlled airway management.'
+    ],
+    complicationsAndOutlook: [
+      'Viral sore throats generally resolve within 5–7 days; confirmed strep throat typically improves within 24–48 hours of starting antibiotics, and patients become non-contagious roughly 12–24 hours after starting therapy once fever subsides.',
+      'Untreated Group A Strep pharyngitis can lead to suppurative complications (peritonsillar or retropharyngeal abscess, cervical lymphadenitis) and immune-mediated acute rheumatic fever (which can damage heart valves) or post-streptococcal glomerulonephritis.',
+      'Airway-obstructing epiglottitis or deep neck abscesses can rapidly become life-threatening without emergency hospital intervention.'
+    ],
+    prevention: [
+      'Wash hands frequently with soap and water, cover coughs and sneezes, and avoid sharing utensils, drinking glasses, or toothbrushes with sick contacts.',
+      'Stay home from school or work until fever-free and for at least 12–24 hours after starting prescribed antibiotics for confirmed strep throat, and complete the entire antibiotic course even after feeling better.',
+      'Replace toothbrushes after 24–48 hours of antibiotic therapy for confirmed strep throat, and stay current on influenza, COVID-19, and childhood Hib vaccinations (which dramatically lowered bacterial epiglottitis).'
+    ],
+    medlinePlusId: 'mp-sore-throat',
     selfCareAndManagement: [
       'Warm saltwater gargles (1/4–1/2 tsp salt in 8 oz warm water), warm teas with honey (adults & kids > 1 yr), popsicles/cold liquids, throat lozenges, and humidified air.',
       'Safe OTC pain/fever relief (acetaminophen or ibuprofen if no contraindications) while awaiting test/clinician evaluation.'
@@ -348,6 +507,33 @@ export const neuroHeentArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Recent viral URI', 'Allergic rhinitis', 'Nasal polyps or deviated septum', 'Smoke exposure', 'Dental infection (upper molars)'],
     diagnosticWorkup: ['Clinical timeline criteria — CT sinus imaging is NOT indicated for uncomplicated acute sinusitis'],
+    causes: [
+      'Acute rhinosinusitis is overwhelmingly triggered by common respiratory viruses that inflame nasal and sinus mucosa, swell the narrow sinus drainage openings (ostia), and impair normal mucociliary clearance.',
+      'A small fraction (~2–10%) develop secondary acute bacterial rhinosinusitis — most often caused by Streptococcus pneumoniae, Haemophilus influenzae, or Moraxella catarrhalis — after stagnant mucus becomes colonized.',
+      'Predisposing anatomical and inflammatory factors include allergic rhinitis, nasal polyps, deviated septum, tobacco/vape smoke irritation, and upper molar dental infections (odontogenic sinusitis).'
+    ],
+    atypicalPresentations: [
+      'Patients with poorly controlled diabetes, diabetic ketoacidosis, hematologic malignancy, or severe immunocompromise are at risk for acute invasive fungal sinusitis (e.g., mucormycosis), which can present with rapidly progressive unilateral facial pain, numbness, vision loss, or dark nasal eschar.',
+      'Young children often present with persistent daytime cough, bad breath (halitosis), irritability, or mild morning periorbital puffiness rather than localized adult facial/forehead pressure.',
+      'Many adults who report recurrent "sinus headaches" without thick purulent discharge or fever actually have migraine affecting trigeminal facial branches.'
+    ],
+    clinicalTreatments: [
+      'For viral rhinosinusitis (and many mild early cases), clinicians emphasize supportive relief: isotonic saline irrigation, intranasal corticosteroid sprays to reduce ostial inflammation, hydration, and safe OTC analgesics.',
+      'When IDSA bacterial criteria are met (>= 10 days persistent, severe onset >= 3–4 days, or double sickening), clinicians discuss either structured watchful waiting (for mild uncomplicated adults with close follow-up) or a short 5–7 day course of targeted oral antibiotics (typically amoxicillin-clavulanate first-line, or doxycycline/alternatives for penicillin allergy).',
+      'Emergency complications such as orbital cellulitis or intracranial spread require immediate hospitalization, contrast CT/MRI imaging, IV broad-spectrum antibiotics, and ENT/ophthalmology or neurosurgical evaluation.',
+      'Recurrent or chronic sinusitis (> 12 weeks) may warrant outpatient ENT evaluation, allergy management, sinus CT, or functional endoscopic sinus surgery (FESS) for structural obstruction or polyps.'
+    ],
+    complicationsAndOutlook: [
+      'Over 90% of acute viral sinus infections improve noticeably within 7–10 days without antibiotics, and most bacterial cases respond within 3–5 days of appropriate therapy.',
+      'Rarely, untreated severe bacterial sinusitis spreads beyond the bony sinus walls to cause preseptal or orbital cellulitis (threatening vision), frontal bone osteomyelitis (Pott puffy tumor), meningitis, or cavernous sinus thrombosis.',
+      'Persistent mucosal inflammation or untreated allergies can transition into chronic rhinosinusitis lasting beyond 12 weeks.'
+    ],
+    prevention: [
+      'Practice consistent hand hygiene and keep up to date with annual influenza and recommended respiratory vaccines to reduce triggering viral colds.',
+      'Manage underlying allergic rhinitis proactively (allergen avoidance, intranasal steroid sprays), avoid tobacco smoke and indoor air irritants, and maintain good dental care for upper molars.',
+      'When performing saline nasal rinses, ALWAYS use distilled, sterile, or previously boiled-and-cooled water and clean irrigation bottles thoroughly to prevent rare waterborne infections.'
+    ],
+    medlinePlusId: 'mp-sinusitis',
     selfCareAndManagement: [
       'Saline nasal rinses (strictly distilled, sterile, or boiled-and-cooled water), steam inhalation, hydration, and warm facial compresses.',
       'Intranasal steroid sprays (fluticasone/triamcinolone) reduce mucosal swelling; safe OTC analgesics for facial pressure.'
@@ -399,6 +585,34 @@ export const neuroHeentArticles: MedicalArticle[] = [
     ],
     riskFactors: ['Contact lens wear (especially sleeping in lenses)', 'Recent viral URI or sick contact', 'Seasonal allergies', 'Eye trauma or workplace debris'],
     diagnosticWorkup: ['Visual acuity check & slit-lamp fluorescein exam (essential for contact lens wearers, eye pain, or trauma)'],
+    causes: [
+      'Viral conjunctivitis (most commonly adenovirus, often accompanying a cold) and allergic conjunctivitis (histamine response to pollen, dust mites, or pet dander) account for the majority of benign pink eye cases in adults.',
+      'Bacterial conjunctivitis (commonly Staphylococcus, Streptococcus, or Haemophilus — and Pseudomonas aeruginosa in contact lens wearers) causes thicker mucopurulent discharge and rapid eyelid matting.',
+      'Sight-threatening red-eye emergencies arise from chemical alkali/acid burns, microbial corneal ulcers, acute angle-closure glaucoma (sudden intraocular pressure spike), anterior uveitis, herpes zoster/simplex keratitis, and orbital cellulitis.'
+    ],
+    atypicalPresentations: [
+      'Newborns (first 28 days of life) with eye redness or discharge require urgent clinician evaluation for ophthalmia neonatorum (including gonococcal or chlamydial infection), which can rapidly scar the cornea or spread systemically.',
+      'Contact lens wearers — especially those who sleep or swim in lenses — can present with rapidly destructive Pseudomonas corneal ulcers that initially resemble simple pink eye before progressing to severe pain and vision loss.',
+      'Older adults with acute angle-closure glaucoma sometimes present primarily with severe one-sided headache, nausea, and vomiting that overshadow the red eye and blurred/halo vision.'
+    ],
+    clinicalTreatments: [
+      'Uncomplicated viral and mild allergic conjunctivitis are managed without antibiotics: clinicians recommend preservative-free lubricating tears, cool compresses, and OTC or prescription topical antihistamine/mast-cell stabilizer drops for allergies.',
+      'Confirmed or suspected bacterial conjunctivitis — and ANY contact-lens-associated keratitis — is treated with targeted prescription antibiotic eye drops or ointments (contact lens wearers require specific antipseudomonal fluoroquinolone coverage under eye-specialist care).',
+      'Chemical eye exposures require immediate copious irrigation in the ED until ocular surface pH normalizes, followed by ophthalmology evaluation; herpes simplex/zoster eye disease requires prompt antiviral therapy.',
+      'Acute angle-closure glaucoma is an emergency treated with immediate pressure-lowering eye drops and systemic medications followed by definitive laser peripheral iridotomy by an ophthalmologist.'
+    ],
+    complicationsAndOutlook: [
+      'Uncomplicated viral conjunctivitis typically peaks around days 3–5 and clears within 1–2 weeks; mild bacterial conjunctivitis generally improves within 2–5 days of appropriate drops.',
+      'Untreated corneal ulcers, chemical burns, herpes keratitis, or acute angle-closure glaucoma can cause permanent corneal scarring, optic nerve damage, or irreversible blindness.',
+      'Improper use of unprescribed steroid eye drops can dramatically accelerate corneal ulcer perforation or herpes keratitis.'
+    ],
+    prevention: [
+      'Follow strict contact lens hygiene: wash hands before handling lenses, never sleep, shower, or swim in lenses, replace cases regularly, and never rinse lenses with tap water or saliva.',
+      'Prevent spreading infectious pink eye by washing hands frequently, avoiding eye rubbing, not sharing towels, pillowcases, or eye cosmetics, and discarding contaminated mascara/contact lenses after an infection.',
+      'Wear ANSI-rated protective safety goggles whenever handling household/industrial chemicals, yard trimmers, power tools, or high-speed sports projectiles.',
+      'Keep routine eye exams (especially with a family history of glaucoma or diabetes) and consider recommended shingles vaccination (Shingrix for eligible adults >= 50 or immunocompromised) to prevent herpes zoster ophthalmicus.'
+    ],
+    medlinePlusId: 'mp-pink-eye',
     selfCareAndManagement: [
       'If chemical splash: flush immediately and continuously with clean water for 15–30 minutes and go directly to the Emergency Department.',
       'For mild red/gritty/itchy eye with NORMAL vision, NO deep pain, and NO contact lens wear: preservative-free artificial tears, cool (allergic/viral) or warm (crusting) clean compresses, strict handwashing, and avoid rubbing or sharing towels.',

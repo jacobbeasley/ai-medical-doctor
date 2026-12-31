@@ -71,9 +71,20 @@
         {/if}
       </div>
 
-      <button type="button" class="btn btn-primary btn-sm" onclick={startTriageOnArticle}>
-        💬 Discuss in Chat
-      </button>
+      <div class="title-actions">
+        {#if article.medlinePlusId}
+          <button
+            type="button"
+            class="btn btn-sm"
+            onclick={() => appState.openMedlineTopic(article.medlinePlusId!, appState.cameFromChat)}
+          >
+            📚 Full NIH Guide →
+          </button>
+        {/if}
+        <button type="button" class="btn btn-primary btn-sm" onclick={startTriageOnArticle}>
+          💬 Discuss in Chat
+        </button>
+      </div>
     </div>
 
     <p class="summary">{article.summary}</p>
@@ -199,6 +210,72 @@
     </section>
   </div>
 
+  <!-- Causes & Atypical Presentations (Tier B Depth) -->
+  {#if article.causes?.length || article.atypicalPresentations?.length}
+    <div class="two-col">
+      {#if article.causes?.length}
+        <section class="sub-card">
+          <h2>Causes &amp; Underlying Mechanisms</h2>
+          <ul class="bullet-list">
+            {#each article.causes as c}
+              <li>{c}</li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
+      {#if article.atypicalPresentations?.length}
+        <section class="sub-card">
+          <h2>Atypical Presentations (Age, Sex &amp; Risk Groups)</h2>
+          <ul class="bullet-list">
+            {#each article.atypicalPresentations as ap}
+              <li>{ap}</li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+    </div>
+  {/if}
+
+  <!-- Clinical Treatments & Complications / Outlook (Tier B Depth) -->
+  {#if article.clinicalTreatments?.length || article.complicationsAndOutlook?.length}
+    <div class="two-col">
+      {#if article.clinicalTreatments?.length}
+        <section class="sub-card">
+          <h2>Typical Clinical Treatments (What Clinicians Discuss)</h2>
+          <ul class="bullet-list">
+            {#each article.clinicalTreatments as tx}
+              <li>{tx}</li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
+      {#if article.complicationsAndOutlook?.length}
+        <section class="sub-card">
+          <h2>Complications &amp; Expected Outlook</h2>
+          <ul class="bullet-list">
+            {#each article.complicationsAndOutlook as comp}
+              <li>{comp}</li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+    </div>
+  {/if}
+
+  <!-- Prevention & Risk Reduction -->
+  {#if article.prevention?.length}
+    <section class="sub-card">
+      <h2>Prevention &amp; Long-Term Risk Reduction</h2>
+      <ul class="bullet-list">
+        {#each article.prevention as prev}
+          <li>{prev}</li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
   <!-- Risk Factors, Workup & Clinical Pearls -->
   <div class="two-col">
     <section class="sub-card">
@@ -302,6 +379,12 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
+  }
+
+  .title-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   h1 {

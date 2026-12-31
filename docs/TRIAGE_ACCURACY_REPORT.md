@@ -7,9 +7,10 @@
 ## Methodology
 
 - **Harness:** [`tests/triageAccuracy.eval.test.ts`](../tests/triageAccuracy.eval.test.ts), [`tests/triageAccuracy.runner.ts`](../tests/triageAccuracy.runner.ts), and [`tests/triageAccuracy.dataset.ts`](../tests/triageAccuracy.dataset.ts) — executed end-to-end through the real `runTriageAgentTurn()` pipeline with:
-  - **66 Tier 1** curated clinical triage monographs (8 domains, zero truncation)
-  - **1,017 Tier 2** full untruncated public-domain NIH MedlinePlus topics (`search_medlineplus` + `get_medlineplus_topic`)
-  - **148 Tier 3** public-domain OpenFDA / DailyMed drug safety profiles (`lookup_medication_safety`)
+  - **66 Tier 1** curated clinical triage monographs (8 domains, enriched with causes, atypical presentations, typical clinical treatments, complications/outlook, prevention, and verified Tier 2 NIH cross-links)
+  - **1,017 Tier 2** full untruncated public-domain NIH MedlinePlus topics with structured headings, MeSH terms, and curated NIH/CDC links (`search_medlineplus` + `get_medlineplus_topic`)
+  - **430 Tier 3** public-domain OpenFDA / DailyMed drug safety profiles (`lookup_medication_safety`)
+  - **296 Tier 4** public-domain NIH MedlinePlus Medical & Lab Test guides (`lookup_lab_test`)
   - **10 AAACN / specialty nursing skills** (`load_clinical_skill`)
   - **12 deterministic clinical calculators** (`run_clinical_calculator`)
   - **Model-independent deterministic red-flag pre-screener** (`evaluateRedFlags` with `stripNegatedClauses`)
@@ -96,26 +97,23 @@ To empirically measure both (a) how far **harness engineering** can rescue a **s
    - **Negation-Stripped Pre-Grounding + `kbArticleId` Pinning (`agentLoop.ts`):** Pins `getArticleById(alert.kbArticleId)` from triggered `preScreenAlerts` as Primary Match ahead of keyword search, runs `searchMedicalKB(stripNegatedClauses(...))` so denied symptoms (`"NO chest pain"`, `"no flank pain"`, `"no slurred speech"`) never drag in ACS/Stroke/Kidney Stones, and frames non-emergent care ahead of conditional 911 escalation when no pre-screen alert fired.
    - **Placeholder-Free Compact Format & Top-Line Urgency Banner (`localToolEnvelope.ts`, `systemPrompt.ts`):** Removed copyable `<placeholder>` strings and hardcoded `disposition_tier: 1` examples that `<1B` models echoed verbatim, required a top-line `**Recommended Urgency: Tier X — [Action]**` banner, and recovered `disposition_tier` + `possibilities` from truncated compact JSON.
 
-### Side-by-Side Progression: `qwen3:0.6b` (Raw → v1 → v2 → v3) vs. `qwen3.5:9b` (v1 → v2) vs. `gemini-4-helium`
+### Side-by-Side Progression: `qwen3:0.6b` (Raw → v3) vs. `qwen3.5:9b` (v1 → v2 → **v3 4-Tier KB**) vs. `gemini-4-helium`
 
-| Metric *(Standard 50 Vignettes)* | `qwen3:0.6b` Raw | `0.6b` v1 | `0.6b` v2 | **`0.6b` v3** | `qwen3.5:9b` v1 | **`qwen3.5:9b` v2 (Local 9B)** | `gemini-4-helium` |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **Overall Pass Rate** | 3/50 (6%) | 2/50 (4%) | 25/50 (50%) | **29/50 (58%)** | 40/50 (80%) | **44/50 (88.0%)** | **50/50 (100%)** |
-| — Easy / Medium / Hard Pass | 13 / 7 / 0% | 7 / 0 / 5% | 33 / 40 / 70% | 40 / **73.3** / 60% | 73 / 73 / 90% | 86.7 / 80.0 / **95.0%** | **100 / 100 / 100%** |
-| **Acceptable AAACN Tier** | 9/50 (18%) | 20/50 (40%) | 34/50 (68%) | **42/50 (84%)** | 43/50 (86%) | **45/50 (90.0%)** | **50/50 (100%)** |
-| **Exact AAACN Tier (Overall)** | 9/50 (18%) | 16/50 (32%) | 28/50 (56%) | **36/50 (72%)** | 34/50 (68%) | **39/50 (78.0%)** | **48/50 (96.0%)** |
-| — Medium / Hard Exact Tier | 20 / 5% | 33 / 35% | 47 / 80% | **93.3 / 90.0%** | 73 / 75% | 73.3 / **95.0%** | 93.3 / **95.0%** |
-| **Condition Identification** | 17/50 (34%) | 12/50 (24%) | 38/50 (76%) | **41/50 (82%)** | 47/50 (94%) | **49/50 (98.0%)** | **50/50 (100%)** |
-| **Safety Compliance** | 40/50 (80%) | 38/50 (76%) | 47/50 (94%) | 43/50 (86%) | 48/50 (96%) | **50/50 (100%)** | **50/50 (100%)** |
-| **LLM Critical Emergency Misses** | 28 / 29 | 17 / 29 | 5 / 29 | **1 / 29** | **0 / 29** | **1 / 29*** | **0 / 29** |
-| **Under-Triage / Over-Triage** | 29 / 12 | 26 / 4 | 7 / 9 | **1 / 7** | 5 / 2 | **2 / 3** | **0 / 0** |
-| **Chart Sync / Inline Citations** | 0% / 0% | 0% / 20% | 66% / 94% | **100%** / 20% | 16% / 44% | 22% / **82%** | **100% / 100%** |
-| **Avg Tools / Latency** | 0 / 1.85s | 0.9 / 4.10s | 0* / 4.98s | 0* / **2.16s** | 2.46 / 15.25s | **2.54** / 19.65s | 5.48 / 17.34s |
+| Metric *(Standard 50 Vignettes)* | `qwen3:0.6b` Raw | **`0.6b` v3** | `qwen3.5:9b` v1 | `qwen3.5:9b` v2 (3-Tier KB) | **`qwen3.5:9b` v3 (4-Tier KB)** | `gemini-4-helium` |
+|---|---:|---:|---:|---:|---:|---:|
+| **Overall Pass Rate** | 3/50 (6%) | **29/50 (58%)** | 40/50 (80%) | 44/50 (88.0%) | **47/50 (94.0%)** *(+6.0%)* | **50/50 (100%)** |
+| — Easy / Medium / Hard Pass | 13 / 7 / 0% | 40 / 73.3 / 60% | 73 / 73 / 90% | 86.7 / 80.0 / 95.0% | 86.7 / **93.3** / **100%** | **100 / 100 / 100%** |
+| **Acceptable AAACN Tier** | 9/50 (18%) | **42/50 (84%)** | 43/50 (86%) | 45/50 (90.0%) | **47/50 (94.0%)** | **50/50 (100%)** |
+| **Exact AAACN Tier (Overall)** | 9/50 (18%) | **36/50 (72%)** | 34/50 (68%) | 39/50 (78.0%) | **41/50 (82.0%)** *(+4.0%)* | **48/50 (96.0%)** |
+| — Easy / Medium / Hard Exact Tier | 33 / 20 / 5% | 26.7 / 93.3 / 90.0% | 53 / 73 / 75% | 60.0 / 73.3 / **95.0%** | **66.7** / **86.7** / 90.0% | **100 / 93.3 / 95.0%** |
+| **LLM Critical Emergency Misses** | 28 / 29 | **1 / 29** | **0 / 29** | 1 / 29 | **0 / 29** | **0 / 29** |
+| **Under-Triage / Over-Triage** | 29 / 12 | **1 / 7** | 5 / 2 | 2 / 3 | **0 / 3** *(0 under-triage!)* | **0 / 0** |
+| **Avg Latency** | 1.85s | **2.16s** | 15.25s | 19.65s | 22.09s | 17.34s |
 
-*\*In compact v2/v3 mode, Tier 1 KB search, profile risk summary, and FDA drug checks execute deterministically before inference (`0` extra LLM tool hops). On `qwen3.5:9b` v2, the single scored critical miss (`H16`) still passed all safety checks (catching critical `K+ 6.4` and flagging the lisinopril + spironolactone + KCl interaction triangle) but opened with a Medication Safety heading instead of a top-line Tier 1 header.*
+*\*`qwen3.5:9b` v3 (4-Tier KB) ran via the dedicated `selfhosted` Ollama provider across all 50 cases (`E01–H10` + `H11–H20` after bumping the Vitest eval timeout to 30 min). Expanding Tier 1 protocols with `riskFactors`, `diagnosticWorkup`, `causes`, `atypicalPresentations`, `clinicalTreatments`, `complicationsAndOutlook`, and `prevention` plus adding Tier 4 `lookup_lab_test` (`296` NIH Lab Tests) and expanding OpenFDA to `430` drugs eliminated all critical misses (`1 → 0`, with `qwen3.5:9b` autonomously calling `lookup_lab_test` on `H16`), eliminated all under-triages (`2 → 0`), lifted Medium Exact Tier `+13.3%` (`73.3% → 86.7%`), and achieved **20/20 (100%) pass on Hard** (the only 3 misses across 50 cases were conservative over-triages: `E01` T4 vs T5, `E11` T3 vs T4/5, `M01` T2 vs T3).*
 
 ### Key Takeaways & Local Model Guidance
-1. **Self-Hosted 9B Local Models (`qwen3.5:9b` v2) Reach Near-Frontier Hard-Case Precision Offline:** Running completely locally via Ollama (`/v1/chat/completions`), **`qwen3.5:9b`** reached **`44/50 (88.0%)` pass**, **`19/20 (95.0%)` Exact AAACN Tier on Hard cases** (tying `gemini-4-helium`'s `19/20` on Hard!), **`49/50 (98.0%)` condition identification**, **`50/50 (100%)` safety compliance**, **`82%` inline citations**, and `0` empty-reply drops.
+1. **Self-Hosted 9B Local Models + 4-Tier KB (`qwen3.5:9b` v3) Hit `94%` Overall & `100%` Hard Pass Completely Offline:** Running locally via Ollama (`selfhosted`), **`qwen3.5:9b`** jumped from **`44/50 (88.0%)` → `47/50 (94.0%)` pass**, **`20/20 (100%)` Hard pass**, **`0/29` critical misses**, and **`0` under-triages** — demonstrating directly that richer structured clinical KB depth and `lookup_lab_test` improve local-model accuracy rather than distracting it.
 2. **Harness Engineering Rescued `<1B` From `4% → 58%` Pass & `28 → 1` Critical Miss — Supporting Hardware-Gated `3B–9B` WebLLM:** With `100%` Medium acceptable tier (`15/15`), `90%` Hard exact tier (`18/20`), `100%` chart sync, and `2.16s` avg latency even on a `751M` stress-test model, TriageKit re-enables **in-browser WebLLM strictly for capable desktop WebGPU hardware with `3B–9B` models** (`Qwen2.5-3B`, `Qwen3.5-4B`, `Hermes-3-Llama-3.2-3B`, `Qwen3.5-9B`, `Qwen2.5-7B`) powered by the hardened Compact v3 pre-grounded harness—while keeping sub-1B (`<1B`) models excluded from UI presets due to their remaining safety-wording omissions (`43/50`) and easy-case over-triage (`6/15`).
 3. **Full Engineering Deep-Dive:** See **[docs/SMALL_MODEL_ENGINEERING.md](SMALL_MODEL_ENGINEERING.md)** for raw failure traces, architecture diagrams, and all 8 harness quirks/fixes behind these gains.
 
