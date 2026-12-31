@@ -18,7 +18,9 @@
   let copied = $state(false);
   let dialogEl: HTMLDivElement | undefined = $state();
 
-  let compactMode = $derived(settingsStore.data.activeProvider === 'browser');
+  let compactMode = $derived(
+    settingsStore.data.activeProvider === 'browser' || settingsStore.data.activeProvider === 'webllm'
+  );
   let liveSystemPrompt = $derived(
     buildTriageSystemPrompt({
       compactMode,

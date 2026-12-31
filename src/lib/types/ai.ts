@@ -9,6 +9,7 @@ import type {
 export type ProviderId =
   | 'browser'
   | 'webllm'
+  | 'selfhosted'
   | 'gemini'
   | 'openrouter'
   | 'anthropic'
@@ -34,11 +35,13 @@ export interface ProviderSettings {
   reasoningDepth: ReasoningDepth;
   models: Record<ProviderId, string>;
   openaiBaseUrl: string;
+  selfhostedBaseUrl: string;
   keys: {
     gemini: string;
     openrouter: string;
     anthropic: string;
     openai: string;
+    selfhosted: string;
   };
 }
 

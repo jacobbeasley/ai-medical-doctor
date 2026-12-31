@@ -86,7 +86,7 @@
           class="btn btn-sm"
           onclick={() => (appState.settingsModalOpen = true)}
         >
-          🔑 Configure Gemini / OpenRouter / Anthropic / OpenAI
+          🔑 Configure AI Provider (Ollama / Gemini / Claude / OpenAI / OpenRouter)
         </button>
       </div>
     </div>

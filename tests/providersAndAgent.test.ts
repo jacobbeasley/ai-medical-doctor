@@ -6,6 +6,12 @@ import { browserAiProvider, checkBrowserAiAvailability } from '../src/lib/ai/pro
 import { geminiProvider } from '../src/lib/ai/providers/gemini';
 import { openaiProvider } from '../src/lib/ai/providers/openai';
 import { openrouterProvider } from '../src/lib/ai/providers/openrouter';
+import {
+  fetchSelfHostedModels,
+  isLoopbackUrl,
+  normalizeSelfHostedBaseUrl,
+  selfhostedProvider
+} from '../src/lib/ai/providers/selfhosted';
 import { setWebLLMLoaderForTests, webllmProvider } from '../src/lib/ai/providers/webllm';
 import { getCompatibleWebLLMModels, probeWebGPUCapability } from '../src/lib/ai/providers/webllmHardware';
 import {
@@ -321,6 +327,100 @@ describe('All 4 Cloud BYOK Providers & Chrome Built-in AI Adapters', () => {
     const or = await openrouterProvider.runTurn(sampleReq, {});
     expect(fetchSpy.mock.calls[1][0]).toBe('https://openrouter.ai/api/v1/chat/completions');
     expect(or.toolCalls[0].arguments).toEqual({ query: 'flu' });
+  });
+
+  it('Ollama / Self-Hosted normalizes URLs, discovers /v1/models or Ollama /api/tags, and supports optional API key', async () => {
+    expect(normalizeSelfHostedBaseUrl('http://localhost:11434')).toBe('http://localhost:11434/v1');
+    expect(normalizeSelfHostedBaseUrl('http://127.0.0.1:11434/v1/chat/completions')).toBe(
+      'http://127.0.0.1:11434/v1'
+    );
+    expect(normalizeSelfHostedBaseUrl('https://llm.example.com/custom/')).toBe(
+      'https://llm.example.com/custom'
+    );
+    expect(isLoopbackUrl('http://127.0.0.1:11434/v1')).toBe(true);
+    expect(isLoopbackUrl('https://llm.example.com/v1')).toBe(false);
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      // 1. Standard OpenAI /v1/models discovery with optional Bearer key
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [{ id: 'qwen3.5:9b', owned_by: 'library' }, { id: 'llama3.1:8b' }]
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      // 2. Fallback to Ollama native /api/tags when /v1/models returns 404
+      .mockResolvedValueOnce(new Response('Not found', { status: 404 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            models: [
+              {
+                name: 'qwen3.5:9b',
+                size: 6.6 * 1024 ** 3,
+                details: { parameter_size: '9B', quantization_level: 'Q4_K_M' }
+              }
+            ]
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      // 3. Self-hosted turn without API key (no Authorization header sent)
+      .mockResolvedValueOnce(
+        makeSseResponse([
+          'data: {"choices":[{"delta":{"content":"Ready from local Ollama."},"finish_reason":"stop"}]}\n\n',
+          'data: [DONE]\n\n'
+        ])
+      );
+
+    const discovered = await fetchSelfHostedModels('http://127.0.0.1:11434/v1', 'secret-token');
+    expect(discovered.source).toBe('openai_models');
+    expect(discovered.models.map((m) => m.id)).toEqual(['llama3.1:8b', 'qwen3.5:9b']);
+    expect((fetchSpy.mock.calls[0][1]?.headers as Record<string, string>)?.Authorization).toBe(
+      'Bearer secret-token'
+    );
+
+    const fallbackDiscovered = await fetchSelfHostedModels('http://127.0.0.1:11434');
+    expect(fallbackDiscovered.source).toBe('ollama_tags');
+    expect(fallbackDiscovered.models[0].id).toBe('qwen3.5:9b');
+    expect(fallbackDiscovered.models[0].note).toContain('9B');
+
+    const turn = await selfhostedProvider.runTurn(
+      {
+        ...sampleReq,
+        model: 'my-custom-finetune:latest',
+        baseUrl: 'http://127.0.0.1:11434',
+        apiKey: ''
+      },
+      {}
+    );
+    expect(fetchSpy.mock.calls[3][0]).toBe('http://127.0.0.1:11434/v1/chat/completions');
+    expect(
+      (fetchSpy.mock.calls[3][1]?.headers as Record<string, string>)?.Authorization
+    ).toBeUndefined();
+    expect(turn.text).toBe('Ready from local Ollama.');
+
+    // Verify settingsStore privacy & readiness logic for loopback vs remote self-hosted URLs
+    settingsStore.reset();
+    settingsStore.setProvider('selfhosted');
+    settingsStore.setSelfhostedBaseUrl('http://127.0.0.1:11434/v1');
+    expect(settingsStore.isActiveProviderReady).toBe(true);
+    expect(settingsStore.isLocalProvider).toBe(true);
+
+    settingsStore.setSelfhostedBaseUrl('https://my-gpu-box.example.com/v1');
+    expect(settingsStore.isActiveProviderReady).toBe(true);
+    expect(settingsStore.isLocalProvider).toBe(false);
+
+    // Chrome Built-in AI availability check on reload must NOT clobber explicitly selected selfhosted provider
+    settingsStore.setBrowserAiStatus({
+      checked: true,
+      availability: 'available',
+      detail: 'Chrome Built-in AI ready'
+    });
+    expect(settingsStore.data.activeProvider).toBe('selfhosted');
+    settingsStore.reset();
   });
 
   it('Chrome Built-in AI detects availability and parses responseConstraint JSON envelope', async () => {

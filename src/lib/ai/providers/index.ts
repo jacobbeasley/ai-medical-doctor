@@ -4,6 +4,7 @@ import { browserAiProvider } from './browserAi';
 import { geminiProvider } from './gemini';
 import { openaiProvider } from './openai';
 import { openrouterProvider } from './openrouter';
+import { selfhostedProvider } from './selfhosted';
 import { webllmProvider } from './webllm';
 import { WEBLLM_MODEL_PRESETS } from './webllmHardware';
 
@@ -40,6 +41,23 @@ export const PROVIDER_META: Record<ProviderId, ProviderMetadata> = {
     description:
       'Runs open-weight models directly on your GPU inside a Web Worker via WebGPU. 100% private after one-time cached download; shown only on capable hardware.',
     presets: WEBLLM_MODEL_PRESETS
+  },
+  selfhosted: {
+    id: 'selfhosted',
+    label: 'Ollama / Self-Hosted',
+    shortLabel: 'Ollama / Custom',
+    isOnDevice: false,
+    requiresKey: false,
+    keyPlaceholder: 'Optional API key (leave blank for local Ollama / LM Studio)',
+    description:
+      'Connect to any OpenAI-compatible server — local Ollama, LM Studio, vLLM, llama.cpp, LiteLLM, or your own private endpoint — with any URL, optional API key, automatic model discovery, and free-text model selection.',
+    presets: [
+      { id: 'qwen3.5:9b', label: 'qwen3.5:9b (Benchmarked 88% / 95% Hard Exact on Ollama)' },
+      { id: 'qwen3:8b', label: 'qwen3:8b (Ollama)' },
+      { id: 'qwen3:4b', label: 'qwen3:4b (Lighter Ollama)' },
+      { id: 'llama3.1:8b', label: 'llama3.1:8b (Ollama)' },
+      { id: 'gemma3:12b', label: 'gemma3:12b (Ollama)' }
+    ]
   },
   gemini: {
     id: 'gemini',
@@ -119,6 +137,7 @@ export const PROVIDER_META: Record<ProviderId, ProviderMetadata> = {
 export const PROVIDER_ADAPTERS: Record<ProviderId, ProviderAdapter> = {
   browser: browserAiProvider,
   webllm: webllmProvider,
+  selfhosted: selfhostedProvider,
   gemini: geminiProvider,
   openrouter: openrouterProvider,
   anthropic: anthropicProvider,

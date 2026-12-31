@@ -70,7 +70,7 @@ Every reference tool works immediately with **no AI key and no login**:
 ### 5. Bring Your Own AI — Cloud, Self-Hosted, or Browser Built-in
 Connect whichever AI you prefer with no middleman server or account:
 - **Cloud APIs:** Google Gemini, Anthropic Claude, OpenAI, or OpenRouter.
-- **Self-Hosted OpenAI-Compatible Servers:** Point the OpenAI-compatible Base URL to your own local or private server (such as Ollama or LM Studio) when running larger tool-capable models.
+- **Ollama / Self-Hosted Servers:** Dedicated **Ollama / Custom** tab accepts any OpenAI-compatible Base URL (with 1-click presets for Ollama, LM Studio, and vLLM) plus an optional API key, automatically attempts to discover available models via `/models` (with fallback to Ollama `/api/tags`), and lets you pick a discovered model or type any custom model ID freely.
 - **Browser Built-in AI & In-Browser WebGPU (WebLLM):** Optional Chrome Built-in AI (Gemini Nano) or hardware-gated **WebLLM** running 3B–9B open-weight models (`Qwen2.5-3B`, `Qwen3.5-4B`, `Hermes-3-Llama-3.2-3B`, `Qwen3.5-9B`, `Qwen2.5-7B`) directly on your desktop GPU in a Web Worker using TriageKit's pre-grounded compact harness (automatically hidden on mobile/low-RAM devices; sub-1B models remain excluded).
 - **Adaptive Reasoning Depth:** Choose `Auto` (default), `Low`, `Medium`, or `High` reasoning depth in AI Settings to balance speed and deep clinical synthesis on complex cases or long medical records.
 
@@ -78,7 +78,7 @@ Connect whichever AI you prefer with no middleman server or account:
 
 ## Automated Testing & Clinical Triage Accuracy Results
 
-TriageKit includes both a fast **offline deterministic test suite** (`71/71` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across a cloud model (**`gemini-4-helium`**), a **9B local self-hosted Ollama model (`qwen3.5:9b`)**, and a **sub-1B local model (`qwen3:0.6b`)**.
+TriageKit includes both a fast **offline deterministic test suite** (`72/72` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across a cloud model (**`gemini-4-helium`**), a **9B local self-hosted Ollama model (`qwen3.5:9b`)**, and a **sub-1B local model (`qwen3:0.6b`)**.
 
 ### Live 50-Case Synthetic Benchmark: Cloud vs. Local Ollama (9B vs. `<1B`)
 
@@ -113,7 +113,7 @@ TriageKit includes both a fast **offline deterministic test suite** (`71/71` tes
 
 - **100% Static Client-Side Web App (Zero Backend):** Pure **Svelte 5** (runes), TypeScript, Vite, and hand-crafted CSS with zero UI, CSS, routing, search, or AI-SDK frameworks. All storage keys use the `triagekit_v1_*` namespace with user-selectable `localStorage` vs. `sessionStorage` API key persistence.
 - **Zero Initial Load Bloat:** Heavy datasets (`public/data/medlineplus.json`, `public/data/drug-safety.json`), Apache-2.0 client-side PDF parsing (`pdfjs-dist`), and `@mlc-ai/web-llm` (`webllm-runtime`) are strictly lazy-loaded (`0 KB` initial bundle impact) with `?v=__BUILD_ID__` cache busting.
-- **Direct Browser AI Transport & Zero-Truncation Guards:** Direct browser `fetch()` SSE streaming to Gemini (`v1/interactions`, stateless `store: false`), Anthropic (`/v1/messages` with `anthropic-dangerous-direct-browser-access`), OpenAI (`/v1/chat/completions`), OpenRouter, and Chrome's `LanguageModel` API — with generous provider-safe output token ceilings, automatic truncated-output continuation, and malformed tool-call recovery.
+- **Direct Browser AI Transport & Zero-Truncation Guards:** Direct browser `fetch()` SSE streaming to Gemini (`v1/interactions`, stateless `store: false`), Anthropic (`/v1/messages` with `anthropic-dangerous-direct-browser-access`), OpenAI (`/v1/chat/completions`), OpenRouter, any **Ollama / Self-Hosted** OpenAI-compatible endpoint (with optional Bearer auth & `/models` + `/api/tags` discovery), and Chrome's `LanguageModel` API — with generous provider-safe output token ceilings, automatic truncated-output continuation, and malformed tool-call recovery.
 - **Designed With Accessibility in Mind:** Responsive 3-pane desktop & mobile slide-over drawers (`≥ 44×44px` touch targets, `16px` mobile inputs, `100dvh` safe-area composer), skip-to-content link, Arrow-key ARIA tablists, modal focus trapping, Light/Dark themes, and non-color-only acuity tiers informed by WCAG 2.1 AA practices.
 
 ---

@@ -15,7 +15,8 @@ export const MULTIMODAL_IMAGE_PROVIDERS: ReadonlySet<ProviderId> = new Set([
   'gemini',
   'openai',
   'openrouter',
-  'anthropic'
+  'anthropic',
+  'selfhosted'
 ]);
 
 export function providerSupportsImages(providerId: ProviderId): boolean {

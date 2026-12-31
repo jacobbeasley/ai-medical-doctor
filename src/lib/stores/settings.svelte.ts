@@ -1,3 +1,4 @@
+import { DEFAULT_SELFHOSTED_BASE_URL, isLoopbackUrl } from '../ai/providers/selfhosted';
 import type {
   BrowserAiStatus,
   KeyStorageMode,
@@ -19,6 +20,7 @@ export const SETTINGS_SCHEMA_VERSION = 1;
 export const DEFAULT_MODELS: Record<ProviderId, string> = {
   browser: 'gemini-nano',
   webllm: 'Qwen2.5-3B-Instruct-q4f16_1-MLC',
+  selfhosted: 'qwen3.5:9b',
   gemini: 'gemini-4-hydrogen',
   openrouter: 'anthropic/claude-sonnet-4.6',
   anthropic: 'claude-sonnet-4-6',
@@ -33,11 +35,13 @@ export function createDefaultSettings(): ProviderSettings {
     reasoningDepth: 'auto',
     models: { ...DEFAULT_MODELS },
     openaiBaseUrl: 'https://api.openai.com/v1',
+    selfhostedBaseUrl: DEFAULT_SELFHOSTED_BASE_URL,
     keys: {
       gemini: '',
       openrouter: '',
       anthropic: '',
-      openai: ''
+      openai: '',
+      selfhosted: ''
     }
   };
 }
@@ -64,7 +68,9 @@ function loadInitialSettings(): ProviderSettings {
       (keyStorageMode === 'session' ? sessionKeys?.openrouter : saved?.keys?.openrouter) || '',
     anthropic:
       (keyStorageMode === 'session' ? sessionKeys?.anthropic : saved?.keys?.anthropic) || '',
-    openai: (keyStorageMode === 'session' ? sessionKeys?.openai : saved?.keys?.openai) || ''
+    openai: (keyStorageMode === 'session' ? sessionKeys?.openai : saved?.keys?.openai) || '',
+    selfhosted:
+      (keyStorageMode === 'session' ? sessionKeys?.selfhosted : saved?.keys?.selfhosted) || ''
   };
 
   const validDepth =
@@ -85,6 +91,7 @@ function loadInitialSettings(): ProviderSettings {
       ...(saved?.models ?? {})
     },
     openaiBaseUrl: saved?.openaiBaseUrl || def.openaiBaseUrl,
+    selfhostedBaseUrl: saved?.selfhostedBaseUrl || def.selfhostedBaseUrl,
     keys: mergedKeys
   };
 }
@@ -127,6 +134,13 @@ class SettingsStore {
     return this.data.keys[p] || '';
   }
 
+  get activeBaseUrl(): string | undefined {
+    const p = this.data.activeProvider;
+    if (p === 'selfhosted') return this.data.selfhostedBaseUrl;
+    if (p === 'openai') return this.data.openaiBaseUrl;
+    return undefined;
+  }
+
   get isActiveProviderReady(): boolean {
     const p = this.data.activeProvider;
     if (p === 'browser') {
@@ -138,6 +152,11 @@ class SettingsStore {
     if (p === 'webllm') {
       return this.showWebLLM;
     }
+    if (p === 'selfhosted') {
+      return (
+        this.data.selfhostedBaseUrl.trim().length > 0 && this.activeModel.trim().length > 0
+      );
+    }
     if (p === 'openai' && this.data.openaiBaseUrl && !this.data.openaiBaseUrl.includes('api.openai.com')) {
       return true; // Local OpenAI-compatible servers (Ollama/LM Studio) may not require a key
     }
@@ -147,10 +166,10 @@ class SettingsStore {
   get isLocalProvider(): boolean {
     const p = this.data.activeProvider;
     if (p === 'browser' || p === 'webllm') return true;
-    if (
-      p === 'openai' &&
-      /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(this.data.openaiBaseUrl)
-    ) {
+    if (p === 'selfhosted' && isLoopbackUrl(this.data.selfhostedBaseUrl)) {
+      return true;
+    }
+    if (p === 'openai' && isLoopbackUrl(this.data.openaiBaseUrl)) {
       return true;
     }
     return false;
@@ -162,7 +181,7 @@ class SettingsStore {
       keys:
         this.data.keyStorageMode === 'local'
           ? { ...this.data.keys }
-          : { gemini: '', openrouter: '', anthropic: '', openai: '' }
+          : { gemini: '', openrouter: '', anthropic: '', openai: '', selfhosted: '' }
     };
     safeWriteJSON(getLocalStorage(), STORAGE_KEYS.settings, toLocal);
 
@@ -184,13 +203,21 @@ class SettingsStore {
     this.persist();
   }
 
-  setApiKey(provider: 'gemini' | 'openrouter' | 'anthropic' | 'openai', key: string): void {
+  setApiKey(
+    provider: 'gemini' | 'openrouter' | 'anthropic' | 'openai' | 'selfhosted',
+    key: string
+  ): void {
     this.data.keys[provider] = key.trim();
     this.persist();
   }
 
   setOpenaiBaseUrl(url: string): void {
     this.data.openaiBaseUrl = url.trim() || 'https://api.openai.com/v1';
+    this.persist();
+  }
+
+  setSelfhostedBaseUrl(url: string): void {
+    this.data.selfhostedBaseUrl = url.trim() || DEFAULT_SELFHOSTED_BASE_URL;
     this.persist();
   }
 
@@ -205,15 +232,20 @@ class SettingsStore {
   }
 
   clearAllKeys(): void {
-    this.data.keys = { gemini: '', openrouter: '', anthropic: '', openai: '' };
+    this.data.keys = { gemini: '', openrouter: '', anthropic: '', openai: '', selfhosted: '' };
     this.persist();
   }
 
   setBrowserAiStatus(status: BrowserAiStatus): void {
     this.browserAiStatus = status;
-    // Auto-select free on-device Chrome AI if no cloud key is saved yet
+    // Auto-select free on-device Chrome AI only when no cloud key or keyless local/self-hosted provider is configured
     const hasAnyKey = Object.values(this.data.keys).some((k) => k.trim().length > 0);
-    if (!hasAnyKey && status.availability === 'available') {
+    const hasExplicitNonKeyProvider =
+      this.data.activeProvider === 'selfhosted' ||
+      this.data.activeProvider === 'webllm' ||
+      (this.data.activeProvider === 'openai' &&
+        !this.data.openaiBaseUrl.includes('api.openai.com'));
+    if (!hasAnyKey && !hasExplicitNonKeyProvider && status.availability === 'available') {
       this.data.activeProvider = 'browser';
       this.persist();
     }

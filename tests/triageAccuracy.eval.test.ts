@@ -125,7 +125,12 @@ describe.runIf(RUN_LIVE_EVAL)('Live LLM Triage Accuracy Evaluation (50 Known-Dis
     'evaluates triage accuracy across easy, medium, and hard cases using env-configured model',
     async () => {
       const config = resolveEvalConfigFromEnv(process.env);
-      if (!config.apiKey && config.providerId !== 'browser' && config.providerId !== 'webllm') {
+      if (
+        !config.apiKey &&
+        config.providerId !== 'browser' &&
+        config.providerId !== 'webllm' &&
+        config.providerId !== 'selfhosted'
+      ) {
         throw new Error(
           `Missing API key for provider "${config.providerId}". Set GEMINI_API_KEY (or TRIAGE_EVAL_API_KEY) before running live eval.`
         );

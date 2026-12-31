@@ -195,7 +195,7 @@
         providerId,
         model: settingsStore.activeModel,
         apiKey: settingsStore.activeApiKey,
-        baseUrl: providerId === 'openai' ? settingsStore.data.openaiBaseUrl : undefined,
+        baseUrl: settingsStore.activeBaseUrl,
         reasoningDepth: settingsStore.data.reasoningDepth,
         currentChart: session.chart,
         includeProfile: session.includeProfile,
@@ -209,7 +209,7 @@
               id: providerId,
               async runTurn() {
                 throw new Error(
-                  `No AI provider is configured yet. Open AI Provider Settings to use free Chrome Built-in AI${settingsStore.showWebLLM ? ', free local WebLLM WebGPU,' : ''} or paste a Gemini, OpenRouter, Anthropic, or OpenAI key.`
+                  `No AI provider is configured yet. Open AI Provider Settings to use free Chrome Built-in AI${settingsStore.showWebLLM ? ', local WebLLM WebGPU,' : ''}, Ollama / Self-Hosted, or a Gemini, OpenRouter, Anthropic, or OpenAI key.`
                 );
               }
             },
@@ -329,7 +329,9 @@
   let privacyBadge = $derived(
     settingsStore.isLocalProvider
       ? '🔒 100% On-Device AI'
-      : `☁️ Cloud AI (${PROVIDER_META[settingsStore.data.activeProvider].shortLabel}) · Messages leave device`
+      : settingsStore.data.activeProvider === 'selfhosted'
+        ? `🖥️ Self-Hosted AI (${settingsStore.data.selfhostedBaseUrl.replace(/^https?:\/\//i, '').split('/')[0]}) · Leaves device`
+        : `☁️ Cloud AI (${PROVIDER_META[settingsStore.data.activeProvider].shortLabel}) · Messages leave device`
   );
 </script>
 

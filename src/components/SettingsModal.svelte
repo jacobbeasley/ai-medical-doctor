@@ -3,6 +3,7 @@
   import { checkBrowserAiAvailability } from '../lib/ai/providers/browserAi';
   import { PROVIDER_META, testProviderConnection } from '../lib/ai/providers';
   import { fetchOpenRouterToolModels } from '../lib/ai/providers/openrouter';
+  import { fetchSelfHostedModels } from '../lib/ai/providers/selfhosted';
   import { clearWebLLMCache } from '../lib/ai/providers/webllm';
   import { getCompatibleWebLLMModels } from '../lib/ai/providers/webllmHardware';
   import { appState } from '../lib/stores/appState.svelte';
@@ -17,8 +18,8 @@
 
   let visibleProviders = $derived<ProviderId[]>(
     settingsStore.showWebLLM
-      ? ['browser', 'webllm', 'gemini', 'openrouter', 'anthropic', 'openai']
-      : ['browser', 'gemini', 'openrouter', 'anthropic', 'openai']
+      ? ['browser', 'webllm', 'selfhosted', 'gemini', 'openrouter', 'anthropic', 'openai']
+      : ['browser', 'selfhosted', 'gemini', 'openrouter', 'anthropic', 'openai']
   );
 
   let selectedTab = $state<ProviderId>(settingsStore.data.activeProvider);
@@ -31,6 +32,15 @@
   let orCatalogError = $state('');
   let orSearch = $state('');
 
+  // Self-Hosted / Ollama live model discovery
+  let selfModels = $state<ProviderPreset[]>([]);
+  let selfModelsLoading = $state(false);
+  let selfModelsError = $state('');
+  let selfModelsEndpoint = $state('');
+  let selfModelsLoaded = $state(false);
+  let selfModelsSearch = $state('');
+  let selfModelsAutoTriggered = $state(false);
+
   // WebLLM cache purge status
   let cacheMsg = $state('');
 
@@ -42,7 +52,24 @@
     }
   });
 
+  $effect(() => {
+    if (selectedTab === 'selfhosted') {
+      if (!selfModelsAutoTriggered) {
+        selfModelsAutoTriggered = true;
+        void loadSelfHostedModels();
+      }
+    } else {
+      selfModelsAutoTriggered = false;
+    }
+  });
+
   let compatibleWebLLMModels = $derived(getCompatibleWebLLMModels(settingsStore.webgpu));
+
+  let filteredSelfModels = $derived(
+    selfModelsSearch.trim()
+      ? selfModels.filter((m) => m.id.toLowerCase().includes(selfModelsSearch.toLowerCase()))
+      : selfModels
+  );
 
   let filteredOrCatalog = $derived(
     orSearch.trim()
@@ -73,15 +100,47 @@
     try {
       const p = selectedTab;
       const key = p === 'browser' || p === 'webllm' ? undefined : settingsStore.data.keys[p];
+      const baseUrl =
+        p === 'selfhosted'
+          ? settingsStore.data.selfhostedBaseUrl
+          : p === 'openai'
+            ? settingsStore.data.openaiBaseUrl
+            : undefined;
       testResult = await testProviderConnection({
         provider: p,
         model: settingsStore.data.models[p],
         apiKey: key,
-        baseUrl: p === 'openai' ? settingsStore.data.openaiBaseUrl : undefined
+        baseUrl
       });
     } finally {
       testing = false;
     }
+  }
+
+  async function loadSelfHostedModels() {
+    selfModelsLoading = true;
+    selfModelsError = '';
+    try {
+      const res = await fetchSelfHostedModels(
+        settingsStore.data.selfhostedBaseUrl,
+        settingsStore.data.keys.selfhosted
+      );
+      selfModels = res.models;
+      selfModelsEndpoint = res.endpointUsed;
+      selfModelsLoaded = true;
+    } catch (err) {
+      selfModels = [];
+      selfModelsLoaded = false;
+      selfModelsError = err instanceof Error ? err.message : 'Unable to discover models from server.';
+    } finally {
+      selfModelsLoading = false;
+    }
+  }
+
+  function applySelfHostedPresetUrl(url: string) {
+    settingsStore.setSelfhostedBaseUrl(url);
+    selfModelsAutoTriggered = true;
+    void loadSelfHostedModels();
   }
 
   async function handleClearWebLLMCache() {
@@ -159,7 +218,7 @@
           100% direct browser connection · Zero backend proxy · Keys go only from your browser to your chosen API.
         </p>
       </div>
-      <button type="button" class="btn btn-sm btn-ghost" onclick={onClose} aria-label="Close settings">
+      <button type="button" class="btn btn-sm btn-ghost close-btn" onclick={onClose} aria-label="Close settings">
         ✕ Close
       </button>
     </div>
@@ -177,6 +236,8 @@
           <span>{PROVIDER_META[pid].shortLabel}</span>
           {#if PROVIDER_META[pid].isOnDevice}
             <span class="on-device-tag">Free · Local</span>
+          {:else if pid === 'selfhosted'}
+            <span class="on-device-tag">URL + Key</span>
           {/if}
         </button>
       {/each}
@@ -262,6 +323,166 @@
               <span class="hint">{cacheMsg}</span>
             {/if}
           </div>
+        </div>
+      {:else if selectedTab === 'selfhosted'}
+        <div class="cloud-fields">
+          <div>
+            <label class="field-label" for="selfhosted-base-url">
+              Server Base URL (Ollama, LM Studio, vLLM, llama.cpp, or any OpenAI-compatible API)
+            </label>
+            <input
+              id="selfhosted-base-url"
+              type="url"
+              class="field-input mono"
+              placeholder="http://127.0.0.1:11434/v1"
+              value={settingsStore.data.selfhostedBaseUrl}
+              oninput={(e) => settingsStore.setSelfhostedBaseUrl(e.currentTarget.value)}
+              onkeydown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void loadSelfHostedModels();
+                }
+              }}
+            />
+            <div class="preset-url-row">
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() => applySelfHostedPresetUrl('http://127.0.0.1:11434/v1')}
+              >
+                Ollama (:11434)
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() => applySelfHostedPresetUrl('http://127.0.0.1:1234/v1')}
+              >
+                LM Studio (:1234)
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick={() => applySelfHostedPresetUrl('http://127.0.0.1:8000/v1')}
+              >
+                vLLM (:8000)
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="selfhosted-api-key">
+              API Key (Optional — leave blank for local Ollama / LM Studio)
+            </label>
+            <input
+              id="selfhosted-api-key"
+              type="password"
+              autocomplete="off"
+              class="field-input mono"
+              placeholder={activeMeta.keyPlaceholder}
+              value={settingsStore.data.keys.selfhosted}
+              oninput={(e) => settingsStore.setApiKey('selfhosted', e.currentTarget.value)}
+            />
+          </div>
+
+          <div>
+            <label class="field-label" for="selfhosted-model-input">
+              Model ID (Pick from discovered models below or type any model name)
+            </label>
+            <div class="self-model-row">
+              <input
+                id="selfhosted-model-input"
+                type="text"
+                class="field-input mono"
+                placeholder="e.g. qwen3.5:9b, llama3.1:8b, gemma3:12b..."
+                value={settingsStore.data.models.selfhosted}
+                oninput={(e) => settingsStore.setModel('selfhosted', e.currentTarget.value)}
+              />
+              <button
+                type="button"
+                class="btn btn-sm"
+                disabled={selfModelsLoading}
+                onclick={loadSelfHostedModels}
+              >
+                {selfModelsLoading ? 'Listing...' : '🔍 List Models'}
+              </button>
+            </div>
+          </div>
+
+          <div class="or-catalog">
+            {#if selfModelsError}
+              <p class="hint text-warn">{selfModelsError}</p>
+            {:else if selfModelsLoaded && selfModels.length === 0}
+              <p class="hint">
+                Connected to <code>{selfModelsEndpoint}</code>, but no models were listed yet (e.g. run <code>ollama pull qwen3.5:9b</code>). You can still type any model ID above.
+              </p>
+            {:else if selfModels.length > 0}
+              <div class="or-head">
+                <span class="hint text-ok">
+                  ✓ Discovered {selfModels.length} model(s) from <code>{selfModelsEndpoint}</code>
+                </span>
+                {#if selfModels.length > 6}
+                  <input
+                    type="search"
+                    class="field-input or-search"
+                    placeholder="Filter server models..."
+                    bind:value={selfModelsSearch}
+                  />
+                {/if}
+              </div>
+              <div class="or-list" role="listbox" aria-label="Discovered self-hosted models">
+                {#each filteredSelfModels as m}
+                  <button
+                    type="button"
+                    class={['or-item', settingsStore.data.models.selfhosted === m.id && 'or-item-active']}
+                    onclick={() => settingsStore.setModel('selfhosted', m.id)}
+                  >
+                    <span class="mono">{m.id}</span>
+                    {#if m.note}
+                      <span class="hint">{m.note}</span>
+                    {/if}
+                  </button>
+                {/each}
+              </div>
+            {:else if !selfModelsLoading}
+              <div class="preset-url-row">
+                <span class="hint">Suggested IDs:</span>
+                {#each activeMeta.presets as preset}
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    onclick={() => settingsStore.setModel('selfhosted', preset.id)}
+                  >
+                    {preset.id}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+          </div>
+
+          <!-- Reasoning Depth (Thinking Level) -->
+          <div>
+            <label class="field-label" for="selfhosted-reasoning-depth">
+              Reasoning Depth (For thinking models like Qwen3 / Qwen3.5 / DeepSeek-R1)
+            </label>
+            <select
+              id="selfhosted-reasoning-depth"
+              class="field-select"
+              value={settingsStore.data.reasoningDepth}
+              onchange={(e) =>
+                settingsStore.setReasoningDepth(
+                  e.currentTarget.value as 'auto' | 'low' | 'medium' | 'high'
+                )}
+            >
+              <option value="auto">Auto (Recommended — Fast tool calls, Deep for emergencies &amp; PDFs)</option>
+              <option value="low">Fast / Low Thinking</option>
+              <option value="medium">Balanced / Medium Thinking</option>
+              <option value="high">Deep / High Thinking</option>
+            </select>
+          </div>
+
+          <p class="hint">
+            <strong>CORS &amp; HTTPS Tip:</strong> Local loopback (<code>http://127.0.0.1</code> / <code>localhost</code>) works from HTTPS sites like GitHub Pages when CORS is enabled (for Ollama, launch with <code>OLLAMA_ORIGINS=*</code>). Remote non-localhost servers must use <code>https://</code>.
+          </p>
         </div>
       {:else}
         <div class="cloud-fields">
@@ -484,6 +705,11 @@
     gap: 12px;
   }
 
+  .close-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
   h2 {
     margin: 0 0 4px;
     font-size: 1.15rem;
@@ -630,8 +856,29 @@
     cursor: pointer;
   }
 
-  .or-item:hover {
+  .or-item:hover,
+  .or-item-active {
     background: var(--brand-soft);
+  }
+
+  .preset-url-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .self-model-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .self-model-row .field-input {
+    flex: 1;
+    min-width: 190px;
   }
 
   .cache-row,

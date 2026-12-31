@@ -115,6 +115,7 @@ const DEFAULT_EVAL_MODELS: Record<ProviderId, string> = {
   openai: 'gpt-4.1-mini',
   openrouter: 'google/gemini-2.5-pro',
   anthropic: 'claude-haiku-4-5',
+  selfhosted: 'qwen3.5:9b',
   browser: 'gemini-nano',
   webllm: 'Llama-3.2-3B-Instruct-q4f16_1-MLC'
 };
@@ -138,6 +139,7 @@ export function resolveEvalConfigFromEnv(env: Record<string, string | undefined>
     else if (providerId === 'openai') apiKey = (env.OPENAI_API_KEY || '').trim();
     else if (providerId === 'openrouter') apiKey = (env.OPENROUTER_API_KEY || '').trim();
     else if (providerId === 'anthropic') apiKey = (env.ANTHROPIC_API_KEY || '').trim();
+    else if (providerId === 'selfhosted') apiKey = (env.SELFHOSTED_API_KEY || env.OLLAMA_API_KEY || '').trim();
   }
 
   const baseUrl = (env.TRIAGE_EVAL_BASE_URL || '').trim() || undefined;
