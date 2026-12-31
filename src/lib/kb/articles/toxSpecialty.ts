@@ -380,7 +380,8 @@ export const toxSpecialtyArticles: MedicalArticle[] = [
       emergency911: ['Chemical splash, penetrating globe trauma, or sudden complete painless vision loss (ocular stroke)'],
       emergencyDeptNow: ['Severe eye pain + halos/blur/vomiting (angle-closure glaucoma), sudden curtain/flashes/shower of floaters (retinal detachment), blunt trauma with blood inside colored iris (hyphema), or eye shingles'],
       urgentSameDay: ['Contact lens wearer with red painful eye, suspected corneal scratch/foreign body, or subconjunctival hemorrhage in someone on anticoagulants / with high BP'],
-      routinePrimaryCare: ['Isolated painless subconjunctival hemorrhage with normal vision & normal BP that does not fade after 2 weeks (or recurs frequently)']
+      routinePrimaryCare: ['Isolated painless subconjunctival hemorrhage with normal vision & normal BP that does not fade after 2 weeks (or recurs frequently)'],
+      homeSelfCare: ['Isolated painless bright-red Subconjunctival Hemorrhage (e.g., after coughing or sneezing) with 100% sharp vision, ZERO eye pain/photophobia/trauma, normal blood pressure, and NO blood thinners — harmless self-resolving mimic managed safely at home with reassurance and optional preservative-free artificial tears']
     },
     clinicalPearls: [
       'Classic mimic contrast: Subconjunctival hemorrhage looks terrifying (bright blood-red sclera) yet is Tier 5 Home Care when vision is sharp, pain is ZERO, BP is normal, and no trauma/blood thinner is involved.',

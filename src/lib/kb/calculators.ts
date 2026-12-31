@@ -681,23 +681,105 @@ export function runClinicalCalculator(
     case 'ottawa_ankle_knee': {
       const joint = String(params.joint ?? 'ankle').toLowerCase() === 'knee' ? 'knee' : 'ankle';
       const positive: string[] = [];
+      const hasAnyKey = (keys: string[]) => keys.some((k) => params[k] !== undefined);
+      const anyTrue = (keys: string[]) => keys.some((k) => bool(params[k]));
+      const anyExplicitFalse = (keys: string[]) =>
+        keys.some((k) => params[k] === false || String(params[k] ?? '').toLowerCase() === 'false' || String(params[k] ?? '').toLowerCase() === 'no');
+
+      const malleolarKeys = [
+        'malleolar_bone_tenderness',
+        'malleolus_tenderness',
+        'lateral_malleolus_tenderness',
+        'medial_malleolus_tenderness',
+        'posterior_malleolus_tenderness',
+        'posterior_edge_tenderness',
+        'ankle_bone_tenderness',
+        'bone_tenderness_malleolus',
+        'bony_tenderness'
+      ];
+      const midfootKeys = [
+        'midfoot_navicular_or_5th_mt_tenderness',
+        'midfoot_tenderness',
+        'navicular_tenderness',
+        'fifth_metatarsal_tenderness',
+        'base_5th_metatarsal_tenderness',
+        '5th_metatarsal_tenderness',
+        'midfoot_bone_tenderness'
+      ];
+      const unableWeightKeys = [
+        'unable_to_bear_weight_4_steps',
+        'unable_to_bear_weight',
+        'inability_to_bear_weight',
+        'inability_to_bear_weight_4_steps',
+        'cannot_bear_weight',
+        'cannot_walk_4_steps',
+        'weight_bearing_inability',
+        'no_weight_bearing'
+      ];
+      const ableWeightKeys = [
+        'able_to_bear_weight',
+        'able_to_bear_weight_4_steps',
+        'can_bear_weight',
+        'can_walk_4_steps',
+        'weight_bearing'
+      ];
+
+      let recognizedKeys = 0;
       if (joint === 'ankle') {
-        if (bool(params.malleolar_bone_tenderness)) {
+        if (hasAnyKey(malleolarKeys)) recognizedKeys++;
+        if (hasAnyKey(midfootKeys)) recognizedKeys++;
+        if (hasAnyKey(unableWeightKeys) || hasAnyKey(ableWeightKeys)) recognizedKeys++;
+
+        if (anyTrue(malleolarKeys)) {
           positive.push('Bone tenderness along posterior edge/tip of lateral or medial malleolus');
         }
-        if (bool(params.midfoot_navicular_or_5th_mt_tenderness)) {
+        if (anyTrue(midfootKeys)) {
           positive.push('Bone tenderness at base of 5th metatarsal or navicular bone');
         }
-        if (bool(params.unable_to_bear_weight_4_steps)) {
+        if (anyTrue(unableWeightKeys) || anyExplicitFalse(ableWeightKeys)) {
           positive.push('Unable to bear weight for 4 steps both immediately and now');
         }
       } else {
-        const age = num(params.age_years);
+        const kneeKeys = [
+          'age_years',
+          'age',
+          'isolated_patella_tenderness',
+          'patella_tenderness',
+          'fibular_head_tenderness',
+          'unable_to_flex_knee_90',
+          ...unableWeightKeys,
+          ...ableWeightKeys
+        ];
+        if (hasAnyKey(kneeKeys)) recognizedKeys++;
+
+        const age = num(params.age_years ?? params.age);
         if (age !== undefined && age >= 55) positive.push(`Age >= 55 years (${age} yrs)`);
-        if (bool(params.isolated_patella_tenderness)) positive.push('Isolated tenderness of patella (kneecap)');
+        if (anyTrue(['isolated_patella_tenderness', 'patella_tenderness'])) {
+          positive.push('Isolated tenderness of patella (kneecap)');
+        }
         if (bool(params.fibular_head_tenderness)) positive.push('Tenderness at head of fibula');
         if (bool(params.unable_to_flex_knee_90)) positive.push('Unable to bend knee to 90 degrees');
-        if (bool(params.unable_to_bear_weight_4_steps)) positive.push('Unable to bear weight for 4 steps');
+        if (anyTrue(unableWeightKeys) || anyExplicitFalse(ableWeightKeys)) {
+          positive.push('Unable to bear weight for 4 steps');
+        }
+      }
+
+      const providedNonJointKeys = Object.keys(params).filter((k) => k !== 'joint');
+      if (recognizedKeys === 0 && providedNonJointKeys.length > 0) {
+        return {
+          calculator,
+          name: `Ottawa ${joint === 'knee' ? 'Knee' : 'Ankle'} Rules`,
+          score: 'INCOMPLETE',
+          riskLevel: 'moderate',
+          interpretation: `Unrecognized parameter keys (${providedNonJointKeys.join(', ')}) — cannot declare Ottawa ${joint} negative.`,
+          recommendedAction:
+            joint === 'ankle'
+              ? 'Re-run with exact keys: { joint: "ankle", malleolar_bone_tenderness, midfoot_navicular_or_5th_mt_tenderness, unable_to_bear_weight_4_steps }. If ANY bony tenderness or inability to walk 4 steps is present, recommend Urgent Care / X-ray (Tier 3).'
+              : 'Re-run with exact keys: { joint: "knee", age_years, isolated_patella_tenderness, fibular_head_tenderness, unable_to_flex_knee_90, unable_to_bear_weight_4_steps }.',
+          breakdown: ['No recognized Ottawa criterion fields were matched — do NOT assume fracture is ruled out.'],
+          disclaimer: CALC_DISCLAIMER,
+          timestamp
+        };
       }
 
       const isPos = positive.length > 0;
@@ -719,13 +801,19 @@ export function runClinicalCalculator(
     }
 
     case 'peds_vitals_fever': {
-      const ageMonths = num(params.age_months) ?? (num(params.age_years) !== undefined ? num(params.age_years)! * 12 : 24);
-      const tempF = num(params.tempF);
-      const hr = num(params.hr);
-      const rr = num(params.rr);
-      const spo2 = num(params.spo2);
-      const retractionsOrStridor = bool(params.retractions_or_stridor_at_rest);
-      const lethargyOrPoorPerfusion = bool(params.lethargy_or_poor_perfusion);
+      const ageMonths = num(params.age_months) ?? (num(params.age_years ?? params.age) !== undefined ? num(params.age_years ?? params.age)! * 12 : 24);
+      const tempF = num(params.tempF ?? params.temp_f ?? params.temperature);
+      const hr = num(params.hr ?? params.heart_rate);
+      const rr = num(params.rr ?? params.respiratory_rate);
+      const spo2 = num(params.spo2 ?? params.oxygen_saturation);
+      const retractionsOrStridor =
+        bool(params.retractions_or_stridor_at_rest) ||
+        bool(params.stridor_at_rest) ||
+        bool(params.retractions);
+      const lethargyOrPoorPerfusion =
+        bool(params.lethargy_or_poor_perfusion) ||
+        bool(params.lethargy) ||
+        bool(params.poor_perfusion);
 
       // Pediatric age-stratified HR & RR normal ceilings (PALS / APLS)
       let bandLabel = 'Child (3–12 yrs)';
@@ -813,8 +901,9 @@ export function runClinicalCalculator(
       }
 
       const actions = {
-        low: 'Measured pediatric vitals fall within expected age limits; evaluate alongside behavior and wet diapers.',
-        moderate: 'Monitor hydration, comfort, and breathing closely; contact pediatrician if fever persists > 3–5 days or symptoms worsen (Tier 3–4).',
+        low: 'Measured pediatric vitals fall within expected age limits; supportive home monitoring (Tier 5) is appropriate if the child is alert, comfortable, hydrated, and all red flags are absent.',
+        moderate:
+          'Mild fever or mildly elevated heart rate in a child >= 3 months with normal oxygen, normal breathing rate, and NO airway/perfusion red flags: supportive home comfort & hydration monitoring (Tier 5) is appropriate if playful and drinking well; contact Primary Care / Urgent Care (Tier 3–4) if fever persists > 3 days or symptoms worsen.',
         high: 'Prompt Emergency Department / urgent pediatric evaluation today (Tier 2).',
         critical: 'Immediate Pediatric Emergency Department or Call 911 right now (Tier 1–2).'
       };

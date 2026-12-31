@@ -257,6 +257,7 @@ export async function runTriageAgentTurn(
   let finalAssistantText = '';
   let continuationUsed = false;
   let emptyReplyRetried = false;
+  let forceSynthesis = false;
   let malformedRetries = 0;
 
   const buildTraceSnapshot = (): TurnIntrospectionTrace => ({
@@ -302,13 +303,15 @@ export async function runTriageAgentTurn(
       const roundStartedAtIso = new Date().toISOString();
       const roundStartMs = performance.now();
       const hasCriticalFlags = preScreenAlerts.some((a) => a.tier <= 2);
-      const thinkingLevel = resolveEffectiveThinkingLevel({
-        reasoningDepth: options.reasoningDepth,
-        round,
-        hasCriticalFlags,
-        hasAttachments: (options.attachments?.length ?? 0) > 0,
-        priorToolsCount: executedToolRecords.length
-      });
+      const thinkingLevel = forceSynthesis
+        ? 'low'
+        : resolveEffectiveThinkingLevel({
+            reasoningDepth: options.reasoningDepth,
+            round,
+            hasCriticalFlags,
+            hasAttachments: (options.attachments?.length ?? 0) > 0,
+            priorToolsCount: executedToolRecords.length
+          });
 
       const turnResult = await adapter.runTurn(
         {
@@ -317,7 +320,7 @@ export async function runTriageAgentTurn(
           baseUrl: options.baseUrl,
           systemPrompt,
           messages: agentMessages,
-          tools: CLINICAL_TOOLS,
+          tools: forceSynthesis ? [] : CLINICAL_TOOLS,
           compactMode,
           thinkingLevel
         },
@@ -448,6 +451,7 @@ export async function runTriageAgentTurn(
         const isStubAfterTools = !trimmedFinal || isHeadingOnlyStub;
         if (isStubAfterTools && !emptyReplyRetried && round < maxRounds - 1) {
           emptyReplyRetried = true;
+          forceSynthesis = true;
           if (trimmedFinal) {
             agentMessages.push({
               role: 'assistant',
@@ -589,6 +593,7 @@ export async function runTriageAgentTurn(
 
       if (allDuplicates) {
         // Force final user-facing synthesis if model gets stuck repeating a tool
+        forceSynthesis = true;
         agentMessages.push({
           role: 'user',
           content: 'Please provide your clear, concise response to the user now without calling additional tools.'

@@ -72,7 +72,8 @@ export const mskDermArticles: MedicalArticle[] = [
       emergency911: ['Sudden tearing back/abdominal pain with fainting or dizziness (possible AAA), or severe spine trauma'],
       emergencyDeptNow: ['ANY saddle numbness, new urinary retention or bowel/bladder incontinence, new leg/foot weakness, or back pain + fever/chills'],
       urgentSameDay: ['Severe pain after a fall in older adults/osteoporosis, or history of cancer with new worsening back pain'],
-      routinePrimaryCare: ['Mechanical low back pain or mild sciatica without red flags lasting > 2–4 weeks']
+      routinePrimaryCare: ['Mechanical low back pain or mild sciatica without red flags lasting > 2–4 weeks'],
+      homeSelfCare: ['Recent uncomplicated mechanical lower back muscle strain with ZERO cauda equina signs (normal bladder/bowel/groin sensation), normal leg strength, and no fever, cancer history, or major trauma — manage safely at home with gentle walking, heat/ice, and short-term safe OTC relief']
     },
     clinicalPearls: [
       'Cauda Equina Syndrome requires urgent surgical decompression (ideally within 24–48 hours) to prevent permanent paralysis and incontinence — always ask explicitly about bladder, bowel, and groin numbness.',
@@ -149,7 +150,8 @@ export const mskDermArticles: MedicalArticle[] = [
       emergency911: ['Open fracture (bone through skin), severe bleeding, or pulseless/cold/white foot'],
       emergencyDeptNow: ['Visible deformity, numbness/tingling in foot/toes, or severe high-energy trauma'],
       urgentSameDay: ['Ottawa Ankle Rules positive (cannot bear weight for 4 steps or bony tenderness over ankle/mid-foot bones) or suspected Achilles rupture — needs X-ray'],
-      routinePrimaryCare: ['Mild sprain not steadily improving after 5–7 days or recurrent ankle instability (physical therapy referral)']
+      routinePrimaryCare: ['Mild sprain not steadily improving after 5–7 days or recurrent ankle instability (physical therapy referral)'],
+      homeSelfCare: ['Ottawa-negative mild ankle sprain (able to walk >= 4 steps, zero bony tenderness over ankle/mid-foot bones, no deformity/numbness) — manage safely at home with RICE / PEACE & LOVE and gradual pain-free motion']
     },
     clinicalPearls: [
       'Ottawa Ankle Rules have ~98–99% sensitivity for clinically significant ankle/mid-foot fractures — making them one of the best telehealth triage screens for X-ray necessity.',
@@ -245,7 +247,7 @@ export const mskDermArticles: MedicalArticle[] = [
     id: 'contact-dermatitis-eczema',
     title: 'Contact Dermatitis & Eczema Flare',
     category: 'msk_derm',
-    acuityRange: 'Tier 4–5 (Self-Care / PCP)',
+    acuityRange: 'Tier 5 Home Care (Tier 3/4 if severe, > 20% BSA, or infected)',
     defaultMaxTier: 5,
     icd10Hint: 'L25 / L20',
     aliases: ['poison ivy', 'skin rash', 'itchy rash', 'eczema', 'allergic skin rash', 'contact dermatitis'],
@@ -312,7 +314,8 @@ export const mskDermArticles: MedicalArticle[] = [
       emergency911: ['Any throat/tongue swelling, wheezing, or non-blanching purple rash + fever'],
       emergencyDeptNow: ['Mouth/eye/genital sores with painful blistering rash after a new medication (possible SJS/TEN) or facial swelling closing an eye'],
       urgentSameDay: ['Severe poison ivy involving face/eyes/genitals or > 20% body surface (often needs clinician-prescribed oral steroid taper), or signs of bacterial infection'],
-      routinePrimaryCare: ['Persistent itchy rash not improving after 1–2 weeks of gentle skin care or frequent eczema flares']
+      routinePrimaryCare: ['Persistent itchy rash not improving after 1–2 weeks of gentle skin care or frequent eczema flares'],
+      homeSelfCare: ['Localized mild poison ivy or mild eczema flare (< 20% body surface, sparing face/eyes/genitals) with ZERO fever, mouth/eye sores, breathing trouble, or infection signs — manage safely at home with cool compresses, fragrance-free emollients, and short-term OTC 1% hydrocortisone']
     },
     clinicalPearls: [
       'Always ask about NEW medications started within the past 1–8 weeks (antibiotics, sulfa drugs, anticonvulsants, allopurinol, NSAIDs) whenever triaging an unexplained widespread rash.',
@@ -389,7 +392,7 @@ export const mskDermArticles: MedicalArticle[] = [
     whenToSeekCare: {
       emergency911: ['Confusion, severe headache + stiff neck, or severe breathing distress'],
       emergencyDeptNow: ['Blisters on forehead, eyelid, eye, or tip of nose; facial weakness + ear blisters; widespread disseminated blisters; or severely immunocompromised'],
-      urgentSameDay: ['Suspected shingles anywhere on trunk/limbs within 72 hours of rash onset (for timely antiviral prescription) or severe uncontrolled nerve pain'],
+      urgentSameDay: ['Uncomplicated shingles on the trunk, chest, back, or limbs within 72 hours of rash onset (Tier 3 Urgent Care / Same-Day Clinic for oral antivirals — NOT Tier 2 ER unless eye/forehead/nose tip, ear + facial droop, dissemination, or immunocompromise is present)'],
       routinePrimaryCare: ['Shingrix vaccination planning (recommended for adults >= 50 and immunocompromised adults >= 19) after recovery']
     },
     clinicalPearls: [
@@ -549,7 +552,8 @@ export const mskDermArticles: MedicalArticle[] = [
       emergency911: ['Uncontrolled spurting bleeding, airway/inhalation burn (smoke/soot/hoarse voice), electrical shock, or very large burns'],
       emergencyDeptNow: ['Burns on face/hands/feet/genitals/joints, white/charred burns, chemical burns, deep cuts with numbness/tendon exposure, or uncontrolled bleeding on blood thinners'],
       urgentSameDay: ['Gaping cut likely needing stitches (ideally within 6–12 hours), animal/human bite, embedded glass/debris, or dirty wound needing a tetanus booster'],
-      routinePrimaryCare: ['Follow-up suture removal or slow-healing minor wound in a diabetic patient']
+      routinePrimaryCare: ['Follow-up suture removal or slow-healing minor wound in a diabetic patient'],
+      homeSelfCare: ['Small superficial (1st-degree) or tiny intact-blister burn away from face/hands/feet/genitals/joints, or clean shallow cut whose bleeding stops promptly with pressure and tetanus is up to date — manage safely at home with cool water, plain petroleum jelly, and a clean dressing']
     },
     clinicalPearls: [
       'Plain tap water irrigation + plain petroleum jelly equals or outperforms topical antibiotic ointments (like neomycin) for clean minor cuts while avoiding contact allergy.',

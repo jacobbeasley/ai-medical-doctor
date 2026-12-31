@@ -49,7 +49,7 @@ export const PROVIDER_META: Record<ProviderId, ProviderMetadata> = {
     keyPlaceholder: 'Optional (leave blank for local Ollama)',
     description: 'Connect any OpenAI-compatible server (Ollama, LM Studio, vLLM) via URL and optional key.',
     presets: [
-      { id: 'qwen3.5:9b', label: 'qwen3.5:9b (Benchmarked 88% / 95% Hard)' },
+      { id: 'qwen3.5:9b', label: 'qwen3.5:9b (Benchmarked 98% / 100% Hard)' },
       { id: 'qwen3:8b', label: 'qwen3:8b' },
       { id: 'qwen3:4b', label: 'qwen3:4b' },
       { id: 'llama3.1:8b', label: 'llama3.1:8b' },

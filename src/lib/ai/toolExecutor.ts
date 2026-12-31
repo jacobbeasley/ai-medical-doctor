@@ -70,6 +70,9 @@ export async function executeClinicalTool(
           score: m.score,
           summary: ctx.compactMode ? m.article.summary.slice(0, 220) : m.article.summary,
           redFlagsPreview: m.article.redFlags.slice(0, ctx.compactMode ? 2 : 3),
+          ...(m.article.whenToSeekCare.homeSelfCare?.length
+            ? { homeSelfCarePreview: m.article.whenToSeekCare.homeSelfCare[0] }
+            : {}),
           calculators: m.article.calculators ?? []
         }))
       };

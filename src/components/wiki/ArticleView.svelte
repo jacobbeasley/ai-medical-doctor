@@ -136,6 +136,16 @@
           {/each}
         </ul>
       </div>
+      {#if article.whenToSeekCare.homeSelfCare?.length}
+        <div class="ladder-card tier-5">
+          <h3>🏠 Tier 5 · Home Care</h3>
+          <ul>
+            {#each article.whenToSeekCare.homeSelfCare as item}
+              <li>{item}</li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
     </div>
   </section>
 

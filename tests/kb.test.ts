@@ -170,6 +170,16 @@ describe('Tier 2 Public-Domain NIH MedlinePlus Snapshot', () => {
     expect(toolRes.prevention?.length).toBeGreaterThan(0);
     expect(toolRes.medlinePlusTopicId).toBe('mp-heart-attack');
 
+    // Tier 5 self-limited protocols expose explicit whenToSeekCare.homeSelfCare via get_kb_article
+    for (const tier5Id of ['upper-respiratory-infection', 'pediatric-croup-stridor', 'allergic-rhinitis']) {
+      const t5Res = (await executeClinicalTool(
+        'get_kb_article',
+        { article_id: tier5Id, sections: ['whenToSeekCare'] },
+        { compactMode: false, includeProfile: false, profile: null, serializeProfile: () => ({}) }
+      )) as { whenToSeekCare?: { homeSelfCare?: string[] } };
+      expect(t5Res.whenToSeekCare?.homeSelfCare?.length).toBeGreaterThan(0);
+    }
+
     // Verify ZERO broken Tier 1 -> Tier 2 medlinePlusId cross-links
     const mpIdSet = new Set(dataset.topics.map((t) => t.id));
     const brokenMpLinks = MEDICAL_ARTICLES.filter(

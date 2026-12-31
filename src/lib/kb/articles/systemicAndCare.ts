@@ -323,7 +323,7 @@ export const systemicAndCareArticles: MedicalArticle[] = [
     id: 'allergic-rhinitis',
     title: 'Allergic Rhinitis (Seasonal & Environmental Allergies)',
     category: 'systemic_care',
-    acuityRange: 'Tier 4–5 (Self-Care / PCP)',
+    acuityRange: 'Tier 5 Home Care (Tier 4 PCP if persistent/disrupting sleep)',
     defaultMaxTier: 5,
     icd10Hint: 'J30.9',
     aliases: ['seasonal allergies', 'hay fever', 'allergies', 'itchy eyes and sneezing', 'pollen allergy'],
@@ -387,7 +387,8 @@ export const systemicAndCareArticles: MedicalArticle[] = [
       emergency911: ['Throat/tongue swelling, wheezing, or severe shortness of breath'],
       emergencyDeptNow: ['Severe asthma flare or progressive facial/lip swelling'],
       urgentSameDay: ['Eye pain/vision change or new high fever + facial swelling'],
-      routinePrimaryCare: ['Persistent symptoms disrupting sleep/daily life despite OTC care (discuss prescription sprays or immunotherapy)']
+      routinePrimaryCare: ['Persistent symptoms disrupting sleep/daily life despite OTC care (discuss prescription sprays or immunotherapy)'],
+      homeSelfCare: ['Classic seasonal or environmental sneezing, clear watery runny nose, and itchy eyes with ZERO fever, body aches, or wheezing — manage safely at home with allergen reduction and OTC saline, non-drowsy antihistamines, or intranasal steroid sprays']
     },
     clinicalPearls: [
       'Fever NEVER comes from allergic rhinitis — if a fever is present, look for an infectious cause.',

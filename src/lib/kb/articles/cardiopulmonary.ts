@@ -5,7 +5,7 @@ export const cardiopulmonaryArticles: MedicalArticle[] = [
     id: 'upper-respiratory-infection',
     title: 'Upper Respiratory Infection (Common Cold)',
     category: 'cardiopulmonary',
-    acuityRange: 'Tier 4–5 (Self-Care / PCP)',
+    acuityRange: 'Tier 5 Home Care (Tier 4 PCP only if persisting > 10d)',
     defaultMaxTier: 5,
     icd10Hint: 'J06.9',
     aliases: ['common cold', 'URI', 'head cold', 'runny nose', 'nasal congestion', 'stuffy nose'],
@@ -72,7 +72,8 @@ export const cardiopulmonaryArticles: MedicalArticle[] = [
       emergency911: ['Severe trouble breathing, bluish lips/nails, chest pain, or unresponsiveness'],
       emergencyDeptNow: ['Infant < 3 months with fever >= 100.4°F, SpO2 < 92%, or severe dehydration'],
       urgentSameDay: ['New wheezing, ear pain with high fever, severe throat pain without cough, or "double sickening"'],
-      routinePrimaryCare: ['Symptoms persisting > 10–14 days without improvement or lingering cough > 3 weeks']
+      routinePrimaryCare: ['Symptoms persisting > 10–14 days without improvement or lingering cough > 3 weeks'],
+      homeSelfCare: ['Uncomplicated day 1–7 viral cold with comfortable breathing, normal vitals, and no red flags — manage safely at home with rest, fluids, and saline (no routine clinic visit needed unless worsening or lingering > 10 days)']
     },
     clinicalPearls: [
       'Green or yellow nasal mucus is a normal inflammatory phase of viral colds and does NOT by itself indicate a bacterial infection requiring antibiotics.',
@@ -248,7 +249,7 @@ export const cardiopulmonaryArticles: MedicalArticle[] = [
     id: 'acute-bronchitis',
     title: 'Acute Bronchitis (Chest Cold)',
     category: 'cardiopulmonary',
-    acuityRange: 'Tier 4–5 (Self-Care / PCP)',
+    acuityRange: 'Tier 5 Home Care (Tier 4 PCP if cough persists > 3 wks)',
     defaultMaxTier: 4,
     icd10Hint: 'J20.9',
     aliases: ['chest cold', 'bronchitis', 'lingering cough', 'hacking cough'],
@@ -314,7 +315,8 @@ export const cardiopulmonaryArticles: MedicalArticle[] = [
       emergency911: ['Severe shortness of breath, bluish lips, or severe chest pain'],
       emergencyDeptNow: ['SpO2 < 92%, coughing up significant blood, or severe wheezing not relieved by rescue inhaler'],
       urgentSameDay: ['High fever (> 101.5°F), worsening shortness of breath, or known COPD/asthma flare'],
-      routinePrimaryCare: ['Cough lasting > 3 weeks without improvement or interfering severely with sleep']
+      routinePrimaryCare: ['Cough lasting > 3 weeks without improvement or interfering severely with sleep'],
+      homeSelfCare: ['Uncomplicated viral chest cold in a healthy adult with normal vitals, clear resting breathing, no high fever, and no asthma/COPD — manage safely at home with hydration, humidification, and honey (viral cough normally takes 2–3 weeks)']
     },
     clinicalPearls: [
       'Colored sputum reflects dead white blood cells (peroxidase), NOT bacterial pneumonia; vital signs (HR, RR, temp, SpO2) are much better discriminators.'

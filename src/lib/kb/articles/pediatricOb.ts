@@ -42,7 +42,7 @@ export const pediatricObArticles: MedicalArticle[] = [
       'Bacterial tracheitis or epiglottitis often presents with high fever, toxic appearance, muffled "hot potato" voice, and drooling WITHOUT a typical seal-like barking cough, and fails to improve with standard croup therapies.'
     ],
     clinicalTreatments: [
-      'A single clinician-prescribed dose of oral corticosteroid (most commonly dexamethasone) is standard evidence-based treatment across mild, moderate, and severe croup to reduce subglottic swelling within hours.',
+      'For mild croup with completely quiet breathing at rest and zero retractions, cool air and calm home observation are appropriate initially; when barking worsens over successive nights, stridor appears with agitation, or croup is moderate-to-severe, a single clinician-prescribed dose of oral corticosteroid (most commonly dexamethasone) is standard evidence-based treatment to reduce subglottic swelling within hours.',
       'For moderate-to-severe croup with stridor at rest, emergency teams administer nebulized racemic epinephrine for rapid temporary airway relief, followed by 2–4 hours of ED observation to monitor for rebound swelling.',
       'Supplemental humidified oxygen is provided if pulse oximetry drops, and clinicians minimize distressing procedures (avoiding unnecessary blood draws or X-rays) to prevent agitation-induced airway worsening.',
       'Severe refractory airway obstruction is managed in pediatric emergency/ICU settings with heliox or specialist airway support.'
@@ -71,7 +71,8 @@ export const pediatricObArticles: MedicalArticle[] = [
       emergency911: ['Stridor at rest with severe retractions, blue/pale lips, drooling/inability to swallow, gasping, or limpness'],
       emergencyDeptNow: ['Any stridor audible while resting calmly, visible rib/neck retractions, or suspected foreign-body choking'],
       urgentSameDay: ['Barking cough with mild stridor only when crying/agitated, or repeated nights worsening (often benefits from a single clinic steroid dose)'],
-      routinePrimaryCare: ['Mild barking cough with completely quiet breathing at rest that is not improving after 3–4 days']
+      routinePrimaryCare: ['Mild barking cough with completely quiet breathing at rest that is not improving after 3–4 days'],
+      homeSelfCare: ['Mild barking cough with COMPLETELY QUIET breathing at rest, normal lip/skin color, zero rib retractions, drinking fluids well, and playful/calm demeanor — start safely at home with cool night air or bathroom mist and close overnight observation']
     },
     clinicalPearls: [
       'The single biggest triage separator in croup is stridor AT REST (Tier 2 ED / Tier 1 if distressed) vs. barking cough with quiet resting breathing (Tier 3–5).',
@@ -319,7 +320,7 @@ export const pediatricObArticles: MedicalArticle[] = [
     id: 'pediatric-viral-exanthems',
     title: 'Common Pediatric Viral Rashes (HFMD, Roseola & Fifth Disease)',
     category: 'pediatric_ob',
-    acuityRange: 'Tier 4–5 (Home Care if Alert & Hydrated; Tier 1/2 for Petechiae or Meningitis)',
+    acuityRange: 'Tier 5 Home Care if Alert & Hydrated (Tier 1/2 for Petechiae or Meningitis)',
     defaultMaxTier: 4,
     icd10Hint: 'B08.4',
     aliases: ['hand foot and mouth', 'hfmd', 'roseola', 'fifth disease', 'slapped cheek', 'child rash'],
@@ -384,7 +385,8 @@ export const pediatricObArticles: MedicalArticle[] = [
       emergency911: ['Non-blanching purple spots with fever/lethargy, difficulty breathing, or child hard to wake'],
       emergencyDeptNow: ['Any non-blanching petechiae with fever, severe dehydration (no urine > 8h), stiff neck, or fever >= 100.4°F in infant < 3 months'],
       urgentSameDay: ['Painful mouth sores preventing fluid intake, fever > 3–4 days, or rash spreading with pus/honey-colored crusting'],
-      routinePrimaryCare: ['Typical blanching viral rash in a playful, hydrated child if diagnosis confirmation or daycare return guidance is needed']
+      routinePrimaryCare: ['Typical blanching viral rash in a playful, hydrated child if diagnosis confirmation or daycare return guidance is needed'],
+      homeSelfCare: ['Classic blanching viral rash (such as HFMD, roseola after fever breaks, or fifth disease) in an alert, playful, well-hydrated child drinking fluids with normal wet diapers and ZERO petechiae, stiff neck, or breathing trouble — manage safely at home with cool fluids and comfort care']
     },
     clinicalPearls: [
       'Roseola classic pearl: 3–4 days of high fever in an otherwise fairly happy toddler, then fever abruptly disappears and a blanching pink trunk rash blooms.',

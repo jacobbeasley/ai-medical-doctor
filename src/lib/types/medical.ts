@@ -24,6 +24,8 @@ export interface WhenToSeekCare {
   emergencyDeptNow: string[];
   urgentSameDay: string[];
   routinePrimaryCare: string[];
+  /** Explicit criteria when Tier 5 supportive home care & monitoring is appropriate (red flags & visit triggers absent). */
+  homeSelfCare?: string[];
 }
 
 export interface MedicalArticle {

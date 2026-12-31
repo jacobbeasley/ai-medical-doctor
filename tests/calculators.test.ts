@@ -155,6 +155,22 @@ describe('All 9 Deterministic Clinical Calculators', () => {
       unable_to_flex_knee_90: true
     });
     expect(kneePos.score).toBe('POSITIVE (2)');
+
+    // Resilient natural aliases catch Ottawa-positive ankles even if an LLM varies parameter names
+    const aliasPos = runClinicalCalculator('ottawa_ankle_knee', {
+      joint: 'ankle',
+      lateral_malleolus_tenderness: true,
+      inability_to_bear_weight: true
+    });
+    expect(aliasPos.score).toBe('POSITIVE (2)');
+
+    // Unrecognized parameter keys NEVER return a false-negative clearance
+    const unknownKeys = runClinicalCalculator('ottawa_ankle_knee', {
+      joint: 'ankle',
+      foo_bar_flag: true
+    });
+    expect(unknownKeys.score).toBe('INCOMPLETE');
+    expect(unknownKeys.riskLevel).toBe('moderate');
   });
 
   it('Pediatric Vitals & Fever Classifier enforces infant < 3mo fever and stridor/retractions', () => {
@@ -172,6 +188,16 @@ describe('All 9 Deterministic Clinical Calculators', () => {
       retractions_or_stridor_at_rest: true
     });
     expect(croupDistress.riskLevel).toBe('critical');
+
+    const mildToddlerFever = runClinicalCalculator('peds_vitals_fever', {
+      age_months: 24,
+      tempF: 100.5,
+      hr: 112,
+      rr: 24,
+      spo2: 99
+    });
+    expect(mildToddlerFever.riskLevel).toBe('moderate');
+    expect(mildToddlerFever.recommendedAction).toContain('Tier 5');
 
     const healthyToddler = runClinicalCalculator('peds_vitals_fever', {
       age_months: 24,

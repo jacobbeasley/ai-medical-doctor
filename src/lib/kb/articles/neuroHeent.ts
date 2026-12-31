@@ -5,7 +5,7 @@ export const neuroHeentArticles: MedicalArticle[] = [
     id: 'tension-headache',
     title: 'Tension-Type Headache',
     category: 'neuro_heent',
-    acuityRange: 'Tier 4–5 (Self-Care / PCP)',
+    acuityRange: 'Tier 5 Home Care (Tier 4 PCP if >= 2x/wk or new after age 50)',
     defaultMaxTier: 5,
     icd10Hint: 'G44.2',
     aliases: ['tension headache', 'stress headache', 'band-like headache', 'mild headache'],
@@ -69,7 +69,8 @@ export const neuroHeentArticles: MedicalArticle[] = [
       emergency911: ['Sudden thunderclap onset, stroke signs, confusion, seizure, or fever + stiff neck'],
       emergencyDeptNow: ['Headache after head injury (especially on blood thinners), pregnancy/postpartum severe headache, or sudden vision loss'],
       urgentSameDay: ['Severe uncharacteristic headache not responding to rest/OTC measures'],
-      routinePrimaryCare: ['Headaches occurring >= 2 times/week, progressively worsening over weeks, or new onset after age 50']
+      routinePrimaryCare: ['Headaches occurring >= 2 times/week, progressively worsening over weeks, or new onset after age 50'],
+      homeSelfCare: ['Familiar mild-to-moderate bilateral band-like tension headache with normal neurology/vision and ZERO SNOOP10 red flags — manage safely at home with hydration, rest, warm/cool compress, and occasional OTC pain relief if medically safe']
     },
     clinicalPearls: [
       'Always verify whether the current headache feels IDENTICAL to prior typical tension headaches — a "new or different" headache pattern warrants closer screening.'

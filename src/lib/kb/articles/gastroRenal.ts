@@ -71,7 +71,8 @@ export const gastroRenalArticles: MedicalArticle[] = [
       emergency911: ['Unresponsive, fainting, vomiting large amounts of blood, or rigid severe abdominal pain'],
       emergencyDeptNow: ['Severe dehydration (no urine, confusion, dry mouth, rapid pulse), persistent inability to hold liquids down, bloody vomit, or diabetic with vomiting'],
       urgentSameDay: ['Bloody diarrhea, fever > 101.5–102°F, moderate dehydration, or symptoms worsening past 48–72 hours'],
-      routinePrimaryCare: ['Mild watery diarrhea persisting > 5–7 days without red flags']
+      routinePrimaryCare: ['Mild watery diarrhea persisting > 5–7 days without red flags'],
+      homeSelfCare: ['Mild 1–2 day viral gastroenteritis in an alert person keeping down small frequent sips of ORS, urinating normally, and with ZERO blood in stool/vomit, high fever, severe localized pain, or diabetes/high-risk flags — manage safely at home with structured oral rehydration']
     },
     clinicalPearls: [
       'Small frequent sips of oral rehydration solution (every 3–5 minutes) are vastly better tolerated than drinking a full glass at once.',
