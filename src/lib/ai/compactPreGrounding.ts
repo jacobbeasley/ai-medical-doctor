@@ -1,13 +1,16 @@
 import { getArticleById } from '../kb';
+import { runClinicalCalculator } from '../kb/calculators';
 import { getCachedDrugSafety } from '../kb/drugSafety';
+import { getCachedLabTests, searchLabTestsInMemory } from '../kb/labTests';
 import { stripNegatedClauses } from '../kb/redFlags/negation';
 import { searchMedicalKB } from '../kb/search';
-import type { HealthProfile, MedicalArticle, RedFlagAlert } from '../types/medical';
+import type { HealthProfile, MedicalArticle, RedFlagAlert, VitalSigns } from '../types/medical';
 
 export interface CompactPreGroundingResult {
   block: string;
   matchedArticleIds: string[];
   matchedDrugIds: string[];
+  matchedLabIds: string[];
 }
 
 function formatCompactProfileSummary(
@@ -107,18 +110,21 @@ function formatGroundedKbSection(
       kbLines.push(`- Red Flags: ${primary.redFlags.slice(0, 4).join('; ')}`);
     }
   } else {
-    // No emergency pre-screen fired: lead with non-emergent care guidance so small models
-    // do not panic-escalate mild self-limited illnesses to Tier 1/2
-    if (primary.selfCareAndManagement.length > 0) {
-      kbLines.push(
-        `- Tier 5 (Supportive Home Care): ${primary.selfCareAndManagement.slice(0, 2).join('; ')}`
-      );
+    // No emergency pre-screen fired: lead with accurate tier boundaries so small models
+    // neither panic-escalate mild illnesses nor falsely downgrade Tier 3/4 conditions to Tier 5
+    if (wtsc.homeSelfCare && wtsc.homeSelfCare.length > 0) {
+      kbLines.push(`- Tier 5 (Supportive Home Care): ${wtsc.homeSelfCare.slice(0, 2).join('; ')}`);
     }
     if (wtsc.routinePrimaryCare.length > 0) {
       kbLines.push(`- Tier 4 (Primary Care 24-72h): ${wtsc.routinePrimaryCare.slice(0, 2).join('; ')}`);
     }
     if (wtsc.urgentSameDay.length > 0) {
       kbLines.push(`- Tier 3 (Urgent Care 4-24h): ${wtsc.urgentSameDay.slice(0, 2).join('; ')}`);
+    }
+    if (primary.selfCareAndManagement.length > 0) {
+      kbLines.push(
+        `- Supportive Care & Next Steps: ${primary.selfCareAndManagement.slice(0, 2).join('; ')}`
+      );
     }
     const conditionalEscalations = [
       ...wtsc.emergency911.slice(0, 1),
@@ -193,21 +199,108 @@ function formatCachedDrugSafetySection(
   };
 }
 
+const HIGH_SIGNAL_LAB_TRIGGERS: Array<{ pattern: RegExp; query: string }> = [
+  { pattern: /\b(?:potassium|k\+|hyperkalemia|hypokalemia)\b/i, query: 'potassium' },
+  { pattern: /\b(?:sodium|na\+|hyponatremia|hypernatremia)\b/i, query: 'sodium' },
+  { pattern: /\btroponin\b/i, query: 'troponin' },
+  { pattern: /\bd-?dimer\b/i, query: 'd-dimer' },
+  { pattern: /\b(?:creatinine|egfr|bun)\b/i, query: 'creatinine' },
+  { pattern: /\b(?:lipase|amylase)\b/i, query: 'lipase' },
+  { pattern: /\b(?:hba1c|a1c|ketones?|blood\s+glucose)\b/i, query: 'ketones' },
+  { pattern: /\b(?:lactate|lactic\s+acid)\b/i, query: 'lactate' },
+  { pattern: /\b(?:inr|prothrombin)\b/i, query: 'prothrombin time' },
+  { pattern: /\b(?:wbc|white\s+blood\s+cell|cbc)\b/i, query: 'complete blood count' }
+];
+
+function formatCachedLabTestsSection(
+  combinedText: string
+): { section: string | null; matchedLabIds: string[] } {
+  const labDataset = getCachedLabTests();
+  if (!labDataset) return { section: null, matchedLabIds: [] };
+
+  const matchedLabIds: string[] = [];
+  const labHits: string[] = [];
+  const seenIds = new Set<string>();
+
+  for (const trigger of HIGH_SIGNAL_LAB_TRIGGERS) {
+    if (labHits.length >= 2) break;
+    if (!trigger.pattern.test(combinedText)) continue;
+    const hit = searchLabTestsInMemory(labDataset, trigger.query, 1)[0];
+    if (hit && !seenIds.has(hit.id)) {
+      seenIds.add(hit.id);
+      matchedLabIds.push(hit.id);
+      const meaning = (hit.whatResultsMean || hit.whatIsIt || '').slice(0, 220).trim();
+      labHits.push(`- ${hit.title} [[lab:${hit.id}]]: ${meaning}`);
+    }
+  }
+
+  return {
+    section: labHits.length > 0 ? `[NIH LAB TEST REFERENCE]:\n${labHits.join('\n')}` : null,
+    matchedLabIds
+  };
+}
+
+function formatCompactVitalsCheckSection(
+  vitals: VitalSigns | undefined,
+  combinedText: string,
+  includeProfile: boolean,
+  profile: HealthProfile | null
+): string | null {
+  if (!vitals || Object.keys(vitals).length === 0) return null;
+
+  // Detect infant/child age in months/years when mentioned or in profile
+  const moMatch = combinedText.match(/\b(\d+(?:\.\d+)?)[- ]?(?:month|mo)[- ]old\b/i);
+  const wkMatch = combinedText.match(/\b(\d+)[- ]?(?:week|wk)[- ]old\b/i);
+  const yrMatch = combinedText.match(/\b(\d+)[- ]?(?:year|yr)[- ]old\b/i);
+  let ageYears: number | undefined = includeProfile && profile?.ageYears !== null && profile?.ageYears !== undefined
+    ? profile.ageYears
+    : undefined;
+  let ageMonths: number | undefined;
+  if (wkMatch) {
+    ageMonths = Number(wkMatch[1]) / 4.345;
+    ageYears = ageMonths / 12;
+  } else if (moMatch) {
+    ageMonths = Number(moMatch[1]);
+    ageYears = ageMonths / 12;
+  } else if (yrMatch) {
+    ageYears = Number(yrMatch[1]);
+    if (ageYears < 18) ageMonths = ageYears * 12;
+  }
+
+  const isPediatric = ageYears !== undefined && ageYears < 12;
+  const calc = isPediatric
+    ? runClinicalCalculator('peds_vitals_fever', {
+        ...(ageMonths !== undefined ? { age_months: ageMonths } : { age_years: ageYears }),
+        ...vitals
+      })
+    : runClinicalCalculator('vitals_check', {
+        ...(ageYears !== undefined ? { age_years: ageYears } : {}),
+        ...vitals
+      });
+
+  if (calc.riskLevel === 'low') return null;
+  return `[DETERMINISTIC VITALS CHECK (${calc.name})]: Risk=${calc.riskLevel.toUpperCase()} | ${calc.breakdown.join('; ')} -> ${calc.recommendedAction}`;
+}
+
 /**
  * Deterministic (<3 ms) code-first clinical pre-grounding for compact/local models
  * (Chrome Built-in AI and WebLLM). Supplies profile risk flags, pinned/negation-clean
- * Tier 1 KB monographs, and cached FDA drug cues directly inside the user context.
+ * Tier 1 KB monographs, cached FDA drug & NIH lab cues, and abnormal vitals math.
  */
 export function buildCompactPreGroundingBlock(
   combinedText: string,
   includeProfile: boolean,
   profile: HealthProfile | null,
-  preScreenAlerts: RedFlagAlert[]
+  preScreenAlerts: RedFlagAlert[],
+  vitals?: VitalSigns
 ): CompactPreGroundingResult {
   const parts: string[] = [];
 
   const profileSection = formatCompactProfileSummary(includeProfile, profile);
   if (profileSection) parts.push(profileSection);
+
+  const vitalsSection = formatCompactVitalsCheckSection(vitals, combinedText, includeProfile, profile);
+  if (vitalsSection) parts.push(vitalsSection);
 
   const positiveText = stripNegatedClauses(combinedText);
   const topArticles = selectCompactKbArticles(positiveText, combinedText, preScreenAlerts);
@@ -222,9 +315,13 @@ export function buildCompactPreGroundingBlock(
   );
   if (drugRes.section) parts.push(drugRes.section);
 
+  const labRes = formatCachedLabTestsSection(combinedText);
+  if (labRes.section) parts.push(labRes.section);
+
   return {
     block: parts.length > 0 ? `\n\n${parts.join('\n\n')}` : '',
     matchedArticleIds: topArticles.map((a) => a.id),
-    matchedDrugIds: drugRes.matchedDrugIds
+    matchedDrugIds: drugRes.matchedDrugIds,
+    matchedLabIds: labRes.matchedLabIds
   };
 }

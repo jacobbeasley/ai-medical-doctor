@@ -7,9 +7,10 @@ import type {
   ProviderTurnResult
 } from '../../types/ai';
 import {
+  buildLocalResponseSchema,
   buildLocalToolSystemInstructions,
   formatLocalConversationHistory,
-  LOCAL_TOOL_RESPONSE_SCHEMA,
+  getActiveCompactTools,
   parseLocalEnvelopeOutput
 } from './localToolEnvelope';
 
@@ -125,6 +126,8 @@ export const browserAiProvider: ProviderAdapter = {
       );
     }
 
+    const activeTools = getActiveCompactTools(request.tools);
+    const responseSchema = buildLocalResponseSchema(request.tools);
     const systemText = buildLocalToolSystemInstructions(request.systemPrompt, request.tools);
     const historyText = formatLocalConversationHistory(request.messages, 8);
 
@@ -151,11 +154,14 @@ export const browserAiProvider: ProviderAdapter = {
 
     const startedAt = performance.now();
     try {
-      const promptPayload = `${historyText}\n\nRespond strictly in the JSON format (call_tool or respond):`;
+      const promptPayload =
+        activeTools.length === 0
+          ? `${historyText}\n\nRespond strictly with the final JSON object (action: "respond"):`
+          : `${historyText}\n\nRespond strictly in the JSON format (respond or call_tool):`;
       let rawOutput = '';
       try {
         rawOutput = await session.prompt(promptPayload, {
-          responseConstraint: LOCAL_TOOL_RESPONSE_SCHEMA,
+          responseConstraint: responseSchema,
           signal
         });
       } catch (constraintErr) {
@@ -164,7 +170,10 @@ export const browserAiProvider: ProviderAdapter = {
         rawOutput = await session.prompt(promptPayload, { signal });
       }
 
-      const parsed = parseLocalEnvelopeOutput(rawOutput);
+      const parsed = parseLocalEnvelopeOutput(
+        rawOutput,
+        activeTools.map((t) => t.name)
+      );
       if (parsed.text && parsed.toolCalls.length === 0) {
         callbacks.onTextDelta?.(parsed.text);
       }
@@ -175,7 +184,7 @@ export const browserAiProvider: ProviderAdapter = {
         requestBody: {
           systemPrompt: systemText,
           prompt: promptPayload,
-          responseConstraint: LOCAL_TOOL_RESPONSE_SCHEMA
+          responseConstraint: responseSchema
         },
         durationMs: Math.round(performance.now() - startedAt),
         stopReason: parsed.stopReason || 'stop',

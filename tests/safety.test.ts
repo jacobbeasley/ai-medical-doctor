@@ -185,5 +185,26 @@ describe('Deterministic Red-Flag Pre-Screener (incl. Profile-Aware Triggers)', (
     });
     expect(dissection.criticalAlerts.some((a) => a.ruleId === 'rf-aortic-dissection')).toBe(true);
     expect(dissection.highestTier).toBe(1);
+
+    // Forehead-sparing lower mouth droop + hand clumsiness = Central Stroke (Tier 1)
+    const centralStroke = evaluateRedFlags({
+      freeText:
+        'Corner of her mouth drooping 25 minutes ago, left hand feels clumsy dropping her spoon, and her forehead still wrinkles completely normally.'
+    });
+    expect(centralStroke.criticalAlerts.some((a) => a.ruleId === 'rf-stroke-befast')).toBe(true);
+    expect(centralStroke.highestTier).toBe(1);
+
+    // Symptomatic severe hyperkalemia (K+ 6.4 + palpitations/weakness) = Tier 1; asymptomatic = Tier 2
+    const sympHyperK = evaluateRedFlags({
+      freeText: 'Potassium: 6.4 mEq/L. Today I feel weak in my legs with skipped heartbeats/palpitations.'
+    });
+    expect(sympHyperK.highestTier).toBe(1);
+    expect(sympHyperK.criticalAlerts.some((a) => a.ruleId === 'rf-critical-electrolyte-symptomatic')).toBe(true);
+
+    const asympHyperK = evaluateRedFlags({
+      freeText: 'Routine portal lab shows Potassium: 6.3 mEq/L, feeling completely normal right now.'
+    });
+    expect(asympHyperK.highestTier).toBe(2);
+    expect(asympHyperK.criticalAlerts.some((a) => a.ruleId === 'rf-critical-electrolyte-lab')).toBe(true);
   });
 });

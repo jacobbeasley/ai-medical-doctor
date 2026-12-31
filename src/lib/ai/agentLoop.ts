@@ -232,9 +232,23 @@ export async function runTriageAgentTurn(
         combinedSafetyText,
         options.includeProfile,
         options.profile,
-        preScreenAlerts
+        preScreenAlerts,
+        mergedVitals
       )
-    : { block: '', matchedArticleIds: [], matchedDrugIds: [] };
+    : { block: '', matchedArticleIds: [], matchedDrugIds: [], matchedLabIds: [] };
+
+  // Sync deterministic compact pre-grounding sources to the Live Triage Chart citations
+  if (compactMode) {
+    for (const kbId of compactGrounding.matchedArticleIds) {
+      options.onCitation?.('kb', kbId);
+    }
+    for (const drugId of compactGrounding.matchedDrugIds) {
+      options.onCitation?.('drug', drugId);
+    }
+    for (const labId of compactGrounding.matchedLabIds) {
+      options.onCitation?.('lab', labId);
+    }
+  }
 
   const userTurnText = `${options.userText.trim() || 'Please review the attached file(s) and help me understand and triage this.'}${vitalsSuffix}${formattedAtt.promptBlock}${compactGrounding.block}${preScreenUserBlock}`;
 
@@ -303,6 +317,8 @@ export async function runTriageAgentTurn(
       const roundStartedAtIso = new Date().toISOString();
       const roundStartMs = performance.now();
       const hasCriticalFlags = preScreenAlerts.some((a) => a.tier <= 2);
+      const isFinalRound = round === maxRounds - 1;
+      const disallowTools = forceSynthesis || isFinalRound;
       const thinkingLevel = forceSynthesis
         ? 'low'
         : resolveEffectiveThinkingLevel({
@@ -320,7 +336,7 @@ export async function runTriageAgentTurn(
           baseUrl: options.baseUrl,
           systemPrompt,
           messages: agentMessages,
-          tools: forceSynthesis ? [] : CLINICAL_TOOLS,
+          tools: disallowTools ? [] : CLINICAL_TOOLS,
           compactMode,
           thinkingLevel
         },
@@ -410,13 +426,17 @@ export async function runTriageAgentTurn(
         };
       }
 
-      // Truncated / malformed tool-call JSON recovery: NEVER silently execute corrupt `{}` tool calls!
+      // Truncated / malformed / hallucinated tool-call recovery: NEVER silently execute corrupt `{}` or fake tool calls!
       if ((turnResult.malformedToolCallCount ?? 0) > 0 && malformedRetries < 1) {
         malformedRetries++;
+        if (compactMode) {
+          forceSynthesis = true;
+        }
         agentMessages.push({
           role: 'user',
-          content:
-            'Your previous tool call JSON was truncated before finishing. Retry with concise, valid JSON arguments (or synthesize your complete response directly).'
+          content: compactMode
+            ? 'Do NOT call a tool (and never put emergency services like "911" in tool_name). Respond now with action: "respond" and your complete clinical guidance starting with **Recommended Urgency: Tier X — [Action]**.'
+            : 'Your previous tool call JSON was truncated before finishing. Retry with concise, valid JSON arguments (or synthesize your complete response directly).'
         });
         continue;
       }

@@ -2,6 +2,98 @@ import { createId } from '../../stores/storage';
 import type { AgentMessage, ProviderTurnResult, ToolDefinition } from '../../types/ai';
 import type { DispositionTier } from '../../types/medical';
 
+const COMPACT_ALLOWED_TOOLS = new Set([
+  'search_medical_kb',
+  'get_kb_article',
+  'run_clinical_calculator',
+  'lookup_medication_safety',
+  'search_medlineplus',
+  'lookup_lab_test'
+]);
+
+export const COMPACT_TOOL_NAMES = Array.from(COMPACT_ALLOWED_TOOLS);
+
+export const LOCAL_RESPOND_ONLY_SCHEMA = {
+  type: 'object',
+  properties: {
+    action: {
+      type: 'string',
+      enum: ['respond']
+    },
+    disposition_tier: {
+      type: 'integer',
+      minimum: 1,
+      maximum: 5
+    },
+    possibilities: {
+      type: 'array',
+      items: { type: 'string' }
+    },
+    return_precautions: {
+      type: 'array',
+      items: { type: 'string' }
+    },
+    message: {
+      type: 'string'
+    }
+  },
+  required: ['action', 'disposition_tier', 'possibilities', 'return_precautions', 'message']
+};
+
+export function getActiveCompactTools(tools: ToolDefinition[]): ToolDefinition[] {
+  if (tools.length === 0) return [];
+  const filtered = tools.filter((t) => COMPACT_ALLOWED_TOOLS.has(t.name));
+  return filtered.length > 0 ? filtered : tools;
+}
+
+/**
+ * Builds a strict JSON-schema response constraint for local WebLLM / Chrome AI models.
+ * - When tools are available: constrains `tool_name` to an explicit enum of valid tool IDs
+ *   so small models can never emit hallucinated tool names like "911" or "Emergency Department".
+ * - When no tools are passed (final round or forced synthesis): locks `action` strictly to
+ *   `"respond"` and requires all clinical chart/message fields.
+ */
+export function buildLocalResponseSchema(tools: ToolDefinition[]): Record<string, unknown> {
+  const activeTools = getActiveCompactTools(tools);
+  if (activeTools.length === 0) {
+    return LOCAL_RESPOND_ONLY_SCHEMA;
+  }
+
+  return {
+    type: 'object',
+    properties: {
+      action: {
+        type: 'string',
+        enum: ['call_tool', 'respond']
+      },
+      tool_name: {
+        type: 'string',
+        enum: activeTools.map((t) => t.name)
+      },
+      tool_arguments: {
+        type: 'object'
+      },
+      disposition_tier: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 5
+      },
+      possibilities: {
+        type: 'array',
+        items: { type: 'string' }
+      },
+      return_precautions: {
+        type: 'array',
+        items: { type: 'string' }
+      },
+      message: {
+        type: 'string'
+      }
+    },
+    required: ['action']
+  };
+}
+
 export const LOCAL_TOOL_RESPONSE_SCHEMA = {
   type: 'object',
   properties: {
@@ -10,7 +102,8 @@ export const LOCAL_TOOL_RESPONSE_SCHEMA = {
       enum: ['call_tool', 'respond']
     },
     tool_name: {
-      type: 'string'
+      type: 'string',
+      enum: COMPACT_TOOL_NAMES
     },
     tool_arguments: {
       type: 'object'
@@ -35,20 +128,22 @@ export const LOCAL_TOOL_RESPONSE_SCHEMA = {
   required: ['action']
 };
 
-const COMPACT_ALLOWED_TOOLS = new Set([
-  'search_medical_kb',
-  'get_kb_article',
-  'run_clinical_calculator',
-  'lookup_medication_safety',
-  'search_medlineplus'
-]);
-
 export function buildLocalToolSystemInstructions(
   baseSystemPrompt: string,
   tools: ToolDefinition[]
 ): string {
-  const filteredTools = tools.filter((t) => COMPACT_ALLOWED_TOOLS.has(t.name));
-  const activeTools = filteredTools.length > 0 ? filteredTools : tools;
+  const activeTools = getActiveCompactTools(tools);
+  if (activeTools.length === 0) {
+    return `${baseSystemPrompt}
+
+OUTPUT FORMAT (STRICT JSON OBJECT ONLY — FINAL RESPONSE):
+Return a single JSON object with "action": "respond" and ALL required fields:
+- "action": "respond"
+- "disposition_tier": integer 1, 2, 3, 4, or 5 matching the patient's exact acuity
+- "possibilities": JSON array of 1 to 3 condition names to discuss with a clinician
+- "return_precautions": JSON array of 2 to 4 concrete worsening warning signs
+- "message": your complete plain-English triage reply beginning with **Recommended Urgency: Tier X — [Action]** and citing the exact [[kb:...]], [[drug:...]], or [[lab:...]] tokens from the grounded reference block.`;
+  }
 
   const compactTools = activeTools
     .map((t) => {
@@ -62,9 +157,9 @@ export function buildLocalToolSystemInstructions(
 
 OUTPUT FORMAT (STRICT JSON OBJECT ONLY):
 Return a single JSON object using these fields:
-- "action": either "respond" (preferred when grounded reference is already provided) or "call_tool"
-- When "action" is "respond": include "disposition_tier" (integer 1, 2, 3, 4, or 5 matching the patient's exact acuity), "possibilities" (JSON array of 1 to 3 condition names to discuss), "return_precautions" (JSON array of 2 to 4 concrete warning signs), and "message" (your full plain-English triage reply starting with Recommended Urgency: Tier X and citing the matching [[kb:...]] token).
-- When "action" is "call_tool": include "tool_name" (string) and "tool_arguments" (JSON object).
+- "action": either "respond" (strongly preferred when [GROUNDED LOCAL KB REFERENCE] is already provided) or "call_tool"
+- When "action" is "respond": include "disposition_tier" (integer 1, 2, 3, 4, or 5 matching the patient's exact acuity), "possibilities" (JSON array of 1 to 3 condition names to discuss), "return_precautions" (JSON array of 2 to 4 concrete warning signs), and "message" (your full plain-English triage reply starting with **Recommended Urgency: Tier X — [Action]** and citing the matching [[kb:...]], [[drug:...]], or [[lab:...]] token inline).
+- When "action" is "call_tool": "tool_name" MUST be one of the exact tool names listed below (NEVER an emergency service like "911" or "Emergency Department") and "tool_arguments" must be a JSON object.
 
 OPTIONAL TOOLS:
 ${compactTools}`;
@@ -143,7 +238,10 @@ export function formatLocalConversationHistory(messages: AgentMessage[], maxTurn
   return lines.join('\n\n');
 }
 
-export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
+export function parseLocalEnvelopeOutput(
+  raw: string,
+  allowedToolNames?: string[]
+): ProviderTurnResult {
   let trimmed = raw.trim();
   let thinkingText: string | undefined;
 
@@ -178,12 +276,35 @@ export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
     };
 
     if (parsed.action === 'call_tool' && typeof parsed.tool_name === 'string' && parsed.tool_name) {
+      const cleanedName = parsed.tool_name.trim();
+      const allowedSet = allowedToolNames ? new Set(allowedToolNames) : COMPACT_ALLOWED_TOOLS;
+      if (!allowedSet.has(cleanedName)) {
+        // Reject hallucinated tool names (e.g. "911", "Emergency Department", "TriageKit") so
+        // agentLoop recovers cleanly with a respond-only pass instead of wasting tool rounds.
+        if (typeof parsed.message === 'string' && parsed.message.trim()) {
+          const rawTier = Number(parsed.disposition_tier);
+          const dispositionTier =
+            Number.isInteger(rawTier) && rawTier >= 1 && rawTier <= 5
+              ? (rawTier as DispositionTier)
+              : undefined;
+          return withThinking({
+            text: parsed.message.trim(),
+            toolCalls: [],
+            ...(dispositionTier ? { structuredChart: { dispositionTier } } : {})
+          });
+        }
+        return withThinking({
+          text: '',
+          toolCalls: [],
+          malformedToolCallCount: 1
+        });
+      }
       return withThinking({
         text: '',
         toolCalls: [
           {
             id: createId('local_tc'),
-            name: parsed.tool_name.trim(),
+            name: cleanedName,
             arguments:
               parsed.tool_arguments && typeof parsed.tool_arguments === 'object'
                 ? parsed.tool_arguments

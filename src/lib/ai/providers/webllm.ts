@@ -6,9 +6,10 @@ import type {
   ProviderTurnResult
 } from '../../types/ai';
 import {
+  buildLocalResponseSchema,
   buildLocalToolSystemInstructions,
   formatLocalConversationHistory,
-  LOCAL_TOOL_RESPONSE_SCHEMA,
+  getActiveCompactTools,
   parseLocalEnvelopeOutput
 } from './localToolEnvelope';
 
@@ -148,16 +149,23 @@ export const webllmProvider: ProviderAdapter = {
     signal?.addEventListener('abort', onAbort, { once: true });
 
     try {
+      const activeTools = getActiveCompactTools(request.tools);
+      const responseSchema = buildLocalResponseSchema(request.tools);
       const systemText = buildLocalToolSystemInstructions(request.systemPrompt, request.tools);
       const historyText = formatLocalConversationHistory(request.messages, 8);
 
       callbacks.onStatus?.(`Running local WebGPU inference (${request.model})...`);
 
+      const suffix =
+        activeTools.length === 0
+          ? 'Respond strictly with the final JSON object (action: "respond"):'
+          : 'Respond strictly with the JSON object (action: "respond" or "call_tool"):';
+
       const messages = [
         { role: 'system', content: systemText },
         {
           role: 'user',
-          content: `${historyText}\n\nRespond strictly with the JSON object (action: "call_tool" or "respond"):`
+          content: `${historyText}\n\n${suffix}`
         }
       ];
 
@@ -172,7 +180,7 @@ export const webllmProvider: ProviderAdapter = {
           max_tokens: localMaxTokens,
           response_format: {
             type: 'json_object',
-            schema: JSON.stringify(LOCAL_TOOL_RESPONSE_SCHEMA)
+            schema: JSON.stringify(responseSchema)
           }
         });
         rawContent = res.choices?.[0]?.message?.content ?? '';
@@ -206,7 +214,10 @@ export const webllmProvider: ProviderAdapter = {
         throw new DOMException('Aborted', 'AbortError');
       }
 
-      const parsed = parseLocalEnvelopeOutput(rawContent);
+      const parsed = parseLocalEnvelopeOutput(
+        rawContent,
+        activeTools.map((t) => t.name)
+      );
       if (hitLengthCap) {
         parsed.truncated = true;
         parsed.stopReason = 'length';
@@ -226,7 +237,7 @@ export const webllmProvider: ProviderAdapter = {
           temperature: 0.2,
           max_tokens: localMaxTokens,
           messages,
-          response_format: LOCAL_TOOL_RESPONSE_SCHEMA
+          response_format: responseSchema
         },
         durationMs: Math.round(performance.now() - startedAt),
         stopReason: parsed.stopReason || 'stop',

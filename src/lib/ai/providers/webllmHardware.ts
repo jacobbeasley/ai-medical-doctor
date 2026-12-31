@@ -38,7 +38,7 @@ export const WEBLLM_MODEL_PRESETS: ProviderPreset[] = [
   {
     id: 'Qwen3.5-4B-q4f16_1-MLC',
     label: 'Qwen 3.5 4B (Recommended Default · F16)',
-    note: 'Benchmarked 94% pass / 100% Easy & Medium on WebLLM harness (~3.9 GB VRAM)',
+    note: 'Benchmarked 100% pass / 96% Exact Tier / 0 crit misses on WebLLM harness (~3.9 GB VRAM)',
     requiresF16: true,
     minBufferMB: 256,
     sizeLabel: '~3.9 GB'
@@ -52,17 +52,9 @@ export const WEBLLM_MODEL_PRESETS: ProviderPreset[] = [
     sizeLabel: '~2.5 GB'
   },
   {
-    id: 'Hermes-3-Llama-3.2-3B-q4f16_1-MLC',
-    label: 'Hermes 3 Llama 3.2 3B (Tool-Calling Specialist · F16)',
-    note: 'Fine-tuned for function calling (~2.3 GB VRAM)',
-    requiresF16: true,
-    minBufferMB: 256,
-    sizeLabel: '~2.3 GB'
-  },
-  {
     id: 'Qwen3.5-9B-q4f16_1-MLC',
     label: 'Qwen 3.5 9B (High-VRAM Desktop GPU · F16)',
-    note: 'Benchmarked 100% pass / 94% Exact Tier on WebLLM harness (~6.4 GB VRAM)',
+    note: 'Benchmarked 100% pass / 98% Exact Tier / 100% citations on WebLLM harness (~6.4 GB VRAM)',
     requiresF16: true,
     minBufferMB: 1024,
     sizeLabel: '~6.4 GB'
@@ -78,7 +70,7 @@ export const WEBLLM_MODEL_PRESETS: ProviderPreset[] = [
   {
     id: 'Qwen3.5-4B-q4f32_1-MLC',
     label: 'Qwen 3.5 4B (Recommended F32 · Broad GPU Compatibility)',
-    note: 'Qwen 3.5 default without shader-f16 extension (~4.7 GB VRAM)',
+    note: 'Benchmarked 100% pass / 96% Exact Tier — runs without shader-f16 (~4.7 GB VRAM)',
     requiresF16: false,
     minBufferMB: 256,
     sizeLabel: '~4.7 GB'
@@ -86,15 +78,7 @@ export const WEBLLM_MODEL_PRESETS: ProviderPreset[] = [
   {
     id: 'Qwen2.5-3B-Instruct-q4f32_1-MLC',
     label: 'Qwen 2.5 3B Instruct (Broad GPU Compatibility · F32)',
-    note: 'Runs on GPUs without shader-f16 extension (~2.9 GB VRAM)',
-    requiresF16: false,
-    minBufferMB: 256,
-    sizeLabel: '~2.9 GB'
-  },
-  {
-    id: 'Llama-3.2-3B-Instruct-q4f32_1-MLC',
-    label: 'Llama 3.2 3B Instruct (Broad GPU Compatibility · F32)',
-    note: 'Runs on GPUs without shader-f16 extension (~2.9 GB VRAM)',
+    note: 'Lighter 3B fallback for GPUs without shader-f16 extension (~2.9 GB VRAM)',
     requiresF16: false,
     minBufferMB: 256,
     sizeLabel: '~2.9 GB'

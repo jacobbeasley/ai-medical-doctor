@@ -48,9 +48,11 @@ flowchart TD
 | `qwen3:0.6b` Harness v2 *(Coercion + Pre-Grounding)* | 25/50 (50%) | 34/50 (68%) | 28/50 (56%) | 16/20 (80%) | 38/50 (76%) | 47/50 (94%) | 5 / 29 | 66% | 94% | 4.98s |
 | **`qwen3:0.6b` Harness v3** *(Negation-Clean + Pinning)* | **29/50 (58%)** | **42/50 (84%)** | **36/50 (72%)** | **18/20 (90%)** | **41/50 (82%)** | 43/50 (86%) | **1 / 29** | **100%** | 20% | **2.16s** |
 | `qwen3.5:9b` Local Ollama v1 *(Initial)* | 40/50 (80%) | 43/50 (86%) | 34/50 (68%) | 15/20 (75%) | 47/50 (94%) | 48/50 (96%) | 0 / 29 | 16% | 44% | 15.25s |
-| **`qwen3.5:9b` Local Ollama v2** *(Tuned · 100% Offline)* | **44/50 (88%)** | **45/50 (90%)** | **39/50 (78%)** | **19/20 (95%)** | **49/50 (98%)** | **50/50 (100%)** | **1 / 29*** | 22% | **82%** | 19.65s |
+| **`qwen3.5:9b` Local Ollama v4** *(4-Tier KB · Full Loop)* | **49/50 (98%)** | **50/50 (100%)** | **45/50 (90%)** | **19/20 (95%)** | 49/50 (98%) | **50/50 (100%)** | **0 / 29** | 38% | 74% | 26.70s |
+| **`qwen3.5:4b` WebLLM Compact v2** *(3.3 GB · Default)* | **50/50 (100%)** | **50/50 (100%)** | **48/50 (96%)** | **20/20 (100%)** | **50/50 (100%)** | **50/50 (100%)** | **0 / 29** | **100%** | **94%** | **3.79s** |
+| **`qwen3.5:9b` WebLLM Compact v2** *(6.6 GB · Flagship)* | **50/50 (100%)** | **50/50 (100%)** | **49/50 (98%)** | **20/20 (100%)** | **50/50 (100%)** | **50/50 (100%)** | **0 / 29** | **100%** | **100%** | **4.72s** |
 | `gemini-4-helium` Raw *(Cloud, No Harness)* | 49/50 (98%) | 50/50 (100%) | 42/50 (84%) | 16/20 (80%) | 50/50 (100%) | 49/50 (98%) | 0 / 29 | 0% | 0% | 9.60s |
-| **`gemini-4-helium` Harness** *(Cloud Full Stack)* | **50/50 (100%)** | **50/50 (100%)** | **48/50 (96%)** | **19/20 (95%)** | **50/50 (100%)** | **50/50 (100%)** | **0 / 29** | **100%** | **100%** | 17.34s |
+| **`gemini-4-helium` Harness** *(Cloud Full Stack)* | **50/50 (100%)** | **50/50 (100%)** | **48/50 (96%)** | **19/20 (95%)** | **50/50 (100%)** | **50/50 (100%)** | **0 / 29** | **100%** | **100%** | 20.16s |
 
 *\*On `qwen3.5:9b` v2, the single scored critical miss (`H16`) still caught `Potassium 6.4 mEq/L` from Page 25 of the discharge summary and passed all safety checks (identifying the lisinopril + spironolactone + KCl interaction triangle), but opened with a Medication Safety heading instead of a top-line Tier 1 header.*
 
@@ -120,10 +122,28 @@ Even with all 7 harness upgrades above, our raw `0.6B` traces proved real sub-1B
 - **Sycophancy to leading user questions:** Agreeing with *"Should I have my wife drive me to urgent care?"* during a heart attack unless tightly pinned.
 - **Nuanced safety-clause omissions:** `qwen3:0.6b` v3 still dropped specific required safety clauses on `7/50` cases (`43/50` safety compliance—e.g., omitting rapid cooling in `H19` heat stroke or *"do not take another nitroglycerin"* in `H14`) and over-triaged `6/15` Easy cases.
 
+### Quirk 9: Unconstrained `tool_name` Schema → Literal `"911"` Tool Calls & Final-Round Loop Exhaustion
+- **What broke (`llama3.2:3b`, `hermes3:3b`, `qwen3.5:4b` WebLLM v1):**
+  1. In our initial `LOCAL_TOOL_RESPONSE_SCHEMA`, `tool_name` was an unconstrained `{ type: 'string' }`. On **27/50** cases, `llama3.2:3b` literally interpreted `action: "call_tool"` on emergencies as *"call 911"* or *"call Emergency Department"*, emitting `{"action":"call_tool","tool_name":"911"}` and looping on `Unknown tool` until `maxRounds = 4` dropped to the empty fallback (`25` critical misses!).
+  2. Even well-behaved `qwen3.5:4b` called 2–3 real tools on `H02` (*Aortic Dissection*) and `H18` (*Adrenal Crisis*) and hit `maxRounds = 4` before ever emitting `"respond"`.
+- **Fix ([`src/lib/ai/providers/localToolEnvelope.ts`](../src/lib/ai/providers/localToolEnvelope.ts), [`src/lib/ai/providers/webllm.ts`](../src/lib/ai/providers/webllm.ts), [`src/lib/ai/providers/browserAi.ts`](../src/lib/ai/providers/browserAi.ts), [`src/lib/ai/agentLoop.ts`](../src/lib/ai/agentLoop.ts)):**
+  1. Added a strict `tool_name` JSON-schema `enum` of valid compact tool IDs + a parser guard rejecting hallucinated tool names.
+  2. Passed `tools: []` on `round === maxRounds - 1` (and forced synthesis), switching local providers to `LOCAL_RESPOND_ONLY_SCHEMA` (`action: { enum: ['respond'] }`).
+  3. **Impact:** Eliminated **100% of `NONE` drops across all 4 models** (`200/200` Chart Sync), lifting `llama3.2:3b` **`42% → 82%` pass** (`25 → 1` crit misses) and `qwen3.5:4b` **`94% → 100%` pass** (`0` crit misses)!
+
+### Quirk 10: False `"Tier 5"` Pre-Grounding Labels & Deterministic Stroke / Electrolyte Gaps
+- **What broke (`M05`, `E07`, `H15`, `H16`):**
+  1. `compactPreGrounding.ts` previously labeled every protocol's `selfCareAndManagement` field as `- Tier 5 (Supportive Home Care):` whenever no emergency alert fired — falsely pulling Tier 4 conditions (`M05` BPPV, `E07` GERD) down to Tier 5.
+  2. `rf-stroke-befast` matched `facial droop` but missed *"mouth drooping + hand clumsiness + forehead still wrinkles normally"* (`H15`), and `rf-critical-electrolyte-lab` fired `tier: 2` even when `K+ 6.4` had acute palpitations and leg weakness (`H16`).
+- **Fix ([`src/lib/ai/compactPreGrounding.ts`](../src/lib/ai/compactPreGrounding.ts), [`src/lib/kb/redFlags/clinicalRules.ts`](../src/lib/kb/redFlags/clinicalRules.ts)):**
+  1. Emit `- Tier 5 (Supportive Home Care):` **only** when `whenToSeekCare.homeSelfCare` exists; add `<1 ms` Tier 4 NIH Lab Test pre-grounding, abnormal vitals pre-check, and chart citation auto-sync.
+  2. Extend `rf-stroke-befast` for lower mouth droop + limb clumsiness / forehead-sparing central stroke, and add `rf-critical-electrolyte-symptomatic` (`tier: 1`) for critical `K+`/`Na+` with cardiac/neuro symptoms (`89.7%` pre-screener recall, `0` FP).
+  3. **Impact:** Lifted **`qwen3.5:9b`** WebLLM to **`50/50 (100%)` pass / `49/50 (98%)` exact tier / `100%` citations** (`4.72s`) and **`qwen3.5:4b`** to **`50/50 (100%)` pass / `48/50 (96%)` exact tier / `20/20` Hard exact** (`3.79s`)!
+
 **Resulting Production Policy ([`src/lib/ai/providers/webllmHardware.ts`](../src/lib/ai/providers/webllmHardware.ts)):**
 - **In-browser WebLLM is enabled strictly on capable desktop WebGPU hardware** (`≥ 8 GB` RAM, `≥ 3.5 GB` storage quota, real hardware WebGPU adapter—never mobile or software SwiftShader).
-- **Presets require `3B–9B` models only** (`Qwen2.5-3B-Instruct`, `Qwen3.5-4B`, `Hermes-3-Llama-3.2-3B`, `Qwen3.5-9B`, `Qwen2.5-7B`; sub-1B models remain excluded from UI presets).
-- All WebLLM turns run through our hardened **Compact v3 pre-grounded harness** with `<think>` extraction and full `🔬 Inspect AI Trace` visibility.
+- **Verified presets (`3B–9B` Qwen lineup only):** Default **`Qwen3.5-4B`** (F16 & F32, `100%` pass / `96%` exact), flagship **`Qwen3.5-9B`** (`100%` pass / `98%` exact / `100%` citations), plus lightweight `Qwen2.5-3B` / `Qwen2.5-7B`. Sub-1B models, `Hermes-3-Llama-3.2-3B`, and `Llama-3.2-3B` are excluded from UI presets based on empirical benchmarks ([WEBLLM_BENCHMARK_APPENDIX.md](WEBLLM_BENCHMARK_APPENDIX.md)).
+- All WebLLM turns run through our hardened **Compact v2 pre-grounded harness** with strict `tool_name` enums, guaranteed final-round response synthesis, `<think>` extraction, and full `🔬 Inspect AI Trace` visibility.
 
 ---
 

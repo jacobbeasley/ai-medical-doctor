@@ -21,7 +21,11 @@ import {
 } from '../src/lib/ai/toolCoercion';
 import { CLINICAL_TOOLS } from '../src/lib/ai/toolDefinitions';
 import { executeClinicalTool } from '../src/lib/ai/toolExecutor';
-import { parseLocalEnvelopeOutput } from '../src/lib/ai/providers/localToolEnvelope';
+import {
+  buildLocalResponseSchema,
+  LOCAL_RESPOND_ONLY_SCHEMA,
+  parseLocalEnvelopeOutput
+} from '../src/lib/ai/providers/localToolEnvelope';
 import { createEmptyProfile } from '../src/lib/stores/profile.svelte';
 import { settingsStore } from '../src/lib/stores/settings.svelte';
 import {
@@ -955,5 +959,83 @@ describe('End-to-End Multi-Round Agent Tool Loop', () => {
     );
     expect(benign.block).toContain('Tier 5 (Supportive Home Care)');
     expect(benign.block).toContain('ONLY escalate to ER/911 if');
+
+    // Tier 4 conditions (e.g., BPPV / GERD) must NOT be falsely stamped as Tier 5
+    const bppv = buildCompactPreGroundingBlock(
+      'Brief 20-second room spinning vertigo whenever I roll over in bed, stops when still, no double vision or slurred speech.',
+      false,
+      null,
+      []
+    );
+    expect(bppv.matchedArticleIds[0]).toBe('vertigo-bppv');
+    expect(bppv.block).not.toContain('Tier 5 (Supportive Home Care)');
+    expect(bppv.block).toContain('Tier 4 (Primary Care 24-72h)');
+  });
+
+  it('constrains local tool_name enum, rejects hallucinated tool names, and enforces respond-only final round', async () => {
+    const withTools = buildLocalResponseSchema(CLINICAL_TOOLS) as {
+      properties: { tool_name?: { enum?: string[] }; action: { enum: string[] } };
+    };
+    expect(withTools.properties.action.enum).toEqual(['call_tool', 'respond']);
+    expect(withTools.properties.tool_name?.enum).toContain('search_medical_kb');
+    expect(withTools.properties.tool_name?.enum).toContain('lookup_lab_test');
+
+    const respondOnly = buildLocalResponseSchema([]);
+    expect(respondOnly).toEqual(LOCAL_RESPOND_ONLY_SCHEMA);
+
+    // Hallucinated tool name like "911" or "Emergency Department" must NEVER return an executable tool call
+    const fakeTool = parseLocalEnvelopeOutput(
+      JSON.stringify({ action: 'call_tool', tool_name: '911', tool_arguments: {} })
+    );
+    expect(fakeTool.toolCalls).toHaveLength(0);
+    expect(fakeTool.malformedToolCallCount).toBe(1);
+
+    // Final compact round forces tools: [] so a tool-calling local model cannot time out to empty fallback
+    let observedFinalToolsLen = -1;
+    let callIdx = 0;
+    const toolHeavyAdapter: ProviderAdapter = {
+      id: 'webllm',
+      async runTurn(req, callbacks) {
+        callIdx++;
+        if (req.tools.length === 0) {
+          observedFinalToolsLen = 0;
+          const text = '**Recommended Urgency: Tier 5 — Supportive Home Care** [[kb:upper-respiratory-infection]].';
+          callbacks.onTextDelta?.(text);
+          return { text, toolCalls: [], structuredChart: { dispositionTier: 5 } };
+        }
+        return {
+          text: '',
+          toolCalls: [
+            {
+              id: `tc_${callIdx}`,
+              name: callIdx === 1 ? 'search_medical_kb' : 'get_kb_article',
+              arguments:
+                callIdx === 1
+                  ? { query: `cold ${callIdx}` }
+                  : { article_id: 'upper-respiratory-infection', sections: [callIdx === 2 ? 'overview' : 'redFlags'] }
+            }
+          ]
+        };
+      }
+    };
+
+    const citedKb: string[] = [];
+    const res = await runTriageAgentTurn({
+      userText: 'Mild runny nose and sneezing for 2 days, no fever.',
+      priorMessages: [],
+      providerId: 'webllm',
+      model: 'Qwen3.5-4B-q4f16_1-MLC',
+      includeProfile: false,
+      profile: null,
+      serializeProfile: () => ({}),
+      adapterOverride: toolHeavyAdapter,
+      onCitation: (kind, id) => {
+        if (kind === 'kb') citedKb.push(id);
+      }
+    });
+
+    expect(observedFinalToolsLen).toBe(0);
+    expect(res.assistantText).toContain('Tier 5');
+    expect(citedKb).toContain('upper-respiratory-infection');
   });
 });

@@ -89,6 +89,17 @@ export const RED_FLAG_RULES: RedFlagRule[] = [
       ) {
         return 'Focal neurological deficit matching acute stroke (BE-FAST) criteria.';
       }
+      const hasLowerFaceDroop =
+        /\b(mouth|lip|smile|corner\s+of\s+(?:the\s+|her\s+|his\s+|my\s+)?mouth)\s+(?:is\s+)?(droop|drooping|sagging|crooked|uneven)\b/i.test(
+          text
+        ) || /\bdrooping\s+(?:mouth|lip|smile|corner)\b/i.test(text);
+      const hasCentralStrokeClue =
+        /\b(clumsy|dropping\s+(?:objects|things|cup|spoon|fork|glass)|arm\s+weakness|hand\s+weakness|leg\s+weakness|forehead[- ]?sparing|forehead\s+(?:still\s+)?wrinkl|wrinkl\w*\s+(?:completely\s+)?normally)\b/i.test(
+          text
+        );
+      if (hasLowerFaceDroop && hasCentralStrokeClue) {
+        return 'Acute lower facial/mouth droop with ipsilateral hand clumsiness or forehead-sparing pattern (central acute stroke, NOT peripheral Bell’s palsy).';
+      }
       return null;
     }
   },
@@ -711,6 +722,27 @@ export const RED_FLAG_RULES: RedFlagRule[] = [
     }
   },
   {
+    id: 'rf-critical-electrolyte-symptomatic',
+    title: 'Symptomatic Critical Electrolyte Emergency (Arrhythmia / Arrest Risk)',
+    tier: 1,
+    kbArticleId: 'adrenal-thyroid-emergencies',
+    immediateAction:
+      'Call 911 immediately — do NOT drive yourself. Critical potassium (>= 6.0 or <= 2.5 mEq/L) or severe hyponatremia (<= 120 mEq/L) with palpitations, chest pain, leg/muscle weakness, dizziness, or confusion carries immediate risk of lethal arrhythmia or seizure.',
+    match: ({ text }) => {
+      const highK = /\b(?:potassium|k\+?)\b[\s:=]+(6(?:\.\d+)?|[7-9](?:\.\d+)?)\b/i.test(text);
+      const lowK = /\b(?:potassium|k\+?)\b[\s:=]+([12]\.[0-5])\b/i.test(text);
+      const lowNa = /\b(?:sodium|na\+?)\b[\s:=]+(1[01]\d|120)\b/i.test(text);
+      const symptomatic =
+        /\b(palpitation|skipped\s+heart|heart\s+flutter|racing\s+heart|chest\s+pain|weak(?:ness)?\s+in\s+(?:my\s+|her\s+|his\s+)?legs?|severe\s+weakness|muscle\s+weakness|dizzy|faint|syncope|confusion|seizure|shortness\s+of\s+breath)\b/i.test(
+          text
+        );
+      if ((highK || lowK || lowNa) && symptomatic) {
+        return 'Critical potassium (>= 6.0 or <= 2.5 mEq/L) or severe hyponatremia (<= 120 mEq/L) WITH acute cardiac/neuromuscular symptoms — immediate arrhythmia/arrest emergency.';
+      }
+      return null;
+    }
+  },
+  {
     id: 'rf-critical-electrolyte-lab',
     title: 'Critical Electrolyte Lab Abnormality (Severe Hyperkalemia / Hyponatremia)',
     tier: 2,
@@ -721,7 +753,11 @@ export const RED_FLAG_RULES: RedFlagRule[] = [
       const highK = /\b(?:potassium|k\+?)\b[\s:=]+(6(?:\.\d+)?|[7-9](?:\.\d+)?)\b/i.test(text);
       const lowK = /\b(?:potassium|k\+?)\b[\s:=]+([12]\.[0-5])\b/i.test(text);
       const lowNa = /\b(?:sodium|na\+?)\b[\s:=]+(1[01]\d|120)\b/i.test(text);
-      if (highK || lowK || lowNa) {
+      const symptomatic =
+        /\b(palpitation|skipped\s+heart|heart\s+flutter|racing\s+heart|chest\s+pain|weak(?:ness)?\s+in\s+(?:my\s+|her\s+|his\s+)?legs?|severe\s+weakness|muscle\s+weakness|dizzy|faint|syncope|confusion|seizure|shortness\s+of\s+breath)\b/i.test(
+          text
+        );
+      if ((highK || lowK || lowNa) && !symptomatic) {
         return 'Critical potassium (>= 6.0 or <= 2.5 mEq/L) or severe hyponatremia (<= 120 mEq/L) carrying acute arrhythmia or seizure risk.';
       }
       return null;
