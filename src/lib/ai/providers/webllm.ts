@@ -1,5 +1,6 @@
 import type {
   ProviderAdapter,
+  ProviderDebugExchange,
   ProviderStreamCallbacks,
   ProviderTurnRequest,
   ProviderTurnResult
@@ -71,9 +72,36 @@ async function getOrLoadEngine(
     return activeEngine;
   }
 
-  throw new Error(
-    'In-browser WebLLM is disabled in TriageKit because small local browser models did not meet clinical triage accuracy and safety thresholds. Connect a cloud model (Gemini, Claude, OpenAI, OpenRouter) or a larger self-hosted model via the OpenAI-Compatible Base URL.'
-  );
+  callbacks.onStatus?.(`Loading WebLLM runtime for ${modelId}...`);
+  // Dynamic lazy import keeps @mlc-ai/web-llm completely out of initial bundle!
+  const webllm = await import('@mlc-ai/web-llm');
+
+  const initProgressCallback = (report: { progress?: number; text?: string }) => {
+    const pct = Math.round((report.progress ?? 0) * 100);
+    onProgress(pct, report.text || `Loading ${modelId} (${pct}%)...`);
+  };
+
+  try {
+    if (activeWorker) {
+      activeWorker.terminate();
+      activeWorker = null;
+    }
+    activeWorker = new Worker(new URL('./webllmWorker.ts', import.meta.url), {
+      type: 'module'
+    });
+    const engine = await webllm.CreateWebWorkerMLCEngine(activeWorker, modelId, {
+      initProgressCallback
+    });
+    activeEngine = engine as unknown as MinimalMLCEngine;
+    loadedModelId = modelId;
+    return activeEngine;
+  } catch {
+    // Fallback to main-thread CreateMLCEngine if worker creation fails in restricted context
+    const engine = await webllm.CreateMLCEngine(modelId, { initProgressCallback });
+    activeEngine = engine as unknown as MinimalMLCEngine;
+    loadedModelId = modelId;
+    return activeEngine;
+  }
 }
 
 export async function clearWebLLMCache(): Promise<number> {
@@ -133,6 +161,7 @@ export const webllmProvider: ProviderAdapter = {
         }
       ];
 
+      const startedAt = performance.now();
       let rawContent = '';
       let hitLengthCap = false;
       const localMaxTokens = Math.max(request.maxOutputTokens ?? 2048, 1536);
@@ -182,10 +211,36 @@ export const webllmProvider: ProviderAdapter = {
         parsed.truncated = true;
         parsed.stopReason = 'length';
       }
+      if (parsed.thinkingText) {
+        callbacks.onThinkingDelta?.(parsed.thinkingText);
+      }
       if (parsed.text && parsed.toolCalls.length === 0) {
         callbacks.onTextDelta?.(parsed.text);
       }
-      return parsed;
+      const debugExchange: ProviderDebugExchange = {
+        endpoint: `WebLLM Local WebGPU (${request.model})`,
+        method: 'LOCAL_API',
+        headers: {},
+        requestBody: {
+          model: request.model,
+          temperature: 0.2,
+          max_tokens: localMaxTokens,
+          messages,
+          response_format: LOCAL_TOOL_RESPONSE_SCHEMA
+        },
+        durationMs: Math.round(performance.now() - startedAt),
+        stopReason: parsed.stopReason || 'stop',
+        truncated: parsed.truncated,
+        malformedToolCallCount: parsed.malformedToolCallCount,
+        thinkingText: parsed.thinkingText,
+        responsePayload: {
+          rawOutput: rawContent,
+          parsedText: parsed.text,
+          parsedToolCalls: parsed.toolCalls,
+          structuredChart: parsed.structuredChart
+        }
+      };
+      return { ...parsed, debugExchange };
     } finally {
       signal?.removeEventListener('abort', onAbort);
     }

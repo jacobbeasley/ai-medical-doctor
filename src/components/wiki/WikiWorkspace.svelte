@@ -362,4 +362,10 @@
     padding: 20px;
     min-width: 0;
   }
+
+  @media (max-width: 960px) {
+    .wiki-reader {
+      scroll-margin-top: 124px;
+    }
+  }
 </style>

@@ -75,14 +75,9 @@ function loadInitialSettings(): ProviderSettings {
       ? saved.reasoningDepth
       : 'auto';
 
-  const loadedProvider =
-    saved?.activeProvider && saved.activeProvider !== 'webllm'
-      ? saved.activeProvider
-      : def.activeProvider;
-
   return {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
-    activeProvider: loadedProvider,
+    activeProvider: saved?.activeProvider ?? def.activeProvider,
     keyStorageMode,
     reasoningDepth: validDepth,
     models: {
@@ -117,9 +112,9 @@ class SettingsStore {
     adapterDescription: ''
   });
 
-  // In-browser WebLLM is disabled because small browser models fell below clinical triage safety thresholds.
+  // Shown strictly on hardware-capable desktop WebGPU machines (3B–9B models; never <1B or mobile)
   get showWebLLM(): boolean {
-    return false;
+    return this.webgpu.checked && this.webgpu.supported && this.webgpu.canRun3B;
   }
 
   get activeModel(): string {
@@ -226,7 +221,12 @@ class SettingsStore {
 
   setWebGPUCapability(cap: WebGPUCapability): void {
     this.webgpu = cap;
-    if (this.data.activeProvider === 'webllm') {
+    // Auto-match WebLLM model precision (f16 vs f32) when GPU lacks shader-f16
+    if (cap.supported && !cap.hasF16 && this.data.models.webllm.includes('q4f16_1')) {
+      this.data.models.webllm = 'Qwen2.5-3B-Instruct-q4f32_1-MLC';
+    }
+    // If active provider was webllm on another machine but this one isn't capable, fall back cleanly
+    if (this.data.activeProvider === 'webllm' && !(cap.supported && cap.canRun3B)) {
       this.data.activeProvider =
         this.browserAiStatus.availability === 'available' ? 'browser' : 'gemini';
     }

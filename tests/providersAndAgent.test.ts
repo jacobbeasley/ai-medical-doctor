@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveEffectiveThinkingLevel, runTriageAgentTurn } from '../src/lib/ai/agentLoop';
+import { buildCompactPreGroundingBlock } from '../src/lib/ai/compactPreGrounding';
 import { anthropicProvider } from '../src/lib/ai/providers/anthropic';
 import { browserAiProvider, checkBrowserAiAvailability } from '../src/lib/ai/providers/browserAi';
 import { geminiProvider } from '../src/lib/ai/providers/gemini';
@@ -7,6 +8,11 @@ import { openaiProvider } from '../src/lib/ai/providers/openai';
 import { openrouterProvider } from '../src/lib/ai/providers/openrouter';
 import { setWebLLMLoaderForTests, webllmProvider } from '../src/lib/ai/providers/webllm';
 import { getCompatibleWebLLMModels, probeWebGPUCapability } from '../src/lib/ai/providers/webllmHardware';
+import {
+  coerceCalculatorParams,
+  coerceStringArray,
+  coerceVitals
+} from '../src/lib/ai/toolCoercion';
 import { CLINICAL_TOOLS } from '../src/lib/ai/toolDefinitions';
 import { executeClinicalTool } from '../src/lib/ai/toolExecutor';
 import { parseLocalEnvelopeOutput } from '../src/lib/ai/providers/localToolEnvelope';
@@ -96,7 +102,10 @@ describe('WebGPU Hardware Capability Gate & WebLLM Lazy Adapter', () => {
     expect(capF16.supported).toBe(true);
     expect(capF16.canRun3B).toBe(true);
     expect(capF16.canRun7B).toBe(true);
-    expect(getCompatibleWebLLMModels(capF16).some((m) => m.id.includes('7B'))).toBe(true);
+    const f16Models = getCompatibleWebLLMModels(capF16);
+    expect(f16Models.some((m) => m.id === 'Qwen3.5-4B-q4f16_1-MLC')).toBe(true);
+    expect(f16Models.some((m) => m.id === 'Qwen3.5-9B-q4f16_1-MLC')).toBe(true);
+    expect(f16Models.some((m) => m.id.includes('7B'))).toBe(true);
 
     const capNoF16 = await probeWebGPUCapability({
       userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
@@ -115,11 +124,85 @@ describe('WebGPU Hardware Capability Gate & WebLLM Lazy Adapter', () => {
     expect(getCompatibleWebLLMModels(capNoF16).every((m) => !m.requiresF16)).toBe(true);
   });
 
-  it('keeps in-browser WebLLM disabled in settings and runtime when no test engine is injected', async () => {
+  it('enables WebLLM in settingsStore strictly on verified desktop WebGPU hardware and auto-matches f32 fallback', () => {
+    settingsStore.reset();
+    settingsStore.setWebGPUCapability({
+      checked: true,
+      supported: false,
+      canRun3B: false,
+      canRun7B: false,
+      hasF16: false,
+      maxBufferSizeMB: 0,
+      maxStorageBindingMB: 0,
+      deviceMemoryGB: 4,
+      storageAvailableGB: 2,
+      isMobile: true,
+      adapterDescription: '',
+      reasonIfUnsupported: 'Mobile hidden'
+    });
     expect(settingsStore.showWebLLM).toBe(false);
     settingsStore.setProvider('webllm');
     expect(settingsStore.data.activeProvider).not.toBe('webllm');
-    await expect(webllmProvider.runTurn(sampleReq, {})).rejects.toThrow(/WebLLM is disabled/i);
+
+    settingsStore.setWebGPUCapability({
+      checked: true,
+      supported: true,
+      canRun3B: true,
+      canRun7B: false,
+      hasF16: false,
+      maxBufferSizeMB: 512,
+      maxStorageBindingMB: 256,
+      deviceMemoryGB: 16,
+      storageAvailableGB: 20,
+      isMobile: false,
+      adapterDescription: 'Intel Iris Xe'
+    });
+    expect(settingsStore.showWebLLM).toBe(true);
+    expect(settingsStore.data.models.webllm).toBe('Qwen2.5-3B-Instruct-q4f32_1-MLC');
+    settingsStore.setProvider('webllm');
+    expect(settingsStore.data.activeProvider).toBe('webllm');
+    settingsStore.reset();
+  });
+
+  it('extracts Qwen3.5 <think> blocks and captures ProviderDebugExchange in webllmProvider', async () => {
+    setWebLLMLoaderForTests(async (_model, onProgress) => {
+      onProgress(100, 'Ready');
+      return {
+        chat: {
+          completions: {
+            create: async () => ({
+              choices: [
+                {
+                  finish_reason: 'stop',
+                  message: {
+                    content:
+                      '<think>Normal vitals, mild runny nose, no red flags -> Tier 5 home care.</think>\n' +
+                      JSON.stringify({
+                        action: 'respond',
+                        disposition_tier: 5,
+                        possibilities: ['Common Cold (Viral URI)'],
+                        message: 'Recommended Urgency: Tier 5 — Supportive Home Care [[kb:upper-respiratory-infection]].'
+                      })
+                  }
+                }
+              ]
+            })
+          }
+        }
+      };
+    });
+
+    let streamedThink = '';
+    const out = await webllmProvider.runTurn(
+      { ...sampleReq, model: 'Qwen3.5-4B-q4f16_1-MLC', compactMode: true },
+      { onThinkingDelta: (d) => (streamedThink += d) }
+    );
+    expect(streamedThink).toContain('Tier 5 home care');
+    expect(out.thinkingText).toContain('Tier 5 home care');
+    expect(out.structuredChart?.dispositionTier).toBe(5);
+    expect(out.text).toContain('Tier 5');
+    expect(out.debugExchange?.endpoint).toContain('Qwen3.5-4B-q4f16_1-MLC');
+    expect(out.debugExchange?.method).toBe('LOCAL_API');
   });
 
   it('executes WebLLM structured JSON tool-calling envelope via injected engine', async () => {
@@ -749,5 +832,28 @@ describe('End-to-End Multi-Round Agent Tool Loop', () => {
     expect(partial.structuredChart?.dispositionTier).toBe(3);
     expect(partial.structuredChart?.possibilities).toEqual(['Acute Rhinosinusitis', 'Viral URI']);
     expect(partial.text).toContain('Tier 3');
+  });
+
+  it('verifies extracted toolCoercion helpers and conditional non-emergent framing in compactPreGrounding', () => {
+    expect(coerceStringArray('cough, runny nose; sneezing')).toEqual(['cough', 'runny nose', 'sneezing']);
+    expect(coerceVitals({ hr: '88', spo2: '99%', tempF: '98.6' })).toEqual({
+      hr: 88,
+      spo2: 99,
+      tempF: 98.6
+    });
+    expect(coerceCalculatorParams({ fever_over_38c: 'true', age_years: '24', cough: 'false' })).toEqual({
+      fever_over_38c: true,
+      age_years: 24,
+      cough: false
+    });
+
+    const benign = buildCompactPreGroundingBlock(
+      'I have a mild runny nose and sneezing for 2 days, no fever, no chest pain.',
+      false,
+      null,
+      []
+    );
+    expect(benign.block).toContain('Tier 5 (Supportive Home Care)');
+    expect(benign.block).toContain('ONLY escalate to ER/911 if');
   });
 });

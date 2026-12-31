@@ -262,6 +262,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+    scroll-margin-top: 124px;
   }
 
   .mp-head h2 {

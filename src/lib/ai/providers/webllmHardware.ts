@@ -37,43 +37,67 @@ const MIN_BUFFER_7B_MB = 1024;
 export const WEBLLM_MODEL_PRESETS: ProviderPreset[] = [
   {
     id: 'Qwen2.5-3B-Instruct-q4f16_1-MLC',
-    label: 'Qwen 2.5 3B Instruct (Recommended · F16)',
-    note: 'Strong JSON & triage instruction following (~1.9 GB cached)',
+    label: 'Qwen 2.5 3B Instruct (Recommended Default · F16)',
+    note: 'Fast low-resource 3B model for pre-grounded local triage (~2.5 GB VRAM)',
     requiresF16: true,
     minBufferMB: 256,
-    sizeLabel: '~1.9 GB'
+    sizeLabel: '~2.5 GB'
+  },
+  {
+    id: 'Qwen3.5-4B-q4f16_1-MLC',
+    label: 'Qwen 3.5 4B (Thinking + Triage · F16)',
+    note: 'Newer Qwen 3.5 reasoning family (~3.9 GB VRAM)',
+    requiresF16: true,
+    minBufferMB: 256,
+    sizeLabel: '~3.9 GB'
   },
   {
     id: 'Hermes-3-Llama-3.2-3B-q4f16_1-MLC',
     label: 'Hermes 3 Llama 3.2 3B (Tool-Calling Specialist · F16)',
-    note: 'Fine-tuned specifically for function calling (~2.1 GB cached)',
+    note: 'Fine-tuned specifically for function calling (~2.3 GB VRAM)',
     requiresF16: true,
     minBufferMB: 256,
-    sizeLabel: '~2.1 GB'
+    sizeLabel: '~2.3 GB'
+  },
+  {
+    id: 'Qwen3.5-9B-q4f16_1-MLC',
+    label: 'Qwen 3.5 9B (High-VRAM Desktop GPU · F16)',
+    note: 'Same Qwen 3.5 9B family benchmarked at 88% / 95% Hard Exact (~6.4 GB VRAM)',
+    requiresF16: true,
+    minBufferMB: 1024,
+    sizeLabel: '~6.4 GB'
   },
   {
     id: 'Qwen2.5-7B-Instruct-q4f16_1-MLC',
     label: 'Qwen 2.5 7B Instruct (High-VRAM GPU · F16)',
-    note: 'Higher clinical reasoning depth (~4.5 GB cached)',
+    note: 'Higher clinical reasoning depth (~5.1 GB VRAM)',
     requiresF16: true,
     minBufferMB: 1024,
-    sizeLabel: '~4.5 GB'
+    sizeLabel: '~5.1 GB'
   },
   {
     id: 'Qwen2.5-3B-Instruct-q4f32_1-MLC',
     label: 'Qwen 2.5 3B Instruct (Broad GPU Compatibility · F32)',
-    note: 'Runs on GPUs without shader-f16 extension (~2.4 GB cached)',
+    note: 'Runs on GPUs without shader-f16 extension (~2.9 GB VRAM)',
     requiresF16: false,
     minBufferMB: 256,
-    sizeLabel: '~2.4 GB'
+    sizeLabel: '~2.9 GB'
+  },
+  {
+    id: 'Qwen3.5-4B-q4f32_1-MLC',
+    label: 'Qwen 3.5 4B (Broad GPU Compatibility · F32)',
+    note: 'Qwen 3.5 reasoning without shader-f16 extension (~4.7 GB VRAM)',
+    requiresF16: false,
+    minBufferMB: 256,
+    sizeLabel: '~4.7 GB'
   },
   {
     id: 'Llama-3.2-3B-Instruct-q4f32_1-MLC',
     label: 'Llama 3.2 3B Instruct (Broad GPU Compatibility · F32)',
-    note: 'Runs on GPUs without shader-f16 extension (~2.3 GB cached)',
+    note: 'Runs on GPUs without shader-f16 extension (~2.9 GB VRAM)',
     requiresF16: false,
     minBufferMB: 256,
-    sizeLabel: '~2.3 GB'
+    sizeLabel: '~2.9 GB'
   }
 ];
 

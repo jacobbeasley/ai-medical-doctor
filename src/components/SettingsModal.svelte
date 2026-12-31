@@ -3,6 +3,8 @@
   import { checkBrowserAiAvailability } from '../lib/ai/providers/browserAi';
   import { PROVIDER_META, testProviderConnection } from '../lib/ai/providers';
   import { fetchOpenRouterToolModels } from '../lib/ai/providers/openrouter';
+  import { clearWebLLMCache } from '../lib/ai/providers/webllm';
+  import { getCompatibleWebLLMModels } from '../lib/ai/providers/webllmHardware';
   import { appState } from '../lib/stores/appState.svelte';
   import { settingsStore } from '../lib/stores/settings.svelte';
   import type { ProviderId, ProviderPreset } from '../lib/types/ai';
@@ -13,12 +15,13 @@
 
   let { onClose }: Props = $props();
 
-  type VisibleProviderId = Exclude<ProviderId, 'webllm'>;
-  const visibleProviders: VisibleProviderId[] = ['browser', 'gemini', 'openrouter', 'anthropic', 'openai'];
-
-  let selectedTab = $state<VisibleProviderId>(
-    settingsStore.data.activeProvider === 'webllm' ? 'gemini' : settingsStore.data.activeProvider
+  let visibleProviders = $derived<ProviderId[]>(
+    settingsStore.showWebLLM
+      ? ['browser', 'webllm', 'gemini', 'openrouter', 'anthropic', 'openai']
+      : ['browser', 'gemini', 'openrouter', 'anthropic', 'openai']
   );
+
+  let selectedTab = $state<ProviderId>(settingsStore.data.activeProvider);
   let testResult = $state<{ ok: boolean; message: string } | null>(null);
   let testing = $state(false);
 
@@ -28,7 +31,18 @@
   let orCatalogError = $state('');
   let orSearch = $state('');
 
+  // WebLLM cache purge status
+  let cacheMsg = $state('');
+
   let dialogEl: HTMLDivElement | undefined = $state();
+
+  $effect(() => {
+    if (selectedTab === 'webllm' && !settingsStore.showWebLLM) {
+      selectedTab = 'browser';
+    }
+  });
+
+  let compatibleWebLLMModels = $derived(getCompatibleWebLLMModels(settingsStore.webgpu));
 
   let filteredOrCatalog = $derived(
     orSearch.trim()
@@ -42,7 +56,7 @@
       : orCatalog.slice(0, 30)
   );
 
-  function selectProviderTab(id: VisibleProviderId) {
+  function selectProviderTab(id: ProviderId) {
     selectedTab = id;
     settingsStore.setProvider(id);
     testResult = null;
@@ -58,7 +72,7 @@
     testResult = null;
     try {
       const p = selectedTab;
-      const key = p === 'browser' ? undefined : settingsStore.data.keys[p];
+      const key = p === 'browser' || p === 'webllm' ? undefined : settingsStore.data.keys[p];
       testResult = await testProviderConnection({
         provider: p,
         model: settingsStore.data.models[p],
@@ -68,6 +82,14 @@
     } finally {
       testing = false;
     }
+  }
+
+  async function handleClearWebLLMCache() {
+    const count = await clearWebLLMCache();
+    cacheMsg =
+      count > 0
+        ? `Cleared ${count} cached WebLLM weight store(s) from browser storage.`
+        : 'No cached WebLLM model weights found.';
   }
 
   async function loadOpenRouterModels() {
@@ -200,6 +222,46 @@
           <p class="hint">
             Tip: Uses Chrome’s native <code>LanguageModel</code> API with automatic JSON-schema tool-calling support. Zero health data ever leaves your device.
           </p>
+        </div>
+      {:else if selectedTab === 'webllm'}
+        <div class="local-status-box">
+          <div class="status-line">
+            <span>
+              WebGPU Hardware:
+              <strong class="text-ok">{settingsStore.webgpu.adapterDescription || 'Verified Desktop GPU'}</strong>
+            </span>
+            <span class="badge">
+              {settingsStore.webgpu.hasF16 ? 'shader-f16' : 'f32'} · {settingsStore.webgpu.maxBufferSizeMB} MB buf
+            </span>
+          </div>
+          <p class="hint">
+            <strong>Experimental On-Device GPU Mode:</strong> Runs 3B–9B open-weight models directly in a browser Web Worker using TriageKit’s pre-grounded compact harness (weights download once into browser cache; sub-1B models are excluded). For maximum clinical reasoning depth, prefer a 9B+ local Ollama server or a frontier cloud model.
+          </p>
+
+          <div>
+            <label class="field-label" for="webllm-model-select">
+              Compatible WebGPU Model ({compatibleWebLLMModels.length} available for this GPU)
+            </label>
+            <select
+              id="webllm-model-select"
+              class="field-select"
+              value={settingsStore.data.models.webllm}
+              onchange={(e) => settingsStore.setModel('webllm', e.currentTarget.value)}
+            >
+              {#each compatibleWebLLMModels as preset}
+                <option value={preset.id}>{preset.label}</option>
+              {/each}
+            </select>
+          </div>
+
+          <div class="cache-row">
+            <button type="button" class="btn btn-sm btn-danger" onclick={handleClearWebLLMCache}>
+              Delete Cached WebLLM Models
+            </button>
+            {#if cacheMsg}
+              <span class="hint">{cacheMsg}</span>
+            {/if}
+          </div>
         </div>
       {:else}
         <div class="cloud-fields">
@@ -398,6 +460,12 @@
         </button>
       </div>
     </div>
+
+    {#if !settingsStore.showWebLLM && settingsStore.webgpu.checked}
+      <p class="hw-footnote">
+        Local WebGPU (WebLLM) is automatically hidden on this device: {settingsStore.webgpu.reasonIfUnsupported}
+      </p>
+    {/if}
   </div>
 </div>
 
@@ -566,6 +634,7 @@
     background: var(--brand-soft);
   }
 
+  .cache-row,
   .test-bar {
     display: flex;
     flex-wrap: wrap;
@@ -627,5 +696,11 @@
     display: flex;
     gap: 8px;
     align-items: center;
+  }
+
+  .hw-footnote {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
   }
 </style>

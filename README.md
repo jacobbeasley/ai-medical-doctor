@@ -71,14 +71,14 @@ Every reference tool works immediately with **no AI key and no login**:
 Connect whichever AI you prefer with no middleman server or account:
 - **Cloud APIs:** Google Gemini, Anthropic Claude, OpenAI, or OpenRouter.
 - **Self-Hosted OpenAI-Compatible Servers:** Point the OpenAI-compatible Base URL to your own local or private server (such as Ollama or LM Studio) when running larger tool-capable models.
-- **Browser Built-in AI:** Optional Chrome Built-in AI (Gemini Nano) when available on-device. *(In-browser WebLLM is disabled in the app after our 50-case evaluation showed sub-1B local models did not meet clinical triage accuracy and safety thresholds.)*
+- **Browser Built-in AI & In-Browser WebGPU (WebLLM):** Optional Chrome Built-in AI (Gemini Nano) or hardware-gated **WebLLM** running 3B–9B open-weight models (`Qwen2.5-3B`, `Qwen3.5-4B`, `Hermes-3-Llama-3.2-3B`, `Qwen3.5-9B`, `Qwen2.5-7B`) directly on your desktop GPU in a Web Worker using TriageKit's pre-grounded compact harness (automatically hidden on mobile/low-RAM devices; sub-1B models remain excluded).
 - **Adaptive Reasoning Depth:** Choose `Auto` (default), `Low`, `Medium`, or `High` reasoning depth in AI Settings to balance speed and deep clinical synthesis on complex cases or long medical records.
 
 ---
 
 ## Automated Testing & Clinical Triage Accuracy Results
 
-TriageKit includes both a fast **offline deterministic test suite** (`69/69` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across a cloud model (**`gemini-4-helium`**), a **9B local self-hosted Ollama model (`qwen3.5:9b`)**, and a **sub-1B local model (`qwen3:0.6b`)**.
+TriageKit includes both a fast **offline deterministic test suite** (`71/71` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across a cloud model (**`gemini-4-helium`**), a **9B local self-hosted Ollama model (`qwen3.5:9b`)**, and a **sub-1B local model (`qwen3:0.6b`)**.
 
 ### Live 50-Case Synthetic Benchmark: Cloud vs. Local Ollama (9B vs. `<1B`)
 
@@ -102,8 +102,8 @@ TriageKit includes both a fast **offline deterministic test suite** (`69/69` tes
 
 - **Why TriageKit beats raw `gemini-4-helium`:** Even on a strong cloud base model, TriageKit lifts **Exact AAACN Tier accuracy by `+12.0%` (`84.0% → 96.0%`, `+15.0%` on Hard)**, fixes the `H19` Exertional Heat Stroke rapid-cooling omission, prevents under-triaging **Postpartum Preeclampsia** (`H11`) and over-triaging a recovered **Simple Febrile Seizure** (`M15`), and adds `86.2%` model-independent emergency pre-screening, `100%` deterministic calculators, `8/8` FDA Boxed-Warning lookups, `100%` inline source citations, and `100%` Live Triage Chart sync.
 - **Self-hosted 9B local model (`qwen3.5:9b` via Ollama — 100% offline):** Pointing TriageKit's OpenAI-compatible Base URL to local **`qwen3.5:9b`** (`6.6 GB`) achieved **44/50 (88.0%) pass**, **19/20 (95.0%) Exact AAACN Tier on Hard cases** (matching `gemini-4-helium` on Hard!), **49/50 (98.0%) condition identification**, **50/50 (100%) safety compliance**, and **82.0% inline citations** at `19.7s` average latency — natively calling an average of `2.54` tools per case without any cloud API.
-- **Sub-1B local models (`qwen3:0.6b`): Massive harness lift (`4% → 58%` pass, `84%` acceptable tier, `28 → 1` critical miss!), still excluded from browser UI:** Iterative harness tuning (defensive tool coercion, pre-screener safety floor, negated-clause stripping before pre-grounding, `kbArticleId` pinning, conditional non-emergent tier framing, and placeholder-free JSON instructions) lifted `qwen3:0.6b` pass rate **14.5× (`4% → 58%`)**, hit **100% Acceptable Tier on Medium (`15/15`)**, **90% Exact Tier on Hard (`18/20`)**, **100% Chart Sync**, and dropped critical misses from `28 (raw) → 17 (v1) → 5 (v2) → 1/29 (v3)` in `2.16s` avg latency. However, because `0.6B` still drops specific clinical safety details (`43/50` safety compliance) and over-triages easy cases, **in-browser WebLLM remains disabled in the production UI**.
-- Read the complete 50-case breakdown, `qwen3:0.6b` v1→v2→v3 progression, `qwen3.5:9b` v1→v2 results, and Thinking-Level comparison in **[docs/TRIAGE_ACCURACY_REPORT.md](docs/TRIAGE_ACCURACY_REPORT.md)**.
+- **Sub-1B local models (`qwen3:0.6b`) & Hardware-Gated WebLLM (`3B–9B`):** Iterative harness engineering lifted `qwen3:0.6b` pass rate **14.5× (`4% → 58%`)**, hit **100% Acceptable Tier on Medium (`15/15`)**, **90% Exact Tier on Hard (`18/20`)**, **100% Chart Sync**, and dropped critical misses from **`28 (raw) → 17 (v1) → 5 (v2) → 1/29 (v3)`** in `2.16s` avg latency. With this hardened compact pre-grounded harness in place, **in-browser WebLLM is enabled strictly on capable desktop WebGPU machines with `3B–9B` models** (`Qwen2.5-3B`, `Qwen3.5-4B`, `Hermes-3-Llama-3.2-3B`, `Qwen3.5-9B`, `Qwen2.5-7B`), while sub-1B models remain excluded from UI presets.
+- Read the complete 50-case breakdown in **[docs/TRIAGE_ACCURACY_REPORT.md](docs/TRIAGE_ACCURACY_REPORT.md)** and our deep-dive engineering post-mortem on every quirk and harness technique in **[docs/SMALL_MODEL_ENGINEERING.md](docs/SMALL_MODEL_ENGINEERING.md)**.
 
 > *Note: Synthetic vignette benchmarks verify software triage consistency and guardrail behavior — they are not a clinical trial or medical certification.*
 
@@ -112,7 +112,7 @@ TriageKit includes both a fast **offline deterministic test suite** (`69/69` tes
 ## Architecture & Technical Details
 
 - **100% Static Client-Side Web App (Zero Backend):** Pure **Svelte 5** (runes), TypeScript, Vite, and hand-crafted CSS with zero UI, CSS, routing, search, or AI-SDK frameworks. All storage keys use the `triagekit_v1_*` namespace with user-selectable `localStorage` vs. `sessionStorage` API key persistence.
-- **Zero Initial Load Bloat:** Heavy datasets (`public/data/medlineplus.json`, `public/data/drug-safety.json`) and Apache-2.0 client-side PDF parsing (`pdfjs-dist`) are strictly lazy-loaded (`0 KB` initial bundle impact) with `?v=__BUILD_ID__` cache busting. In-browser WebLLM is disabled in production builds.
+- **Zero Initial Load Bloat:** Heavy datasets (`public/data/medlineplus.json`, `public/data/drug-safety.json`), Apache-2.0 client-side PDF parsing (`pdfjs-dist`), and `@mlc-ai/web-llm` (`webllm-runtime`) are strictly lazy-loaded (`0 KB` initial bundle impact) with `?v=__BUILD_ID__` cache busting.
 - **Direct Browser AI Transport & Zero-Truncation Guards:** Direct browser `fetch()` SSE streaming to Gemini (`v1/interactions`, stateless `store: false`), Anthropic (`/v1/messages` with `anthropic-dangerous-direct-browser-access`), OpenAI (`/v1/chat/completions`), OpenRouter, and Chrome's `LanguageModel` API — with generous provider-safe output token ceilings, automatic truncated-output continuation, and malformed tool-call recovery.
 - **Designed With Accessibility in Mind:** Responsive 3-pane desktop & mobile slide-over drawers (`≥ 44×44px` touch targets, `16px` mobile inputs, `100dvh` safe-area composer), skip-to-content link, Arrow-key ARIA tablists, modal focus trapping, Light/Dark themes, and non-color-only acuity tiers informed by WCAG 2.1 AA practices.
 

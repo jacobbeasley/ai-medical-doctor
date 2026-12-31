@@ -4,7 +4,7 @@ export const CLINICAL_TOOLS: ToolDefinition[] = [
   {
     name: 'search_medical_kb',
     description:
-      'Search TriageKit Tier 1 curated clinical triage protocols (44 monographs) by symptoms, condition names, or lay aliases (e.g., "heart attack", "strep", "pink eye", "blood clot in leg").',
+      'Search TriageKit Tier 1 curated clinical triage protocols (66 monographs) by symptoms, condition names, or lay aliases (e.g., "heart attack", "strep", "pink eye", "blood clot in leg").',
     parameters: {
       type: 'object',
       properties: {
@@ -214,7 +214,7 @@ export const CLINICAL_TOOLS: ToolDefinition[] = [
   {
     name: 'run_clinical_calculator',
     description:
-      'Execute one of 9 deterministic, validated clinical scoring calculators so clinical risk math is exact and auditable.',
+      'Execute one of 12 deterministic, validated clinical scoring calculators so clinical risk math is exact and auditable.',
     parameters: {
       type: 'object',
       properties: {

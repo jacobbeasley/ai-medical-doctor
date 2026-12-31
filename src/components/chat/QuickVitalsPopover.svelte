@@ -9,25 +9,29 @@
 
   let { vitals, onApply, onClose }: Props = $props();
 
-  let tempF = $state('');
-  let hr = $state('');
-  let sbp = $state('');
-  let dbp = $state('');
-  let rr = $state('');
-  let spo2 = $state('');
+  let tempF = $state<string | number | null>('');
+  let hr = $state<string | number | null>('');
+  let sbp = $state<string | number | null>('');
+  let dbp = $state<string | number | null>('');
+  let rr = $state<string | number | null>('');
+  let spo2 = $state<string | number | null>('');
 
   $effect(() => {
-    tempF = vitals.tempF !== undefined ? String(vitals.tempF) : '';
-    hr = vitals.hr !== undefined ? String(vitals.hr) : '';
-    sbp = vitals.sbp !== undefined ? String(vitals.sbp) : '';
-    dbp = vitals.dbp !== undefined ? String(vitals.dbp) : '';
-    rr = vitals.rr !== undefined ? String(vitals.rr) : '';
-    spo2 = vitals.spo2 !== undefined ? String(vitals.spo2) : '';
+    tempF = vitals.tempF !== undefined ? vitals.tempF : '';
+    hr = vitals.hr !== undefined ? vitals.hr : '';
+    sbp = vitals.sbp !== undefined ? vitals.sbp : '';
+    dbp = vitals.dbp !== undefined ? vitals.dbp : '';
+    rr = vitals.rr !== undefined ? vitals.rr : '';
+    spo2 = vitals.spo2 !== undefined ? vitals.spo2 : '';
   });
 
-  function parseOpt(v: string): number | undefined {
-    const n = Number(v);
-    return v.trim() !== '' && !Number.isNaN(n) ? n : undefined;
+  function parseOpt(v: string | number | null | undefined): number | undefined {
+    if (v === null || v === undefined) return undefined;
+    if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+    const trimmed = String(v).trim();
+    if (!trimmed) return undefined;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : undefined;
   }
 
   function handleApply(e: Event) {

@@ -7,12 +7,17 @@
   import ProfileWorkspace from './components/profile/ProfileWorkspace.svelte';
   import WikiWorkspace from './components/wiki/WikiWorkspace.svelte';
   import { checkBrowserAiAvailability } from './lib/ai/providers/browserAi';
+  import { probeWebGPUCapability } from './lib/ai/providers/webllmHardware';
   import { appState } from './lib/stores/appState.svelte';
   import { settingsStore } from './lib/stores/settings.svelte';
 
   onMount(async () => {
-    const browserStatus = await checkBrowserAiAvailability();
+    const [browserStatus, webgpuCap] = await Promise.all([
+      checkBrowserAiAvailability(),
+      probeWebGPUCapability()
+    ]);
     settingsStore.setBrowserAiStatus(browserStatus);
+    settingsStore.setWebGPUCapability(webgpuCap);
   });
 
   // Only enforce the blocking Consent Gate when the user is on the Triage Chat tab

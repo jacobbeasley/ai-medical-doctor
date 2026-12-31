@@ -432,6 +432,10 @@
       grid-template-columns: 1fr;
     }
 
+    .drug-reader {
+      scroll-margin-top: 124px;
+    }
+
     .drug-list {
       max-height: 260px;
     }

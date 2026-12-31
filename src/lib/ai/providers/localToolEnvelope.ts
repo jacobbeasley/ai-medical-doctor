@@ -144,10 +144,27 @@ export function formatLocalConversationHistory(messages: AgentMessage[], maxTurn
 }
 
 export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
-  const trimmed = raw.trim();
+  let trimmed = raw.trim();
+  let thinkingText: string | undefined;
+
+  // Extract Qwen3 / Qwen3.5 / DeepSeek-R1 inline <think>...</think> reasoning blocks before JSON parsing
+  const thinkBlocks: string[] = [];
+  trimmed = trimmed
+    .replace(/<think>([\s\S]*?)<\/think>/gi, (_full, inner: string) => {
+      const cleaned = inner.trim();
+      if (cleaned) thinkBlocks.push(cleaned);
+      return '';
+    })
+    .trim();
+  if (thinkBlocks.length > 0) {
+    thinkingText = thinkBlocks.join('\n\n');
+  }
+
   // Strip optional markdown JSON fences
   const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fenceMatch ? fenceMatch[1].trim() : trimmed;
+  const withThinking = (res: ProviderTurnResult): ProviderTurnResult =>
+    thinkingText ? { ...res, thinkingText } : res;
 
   try {
     const parsed = JSON.parse(candidate) as {
@@ -161,7 +178,7 @@ export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
     };
 
     if (parsed.action === 'call_tool' && typeof parsed.tool_name === 'string' && parsed.tool_name) {
-      return {
+      return withThinking({
         text: '',
         toolCalls: [
           {
@@ -173,7 +190,7 @@ export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
                 : {}
           }
         ]
-      };
+      });
     }
 
     if (typeof parsed.message === 'string' && parsed.message.trim()) {
@@ -198,7 +215,7 @@ export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
           ? { dispositionTier, possibilities, returnPrecautions }
           : undefined;
 
-      return { text: parsed.message.trim(), toolCalls: [], structuredChart };
+      return withThinking({ text: parsed.message.trim(), toolCalls: [], structuredChart });
     }
   } catch {
     // Detect truncated or slightly malformed JSON envelope (e.g. local model hit token ceiling mid-string)
@@ -229,13 +246,13 @@ export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
           .replace(/\\t/g, '\t')
           .trim();
         if (recovered) {
-          return {
+          return withThinking({
             text: recovered,
             toolCalls: [],
             structuredChart,
             truncated: !candidate.endsWith('}'),
             stopReason: !candidate.endsWith('}') ? 'length' : undefined
-          };
+          });
         }
       }
       if (structuredChart && !/"action"\s*:\s*"call_tool"/i.test(candidate)) {
@@ -244,19 +261,25 @@ export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
         if (possibilities?.length) {
           synthBits.push(`Possibilities to discuss with a clinician: ${possibilities.join(', ')}.`);
         }
-        return {
+        return withThinking({
           text: synthBits.join(' '),
           toolCalls: [],
           structuredChart,
           truncated: true,
           stopReason: 'length'
-        };
+        });
       }
       if (/"action"\s*:\s*"call_tool"/i.test(candidate)) {
-        return { text: '', toolCalls: [], truncated: true, stopReason: 'length', malformedToolCallCount: 1 };
+        return withThinking({
+          text: '',
+          toolCalls: [],
+          truncated: true,
+          stopReason: 'length',
+          malformedToolCallCount: 1
+        });
       }
     }
   }
 
-  return { text: trimmed, toolCalls: [] };
+  return withThinking({ text: trimmed, toolCalls: [] });
 }
