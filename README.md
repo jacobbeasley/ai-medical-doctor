@@ -13,44 +13,44 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://jacobbeasley.github.io/ai-medical-doctor/">🚀 Open TriageKit Live App (GitHub Pages) →</a></strong><br/>
+  <strong><a href="https://jacobbeasley.github.io/triagekit/">🚀 Open TriageKit Live App (GitHub Pages) →</a></strong><br/>
   <sub>Experimental research demo · No account required · Browse the Medical Wiki immediately, or connect your own AI key</sub>
 </p>
 
 <p align="center">
-  <a href="https://jacobbeasley.github.io/ai-medical-doctor/"><img src="https://img.shields.io/badge/Live_App-Launch_TriageKit-14b8a6.svg" alt="Launch TriageKit on GitHub Pages" /></a>
+  <a href="https://jacobbeasley.github.io/triagekit/"><img src="https://img.shields.io/badge/Live_App-Launch_TriageKit-14b8a6.svg" alt="Launch TriageKit on GitHub Pages" /></a>
   <a href="docs/TRIAGE_ACCURACY_REPORT.md"><img src="https://img.shields.io/badge/Synthetic_Eval-50%2F50_Pass_(96%25_Exact_Tier)-0b6b6b.svg" alt="50/50 Synthetic Regression Eval" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-0b6b6b.svg" alt="Apache-2.0 License" /></a>
 </p>
 
 <p align="center">
-  <a href="https://jacobbeasley.github.io/ai-medical-doctor/">
+  <a href="https://jacobbeasley.github.io/triagekit/">
     <img src="docs/demo.gif" alt="TriageKit Live Walkthrough Demo" />
   </a>
 </p>
 
-> **Experimental Research & Safety Notice (Offered AS-IS — Not for Real Clinical Use):** Despite the repository slug `ai-medical-doctor`, TriageKit is an **experimental application offered strictly AS-IS as an independent research project** (under [Apache-2.0](LICENSE) §§ 7–8, without warranties of any kind) and is **NOT meant for real clinical use**. It is **NOT** a doctor, nurse, clinical decision support system, or medical device, does not diagnose or treat any condition, and does not establish a clinician–patient relationship. **In a real medical or mental-health emergency, call 911 or 988 (Suicide & Crisis Lifeline) immediately.** Users connect their own AI provider at their own risk; TriageKit's author and contributors do not control, audit, or assume any responsibility or liability for AI outputs or health outcomes.
+> **Experimental Research & Safety Notice (Offered AS-IS — Not for Real Clinical Use):** TriageKit is an **experimental application offered strictly AS-IS as an independent research project** (under [Apache-2.0](LICENSE) §§ 7–8, without warranties of any kind) and is **NOT meant for real clinical use**. It is **NOT** a doctor, nurse, clinical decision support system, or medical device, does not diagnose or treat any condition, and does not establish a clinician–patient relationship. **In a real medical or mental-health emergency, call 911 or 988 (Suicide & Crisis Lifeline) immediately.** Users connect their own AI provider at their own risk; TriageKit's author and contributors do not control, audit, or assume any responsibility or liability for AI outputs or health outcomes.
 
 ---
 
 ## What You Can Do With TriageKit
 
-Try it right away at **[jacobbeasley.github.io/ai-medical-doctor](https://jacobbeasley.github.io/ai-medical-doctor/)**:
+Try it right away at **[jacobbeasley.github.io/triagekit](https://jacobbeasley.github.io/triagekit/)**:
 
 ### 1. Systematic Symptom Triage & Live Clinician Handoff Chart
-Built around **AAACN** telehealth nursing triage standards, **WHO/ICRC** emergency red-flag triggers, and **AHRQ TeamSTEPPS SBAR**:
-- **Clear 5-Tier Urgency Recommendations:** Walks top-down from **Tier 1 (Call 911)** → **Tier 2 (ER Now)** → **Tier 3 (Urgent / Same-Day, 4–24h)** → **Tier 4 (Primary Care, 24–72h)** → **Tier 5 (Home Self-Care)** so emergencies are ruled out first and mild illnesses aren't unnecessarily escalated.
+Inspired by publicly described telehealth triage frameworks (**AAACN**, **WHO/ICRC IITT**, and **AHRQ TeamSTEPPS SBAR** — not affiliated with, certified by, or endorsed by these organizations):
+- **Structured 5-Tier Urgency Exploration:** Walks top-down through **Tier 1 (Call 911)** → **Tier 2 (ER Now)** → **Tier 3 (Urgent / Same-Day, 4–24h)** → **Tier 4 (Primary Care, 24–72h)** → **Tier 5 (Home Self-Care)** to explore emergency warning signs first while organizing questions for a licensed clinician.
 - **Live Triage Chart & 1-Page Printable SBAR Export:** Automatically builds a structured visit-prep chart as you chat — tracking symptom timeline (OLD CARTS), vitals, validated calculator scores, possibilities to discuss (*explicitly not a diagnosis*), clickable source citations, and return precautions — ready to copy as Markdown or print for your clinician.
-- **Analyze Photos, Multi-Page PDFs & Pasted Lab Notes:**
+- **Review Photos, Multi-Page PDFs & Pasted Lab Notes:**
   - Attach, drag-and-drop, or paste **photos** (rashes, wounds, medication bottles, device screens) for multimodal AI review.
-  - Upload **PDF lab panels, visit summaries, or hospital discharge notes** (up to 60 text pages, plus automatic scanned-PDF page rendering) or paste long clinical notes — automatically surfacing abnormal/critical labs, vitals, allergies, and medications without silently truncating back-page results.
-- **Transparent Reasoning & Citations:** Inspect every clinical skill, calculator, medical protocol, NIH topic, and FDA drug label the AI consulted, with clickable inline citation chips directly inside every answer.
+  - Upload **PDF lab panels, visit summaries, or hospital discharge notes** (up to 60 text pages, plus automatic scanned-PDF page rendering) or paste long clinical notes — designed to surface abnormal/critical lab values, vitals, allergies, and medications while minimizing silent truncation (**always verify lab results directly against your official patient portal or clinician report**).
+- **Transparent Reasoning & Citations:** Inspect every clinical skill, calculator, medical monograph, NIH topic, and OpenFDA label snapshot the AI consulted, with clickable inline citation chips directly inside every answer.
 
-### 2. Interactive Medical Wiki, FDA Drug Safety & Clinical Calculators *(No AI Required)*
+### 2. Interactive Medical Wiki, OpenFDA Drug Safety & Clinical Calculators *(No AI Required)*
 Every reference tool works immediately with **no AI key and no login**:
-- **66 Curated Clinical Triage Protocols:** Organized across 8 clinical domains (Emergency, Cardiopulmonary, GI & Renal, Neuro & HEENT, MSK & Derm, Pediatrics/OB/GU, Toxicology & Specialty Mimics, and Systemic/OTC Safety) with clickable guideline references and plain-English synonym search (*"heart attack"*, *"pink eye"*, *"stomach flu"*, *"blood clot in leg"*, *"shingles"*, *"croup"*, *"preeclampsia"*, *"gout"*).
-- **1,017 Full NIH MedlinePlus Topics:** Complete, untruncated public-domain patient health encyclopedia entries with links to official NIH MedlinePlus pages.
-- **148 FDA Drug Safety Profiles (OpenFDA / DailyMed):** Look up FDA Boxed Warnings, contraindications, dangerous drug–drug interactions (e.g., *sildenafil + nitrates*, *linezolid + SSRIs*, *Eliquis + head trauma*), pregnancy cautions, and official DailyMed labels.
+- **66 Educational Triage Monographs (Open-Source Syntheses):** Organized across 8 clinical domains (Emergency, Cardiopulmonary, GI & Renal, Neuro & HEENT, MSK & Derm, Pediatrics/OB/GU, Toxicology & Specialty Mimics, and Systemic/OTC Safety) with clickable guideline references and plain-English synonym search (*"heart attack"*, *"pink eye"*, *"stomach flu"*, *"blood clot in leg"*, *"shingles"*, *"croup"*, *"preeclampsia"*, *"gout"*).
+- **1,017 Full-Text NIH MedlinePlus Snapshots:** Public-domain patient health encyclopedia entries with links to official NIH MedlinePlus pages.
+- **148 OpenFDA Drug Safety Snapshots (Subset):** Look up FDA Boxed Warnings, contraindications, and major interaction summaries for 148 common medications (e.g., *sildenafil + nitrates*, *linezolid + SSRIs*, *Eliquis + head trauma*) with links to official DailyMed labels (*static snapshot — not a complete drug-interaction checker or pharmacist substitute*).
 - **12 Interactive Clinical Calculators:** Modified Centor (McIsaac), CRB-65, Wells DVT, Wells PE, PERC, qSOFA, BE-FAST, Age-Adjusted Vitals & MAP, Clinical Dehydration Estimator, **Alvarado Score (Appendicitis)**, **Ottawa Ankle & Knee Rules**, and **Pediatric Age-Adjusted Vitals & Fever Risk**.
 - **10 Nursing Triage Playbooks:** Read the exact step-by-step triage checklists (ABCDE red-flag screening, OLD CARTS, pediatric/OB triage, medication & toxidrome screening, teach-back safety netting, SBAR handoff) that guide the AI.
 
@@ -80,9 +80,11 @@ Connect whichever AI you prefer with no middleman server or account:
 
 TriageKit includes both a fast **offline deterministic test suite** (`61/61` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across both a cloud model (**`gemini-4-helium`**) and a sub-1B local WebLLM-equivalent model (**`qwen3:0.6b`**, `751M` params via local Ollama server + TriageKit's `webllmProvider` JSON-schema harness).
 
-### Live 50-Case Benchmark: Cloud vs. Sub-1B Local WebLLM (Harness vs. Raw)
+### Live 50-Case Synthetic Benchmark: Cloud vs. Sub-1B Local WebLLM (Harness vs. Raw)
 
-| Metric *(Same 50 Clinical Vignettes)* | **TriageKit Harness** *(Gemini 4 Helium)* | Raw Direct *(Gemini 4 Helium)* | **WebLLM Harness** *(`qwen3:0.6b` · `<1B`)* | Raw Direct *(`qwen3:0.6b` · `<1B`)* |
+> **Important:** Author-written synthetic vignettes test software workflow consistency only — they are **not** a clinical study and do **not** measure or predict real-world clinical accuracy or patient safety.
+
+| Metric *(Same 50 Synthetic Vignettes)* | **TriageKit Harness** *(Gemini 4 Helium)* | Raw Direct *(Gemini 4 Helium)* | **WebLLM Harness** *(`qwen3:0.6b` · `<1B`)* | Raw Direct *(`qwen3:0.6b` · `<1B`)* |
 |---|---:|---:|---:|---:|
 | **Overall Pass Rate** | **50/50 (100%)** | 49/50 (98.0%) | 2/50 (4.0%) | 3/50 (6.0%) |
 | **Acceptable AAACN Tier** | **50/50 (100%)** | 50/50 (100%) | **20/50 (40.0%)** *(+22% vs raw)* | 9/50 (18.0%) |
