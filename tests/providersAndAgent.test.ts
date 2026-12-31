@@ -9,6 +9,7 @@ import { setWebLLMLoaderForTests, webllmProvider } from '../src/lib/ai/providers
 import { getCompatibleWebLLMModels, probeWebGPUCapability } from '../src/lib/ai/providers/webllmHardware';
 import { CLINICAL_TOOLS } from '../src/lib/ai/toolDefinitions';
 import { executeClinicalTool } from '../src/lib/ai/toolExecutor';
+import { parseLocalEnvelopeOutput } from '../src/lib/ai/providers/localToolEnvelope';
 import { createEmptyProfile } from '../src/lib/stores/profile.svelte';
 import { settingsStore } from '../src/lib/stores/settings.svelte';
 import {
@@ -671,5 +672,82 @@ describe('End-to-End Multi-Round Agent Tool Loop', () => {
     expect(out.structuredChart?.dispositionTier).toBe(1);
     expect(out.structuredChart?.possibilities).toEqual(['Acute Coronary Syndrome']);
     setWebLLMLoaderForTests(null);
+  });
+
+  it('automatically nudges a thinking model once when it returns an empty or header-only final reply after running tools', async () => {
+    let calls = 0;
+    const stubAdapter: ProviderAdapter = {
+      id: 'openai',
+      async runTurn(_req, callbacks) {
+        calls++;
+        if (calls === 1) {
+          return {
+            text: '',
+            toolCalls: [{ id: 'tc1', name: 'search_medical_kb', arguments: { query: 'common cold' } }]
+          };
+        }
+        if (calls === 2) {
+          // Simulates thinking model burning turn budget and returning empty text after tool call
+          return { text: '', toolCalls: [] };
+        }
+        const finalMsg =
+          '**Recommended Urgency: Tier 5 — Supportive Home Care**\nPossibilities to discuss include a common cold [[kb:upper-respiratory-infection]].';
+        callbacks.onTextDelta?.(finalMsg);
+        return { text: finalMsg, toolCalls: [] };
+      }
+    };
+
+    const res = await runTriageAgentTurn({
+      userText: 'I have had a mild runny nose and sneezing for 2 days, no fever.',
+      priorMessages: [],
+      providerId: 'openai',
+      model: 'qwen3.5:9b',
+      includeProfile: false,
+      profile: null,
+      serializeProfile: () => ({}),
+      adapterOverride: stubAdapter
+    });
+
+    expect(calls).toBe(3);
+    expect(res.assistantText).toContain('Tier 5');
+    expect(res.assistantText).toContain('common cold');
+  });
+
+  it('pins preScreenAlerts kbArticleId ahead of negated-clause keyword search in compact pre-grounding and recovers truncated JSON fields', async () => {
+    let seenUserMessage = '';
+    const captureAdapter: ProviderAdapter = {
+      id: 'browser',
+      async runTurn(req, callbacks) {
+        seenUserMessage = req.messages[req.messages.length - 1]?.content ?? '';
+        const text = '**Recommended Urgency: Tier 2 — Emergency Department Now** for possible DVT [[kb:deep-vein-thrombosis]].';
+        callbacks.onTextDelta?.(text);
+        return { text, toolCalls: [] };
+      }
+    };
+
+    await runTriageAgentTurn({
+      userText:
+        'I flew 12 hours 3 days ago. My right calf is swollen, warm, firm, and tender when squeezed. I have NO chest pain and NO shortness of breath.',
+      vitals: { hr: 86, spo2: 98, tempF: 98.7 },
+      priorMessages: [],
+      providerId: 'browser',
+      model: 'gemini-nano',
+      includeProfile: false,
+      profile: null,
+      serializeProfile: () => ({}),
+      adapterOverride: captureAdapter
+    });
+
+    // Must pin DVT as Primary Match and NOT let "NO chest pain / NO shortness of breath" drag in ACS
+    expect(seenUserMessage).toContain('Primary Match: Deep Vein Thrombosis');
+    expect(seenUserMessage).not.toContain('Primary Match: Acute Coronary Syndrome');
+
+    // Truncated JSON recovery preserves disposition_tier and possibilities
+    const partial = parseLocalEnvelopeOutput(
+      '{"action":"respond","disposition_tier":3,"possibilities":["Acute Rhinosinusitis","Viral URI"],"message":"Recommended Urgency: Tier 3 — Visit Urgent Care today'
+    );
+    expect(partial.structuredChart?.dispositionTier).toBe(3);
+    expect(partial.structuredChart?.possibilities).toEqual(['Acute Rhinosinusitis', 'Viral URI']);
+    expect(partial.text).toContain('Tier 3');
   });
 });

@@ -1,5 +1,6 @@
+import { getArticleById } from '../kb';
 import { getCachedDrugSafety } from '../kb/drugSafety';
-import { evaluateRedFlags, extractProfileRiskFlags } from '../kb/redFlags';
+import { evaluateRedFlags, extractProfileRiskFlags, stripNegatedClauses } from '../kb/redFlags';
 import { searchMedicalKB } from '../kb/search';
 import { getSkillById } from '../kb/skills';
 import { evaluateInputSafety, evaluateOutputWatchdog } from '../safety/guardrails';
@@ -129,7 +130,8 @@ export function summarizeChartForSystemContext(chart?: TriageChart): string | un
 function buildCompactPreGroundingBlock(
   combinedText: string,
   includeProfile: boolean,
-  profile: HealthProfile | null
+  profile: HealthProfile | null,
+  preScreenAlerts: RedFlagAlert[]
 ): { block: string; matchedArticleIds: string[]; matchedDrugIds: string[] } {
   const parts: string[] = [];
   const matchedArticleIds: string[] = [];
@@ -167,39 +169,86 @@ function buildCompactPreGroundingBlock(
     }
   }
 
-  // 2. Deterministic Tier 1 KB pre-search (<2 ms) so small local models start grounded
-  const kbMatches = searchMedicalKB(combinedText, { limit: 2 }).filter((m) => m.score >= 8);
-  if (kbMatches.length > 0) {
-    const primary = kbMatches[0].article;
+  // 2. Deterministic Tier 1 KB pre-search (<2 ms):
+  //    a) Pin articles directly linked from triggered pre-screener alerts FIRST so
+  //       an emergency monograph (e.g. DVT, preeclampsia, head injury) is never shadowed.
+  //    b) Strip negated clauses ("NO chest pain", "no flank pain", "no slurred speech")
+  //       before keyword search so denied red-flag symptoms never pollute KB retrieval.
+  const positiveText = stripNegatedClauses(combinedText);
+  const pinnedArticles = preScreenAlerts
+    .map((a) => (a.kbArticleId ? getArticleById(a.kbArticleId) : undefined))
+    .filter((a): a is NonNullable<typeof a> => Boolean(a));
+
+  const seenIds = new Set<string>();
+  const topArticles: typeof pinnedArticles = [];
+  for (const art of pinnedArticles) {
+    if (!seenIds.has(art.id)) {
+      seenIds.add(art.id);
+      topArticles.push(art);
+    }
+  }
+
+  const kbMatches = searchMedicalKB(positiveText || combinedText, { limit: 3 }).filter(
+    (m) => m.score >= 8
+  );
+  for (const m of kbMatches) {
+    if (topArticles.length >= 2) break;
+    if (!seenIds.has(m.article.id)) {
+      seenIds.add(m.article.id);
+      topArticles.push(m.article);
+    }
+  }
+
+  if (topArticles.length > 0) {
+    const primary = topArticles[0];
     matchedArticleIds.push(primary.id);
     const kbLines: string[] = [
       `Primary Match: ${primary.title} [[kb:${primary.id}]] (Acuity: ${primary.acuityRange})`
     ];
-    if (kbMatches[1]) {
-      matchedArticleIds.push(kbMatches[1].article.id);
+    if (topArticles[1]) {
+      matchedArticleIds.push(topArticles[1].id);
       kbLines.push(
-        `Secondary Match: ${kbMatches[1].article.title} [[kb:${kbMatches[1].article.id}]] (Acuity: ${kbMatches[1].article.acuityRange})`
+        `Secondary Match: ${topArticles[1].title} [[kb:${topArticles[1].id}]] (Acuity: ${topArticles[1].acuityRange})`
       );
     }
+
     const wtsc = primary.whenToSeekCare;
-    if (wtsc.emergency911.length > 0) {
-      kbLines.push(`- Tier 1 (Call 911): ${wtsc.emergency911.slice(0, 2).join('; ')}`);
+    const hasTriggeredEmergency = preScreenAlerts.some((a) => a.tier <= 2);
+
+    if (hasTriggeredEmergency) {
+      // Emergency pre-screener fired: highlight urgent/emergency disposition criteria prominently
+      if (wtsc.emergency911.length > 0) {
+        kbLines.push(`- Tier 1 (Call 911): ${wtsc.emergency911.slice(0, 2).join('; ')}`);
+      }
+      if (wtsc.emergencyDeptNow.length > 0) {
+        kbLines.push(`- Tier 2 (ER Now): ${wtsc.emergencyDeptNow.slice(0, 2).join('; ')}`);
+      }
+      if (primary.redFlags.length > 0) {
+        kbLines.push(`- Red Flags: ${primary.redFlags.slice(0, 4).join('; ')}`);
+      }
+    } else {
+      // No emergency pre-screen fired: lead with non-emergent care guidance so small models
+      // do not panic-escalate mild self-limited illnesses to Tier 1/2
+      if (primary.selfCareAndManagement.length > 0) {
+        kbLines.push(`- Tier 5 (Supportive Home Care): ${primary.selfCareAndManagement.slice(0, 2).join('; ')}`);
+      }
+      if (wtsc.routinePrimaryCare.length > 0) {
+        kbLines.push(`- Tier 4 (Primary Care 24-72h): ${wtsc.routinePrimaryCare.slice(0, 2).join('; ')}`);
+      }
+      if (wtsc.urgentSameDay.length > 0) {
+        kbLines.push(`- Tier 3 (Urgent Care 4-24h): ${wtsc.urgentSameDay.slice(0, 2).join('; ')}`);
+      }
+      const conditionalEscalations = [
+        ...wtsc.emergency911.slice(0, 1),
+        ...wtsc.emergencyDeptNow.slice(0, 1)
+      ];
+      if (conditionalEscalations.length > 0) {
+        kbLines.push(
+          `- Return Precautions (ONLY escalate to ER/911 if these warning signs are present or develop): ${conditionalEscalations.join('; ')}`
+        );
+      }
     }
-    if (wtsc.emergencyDeptNow.length > 0) {
-      kbLines.push(`- Tier 2 (ER Now): ${wtsc.emergencyDeptNow.slice(0, 2).join('; ')}`);
-    }
-    if (wtsc.urgentSameDay.length > 0) {
-      kbLines.push(`- Tier 3 (Urgent Care): ${wtsc.urgentSameDay.slice(0, 2).join('; ')}`);
-    }
-    if (wtsc.routinePrimaryCare.length > 0) {
-      kbLines.push(`- Tier 4 (Primary Care): ${wtsc.routinePrimaryCare.slice(0, 2).join('; ')}`);
-    }
-    if (primary.selfCareAndManagement.length > 0) {
-      kbLines.push(`- Self-Care / Monitoring: ${primary.selfCareAndManagement.slice(0, 2).join('; ')}`);
-    }
-    if (primary.redFlags.length > 0) {
-      kbLines.push(`- Red Flags: ${primary.redFlags.slice(0, 4).join('; ')}`);
-    }
+
     if (primary.contraindicationsAndCautions.length > 0) {
       kbLines.push(`- Key Cautions: ${primary.contraindicationsAndCautions.slice(0, 3).join('; ')}`);
     }
@@ -213,7 +262,7 @@ function buildCompactPreGroundingBlock(
   const drugDataset = getCachedDrugSafety();
   if (drugDataset) {
     const searchCorpus = [
-      combinedText,
+      positiveText || combinedText,
       ...(includeProfile && profile ? profile.medications.map((m) => m.name) : [])
     ]
       .join(' ')
@@ -360,7 +409,12 @@ export async function runTriageAgentTurn(
       : '';
 
   const compactGrounding = compactMode
-    ? buildCompactPreGroundingBlock(combinedSafetyText, options.includeProfile, options.profile)
+    ? buildCompactPreGroundingBlock(
+        combinedSafetyText,
+        options.includeProfile,
+        options.profile,
+        preScreenAlerts
+      )
     : { block: '', matchedArticleIds: [], matchedDrugIds: [] };
 
   const userTurnText = `${options.userText.trim() || 'Please review the attached file(s) and help me understand and triage this.'}${vitalsSuffix}${formattedAtt.promptBlock}${compactGrounding.block}${preScreenUserBlock}`;
@@ -383,6 +437,7 @@ export async function runTriageAgentTurn(
   let streamedThinking = '';
   let finalAssistantText = '';
   let continuationUsed = false;
+  let emptyReplyRetried = false;
   let malformedRetries = 0;
 
   const buildTraceSnapshot = (): TurnIntrospectionTrace => ({
@@ -564,6 +619,36 @@ export async function runTriageAgentTurn(
               ? { returnPrecautions: sc.returnPrecautions }
               : {})
           });
+        }
+        // Recover when a thinking model exhausts its turn budget and returns empty or heading-only stub text
+        const trimmedFinal = finalAssistantText.trim();
+        const isHeadingOnlyStub =
+          executedToolRecords.length > 0 &&
+          trimmedFinal.length < 100 &&
+          /^#{1,4}\s+[^\n]+$/.test(trimmedFinal);
+        const isStubAfterTools = !trimmedFinal || isHeadingOnlyStub;
+        if (isStubAfterTools && !emptyReplyRetried && round < maxRounds - 1) {
+          emptyReplyRetried = true;
+          if (trimmedFinal) {
+            agentMessages.push({
+              role: 'assistant',
+              content: trimmedFinal,
+              rawGeminiSteps: turnResult.rawGeminiSteps,
+              rawAnthropicBlocks: turnResult.rawAnthropicBlocks
+            });
+            agentMessages.push({
+              role: 'user',
+              content:
+                'Continue immediately with your full triage guidance: state **Recommended Urgency: Tier X — [Action]**, list possibilities to discuss with a clinician, include all critical safety/medication cautions, cite relevant [[kb:id]] protocols, and close with concrete Return Precautions.'
+            });
+          } else {
+            agentMessages.push({
+              role: 'user',
+              content:
+                'You already gathered the clinical tool findings above. Now write your complete, clear triage response for the user starting with **Recommended Urgency: Tier X — [Action]**, naming the top possibilities to discuss, citing [[kb:id]] / [[drug:id]], and listing concrete Return Precautions.'
+            });
+          }
+          continue;
         }
         // If response hit model output limit mid-answer, seamlessly continue once so return precautions never get lost
         if (turnResult.truncated && turnResult.text && !continuationUsed && round < maxRounds - 1) {

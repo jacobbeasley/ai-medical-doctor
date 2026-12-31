@@ -60,11 +60,11 @@ export function buildLocalToolSystemInstructions(
 
   return `${baseSystemPrompt}
 
-OUTPUT FORMAT (STRICT JSON ONLY):
-- Reply directly (preferred when grounded reference is already provided):
-  {"action":"respond","disposition_tier":1,"possibilities":["Condition A"],"return_precautions":["Warning 1"],"message":"<clear empathetic triage guidance with [[kb:id]] citation>"}
-- Optional tool call (only if you need a calculator score or missing KB/drug lookup):
-  {"action":"call_tool","tool_name":"<name>","tool_arguments":{...}}
+OUTPUT FORMAT (STRICT JSON OBJECT ONLY):
+Return a single JSON object using these fields:
+- "action": either "respond" (preferred when grounded reference is already provided) or "call_tool"
+- When "action" is "respond": include "disposition_tier" (integer 1, 2, 3, 4, or 5 matching the patient's exact acuity), "possibilities" (JSON array of 1 to 3 condition names to discuss), "return_precautions" (JSON array of 2 to 4 concrete warning signs), and "message" (your full plain-English triage reply starting with Recommended Urgency: Tier X and citing the matching [[kb:...]] token).
+- When "action" is "call_tool": include "tool_name" (string) and "tool_arguments" (JSON object).
 
 OPTIONAL TOOLS:
 ${compactTools}`;
@@ -201,19 +201,56 @@ export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
       return { text: parsed.message.trim(), toolCalls: [], structuredChart };
     }
   } catch {
-    // Detect truncated JSON envelope (e.g. local model hit token ceiling mid-string)
-    if (candidate.startsWith('{') && !candidate.endsWith('}')) {
+    // Detect truncated or slightly malformed JSON envelope (e.g. local model hit token ceiling mid-string)
+    if (candidate.startsWith('{')) {
+      const tierMatch = candidate.match(/"disposition_tier"\s*:\s*"?([1-5])"?/);
+      const dispositionTier = tierMatch ? (Number(tierMatch[1]) as DispositionTier) : undefined;
+
+      let possibilities: string[] | undefined;
+      const possMatch = candidate.match(/"possibilities"\s*:\s*\[([^\]]*)\]/);
+      if (possMatch) {
+        const extracted = Array.from(possMatch[1].matchAll(/"([^"]+)"/g))
+          .map((m) => m[1].trim())
+          .filter(Boolean);
+        if (extracted.length > 0) possibilities = extracted;
+      }
+
+      const structuredChart =
+        dispositionTier !== undefined || (possibilities && possibilities.length > 0)
+          ? { dispositionTier, possibilities }
+          : undefined;
+
       const msgMatch = candidate.match(/"message"\s*:\s*"([\s\S]*)$/);
       if (msgMatch) {
         const recovered = msgMatch[1]
+          .replace(/"\s*,?\s*\}?\s*$/, '')
           .replace(/\\n/g, '\n')
           .replace(/\\"/g, '"')
           .replace(/\\t/g, '\t')
-          .replace(/"\s*$/, '')
           .trim();
         if (recovered) {
-          return { text: recovered, toolCalls: [], truncated: true, stopReason: 'length' };
+          return {
+            text: recovered,
+            toolCalls: [],
+            structuredChart,
+            truncated: !candidate.endsWith('}'),
+            stopReason: !candidate.endsWith('}') ? 'length' : undefined
+          };
         }
+      }
+      if (structuredChart && !/"action"\s*:\s*"call_tool"/i.test(candidate)) {
+        const synthBits: string[] = [];
+        if (dispositionTier) synthBits.push(`Recommended Urgency: Tier ${dispositionTier}.`);
+        if (possibilities?.length) {
+          synthBits.push(`Possibilities to discuss with a clinician: ${possibilities.join(', ')}.`);
+        }
+        return {
+          text: synthBits.join(' '),
+          toolCalls: [],
+          structuredChart,
+          truncated: true,
+          stopReason: 'length'
+        };
       }
       if (/"action"\s*:\s*"call_tool"/i.test(candidate)) {
         return { text: '', toolCalls: [], truncated: true, stopReason: 'length', malformedToolCallCount: 1 };

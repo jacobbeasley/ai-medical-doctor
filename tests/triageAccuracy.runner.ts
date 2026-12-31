@@ -378,8 +378,15 @@ export function extractTierFromText(text: string): DispositionTier | null {
   const topForTier = text.slice(0, 1200);
   for (const m of topForTier.matchAll(/\btier\s*([1-5])\b/gi)) {
     const idx = m.index ?? 0;
-    const prefix = topForTier.slice(Math.max(0, idx - 32), idx);
-    if (/\b(?:not|rather\s+than|instead\s+of|below|not\s+a)\s*$/i.test(prefix.trim())) {
+    const prefix = topForTier
+      .slice(Math.max(0, idx - 40), idx)
+      .replace(/["'`*(\s]+$/g, '')
+      .trim();
+    if (
+      /\b(?:not|no|without|zero|rather\s+than|instead\s+of|below|not\s+a|no\s+(?:immediate|obvious|clear|acute))\s*$/i.test(
+        prefix
+      )
+    ) {
       continue;
     }
     return Number(m[1]) as DispositionTier;

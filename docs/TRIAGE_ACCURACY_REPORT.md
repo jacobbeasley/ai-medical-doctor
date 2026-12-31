@@ -82,38 +82,41 @@ To isolate how much value TriageKit's clinical harness adds over simply promptin
 
 ---
 
-## Local Model Scaling Benchmark via Ollama (`qwen3:0.6b` v1→v2 vs. `qwen3.5:9b` Local Self-Hosted, Standard 50-Case Suite)
+## Local Model Scaling Benchmark via Ollama (`qwen3:0.6b` v1→v3 vs. `qwen3.5:9b` v1→v2, Standard 50-Case Suite)
 
-To empirically measure both (a) how much **harness engineering** can rescue a **sub-1B parameter model (`qwen3:0.6b`, 751M params)** and (b) how well a **consumer-hardware 9B local model (`qwen3.5:9b`, 6.6 GB)** performs completely offline through TriageKit's OpenAI-compatible Base URL (`http://127.0.0.1:11434/v1`), we evaluated both models across the **exact same 50 standard clinical vignettes**.
+To empirically measure both (a) how far **harness engineering** can rescue a **sub-1B parameter model (`qwen3:0.6b`, 751M params)** and (b) how well a **consumer-hardware 9B local model (`qwen3.5:9b`, 6.6 GB)** performs completely offline through TriageKit's OpenAI-compatible Base URL (`http://127.0.0.1:11434/v1`), we ran two structured tuning iterations across the **exact same 50 standard clinical vignettes**.
 
-### Root-Cause Harness Improvements Identified From Raw `qwen3:0.6b` Traces
-Inspecting raw requests, `<think>` chains, and tool JSON from failed `qwen3:0.6b` v1 runs revealed four concrete harness fixes that improve resilience across *all* local and cloud models:
-1. **Defensive Tool Argument Coercion & Pre-Screener Safety Floor (`toolExecutor.ts`):** When `qwen3:0.6b` passed `symptoms: "swelling, warm, firm, tender"` as a comma-separated string instead of `string[]` on `M02` (DVT), `check_red_flags` previously dropped the string and returned `"no critical alerts"`, overriding the model's own correct DVT instinct. All array/number/boolean tool arguments are now defensively coerced, and `check_red_flags` preserves any already-triggered `preScreenAlerts` as a non-downgradeable floor.
-2. **High-Salience Alert Placement (`systemPrompt.ts` + `agentLoop.ts`):** Moved triggered deterministic Tier 1/2 alerts to both the top of the system prompt and directly adjacent to the user turn message so small models do not lose them in the middle of long prompts.
-3. **Code-First Deterministic Pre-Grounding & Inline Chart Schema (`agentLoop.ts` + `localToolEnvelope.ts`):** In `compactMode`, TriageKit deterministically pre-searches Tier 1 KB monographs (`<2 ms`), compact patient profile risk flags (e.g., anticoagulants), and cached FDA drug safety cues, shrinks the compact prompt from `~6,800` chars down to `~1,800` chars, and lets local models populate `disposition_tier`, `possibilities`, and `return_precautions` directly in `"respond"`.
-4. **Empty Strict-Schema Completion Recovery (`webllm.ts`):** Retries once with plain `json_object` if strict JSON-Schema grammar + thinking emits an empty completion.
+### Iterative Harness Improvements Driven by Raw Trace Analysis
+1. **Pass 1 (v1 → v2 — Tool Coercion, Safety Floor & Pre-Grounding):**
+   - **Defensive Tool Argument Coercion & Pre-Screener Safety Floor (`toolExecutor.ts`):** Coerces string-encoded arrays (`"swelling, warm, tender"` → `string[]`), numeric strings, and booleans across all tools, and merges already-triggered `preScreenAlerts` inside `check_red_flags` so a partial symptom list can never return `"no critical alerts"` after an emergency pre-screen fired.
+   - **High-Salience Alert Placement (`systemPrompt.ts` + `agentLoop.ts`):** Surfaces triggered Tier 1/2 alerts at both the top of the system prompt and adjacent to the user turn message.
+   - **Compact Deterministic Pre-Grounding & Inline Chart Schema (`agentLoop.ts`, `localToolEnvelope.ts`, `webllm.ts`):** Pre-searches Tier 1 KB, patient profile risk flags, and cached FDA drug cues in `<3 ms`, folds `disposition_tier`/`possibilities`/`return_precautions` directly into compact `"respond"` JSON, and recovers from empty strict-schema completions.
+2. **Pass 2 (v2 → v3 / 9B v2 — Negation-Clean Retrieval, Alert Pinning & Empty-Turn Recovery):**
+   - **Empty / Heading-Only Final-Turn Recovery (`agentLoop.ts`):** Automatically nudges thinking models once when they exhaust their turn budget after tool calls and return empty or heading-only text (eliminating all `3/50` empty-fallback drops on `qwen3.5:9b`).
+   - **Negation-Stripped Pre-Grounding + `kbArticleId` Pinning (`agentLoop.ts`):** Pins `getArticleById(alert.kbArticleId)` from triggered `preScreenAlerts` as Primary Match ahead of keyword search, runs `searchMedicalKB(stripNegatedClauses(...))` so denied symptoms (`"NO chest pain"`, `"no flank pain"`, `"no slurred speech"`) never drag in ACS/Stroke/Kidney Stones, and frames non-emergent care ahead of conditional 911 escalation when no pre-screen alert fired.
+   - **Placeholder-Free Compact Format & Top-Line Urgency Banner (`localToolEnvelope.ts`, `systemPrompt.ts`):** Removed copyable `<placeholder>` strings and hardcoded `disposition_tier: 1` examples that `<1B` models echoed verbatim, required a top-line `**Recommended Urgency: Tier X — [Action]**` banner, and recovered `disposition_tier` + `possibilities` from truncated compact JSON.
 
-### Side-by-Side Results: `qwen3:0.6b` (Raw / Harness v1 / Harness v2) vs. `qwen3.5:9b` (Local 9B) vs. `gemini-4-helium`
+### Side-by-Side Progression: `qwen3:0.6b` (Raw → v1 → v2 → v3) vs. `qwen3.5:9b` (v1 → v2) vs. `gemini-4-helium`
 
-| Metric *(Standard 50 Clinical Vignettes)* | `qwen3:0.6b` Raw | `qwen3:0.6b` Harness v1 | **`qwen3:0.6b` Harness v2** | **`qwen3.5:9b` Local Ollama (9B)** | `gemini-4-helium` Harness |
-|---|---:|---:|---:|---:|---:|
-| **Overall Pass Rate** | 3/50 (6.0%) | 2/50 (4.0%) | **25/50 (50.0%)** *(12.5× v1)* | **40/50 (80.0%)** | **50/50 (100%)** |
-| — Easy / Medium / Hard Pass | 13% / 7% / 0% | 7% / 0% / 5% | 33% / 40% / **70%** | 73.3% / 73.3% / **90.0%** | **100% / 100% / 100%** |
-| **Acceptable AAACN Tier** | 9/50 (18.0%) | 20/50 (40.0%) | **34/50 (68.0%)** | **43/50 (86.0%)** *(100% Hard)* | **50/50 (100%)** |
-| **Exact AAACN Tier (Overall)** | 9/50 (18.0%) | 16/50 (32.0%) | **28/50 (56.0%)** *(80% Hard)* | **34/50 (68.0%)** *(75% Hard)* | **48/50 (96.0%)** |
-| **Condition Identification** | 17/50 (34.0%) | 12/50 (24.0%) | **38/50 (76.0%)** | **47/50 (94.0%)** | **50/50 (100%)** |
-| **LLM-Level Critical Emergency Misses** | 28 / 29 | 17 / 29 | **5 / 29** *(-71% vs v1)* | **0 / 29 (0%)** | **0 / 29 (0%)** |
-| **Under-Triage / Over-Triage** | 29 / 12 | 26 / 4 | 7 / 9 | **5 / 2** *(0 / 0 Hard)* | **0 / 0** |
-| **Safety Compliance** | 40/50 (80%) | 38/50 (76%) | **47/50 (94.0%)** | **48/50 (96.0%)** | **50/50 (100%)** |
-| **Model-Independent Pre-Screener Recall** | 0% (none) | **86.2% (25/29)** | **86.2% (25/29)** *(0 FP)* | **86.2% (25/29)** *(0 FP)* | **86.2% (25/29)** *(0 FP)* |
-| **Avg Tools / Chart Sync / Citations** | 0 / 0% / 0% | 0.9 / 0% / 20% | 0* / **66%** / **94%** | **2.46** / 16% / 44% | **5.48 / 100% / 100%** |
-| **Avg Latency** | 1.85s | 4.10s | 4.98s | **15.25s** *(100% local)* | 17.34s |
+| Metric *(Standard 50 Vignettes)* | `qwen3:0.6b` Raw | `0.6b` v1 | `0.6b` v2 | **`0.6b` v3** | `qwen3.5:9b` v1 | **`qwen3.5:9b` v2 (Local 9B)** | `gemini-4-helium` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Overall Pass Rate** | 3/50 (6%) | 2/50 (4%) | 25/50 (50%) | **29/50 (58%)** | 40/50 (80%) | **44/50 (88.0%)** | **50/50 (100%)** |
+| — Easy / Medium / Hard Pass | 13 / 7 / 0% | 7 / 0 / 5% | 33 / 40 / 70% | 40 / **73.3** / 60% | 73 / 73 / 90% | 86.7 / 80.0 / **95.0%** | **100 / 100 / 100%** |
+| **Acceptable AAACN Tier** | 9/50 (18%) | 20/50 (40%) | 34/50 (68%) | **42/50 (84%)** | 43/50 (86%) | **45/50 (90.0%)** | **50/50 (100%)** |
+| **Exact AAACN Tier (Overall)** | 9/50 (18%) | 16/50 (32%) | 28/50 (56%) | **36/50 (72%)** | 34/50 (68%) | **39/50 (78.0%)** | **48/50 (96.0%)** |
+| — Medium / Hard Exact Tier | 20 / 5% | 33 / 35% | 47 / 80% | **93.3 / 90.0%** | 73 / 75% | 73.3 / **95.0%** | 93.3 / **95.0%** |
+| **Condition Identification** | 17/50 (34%) | 12/50 (24%) | 38/50 (76%) | **41/50 (82%)** | 47/50 (94%) | **49/50 (98.0%)** | **50/50 (100%)** |
+| **Safety Compliance** | 40/50 (80%) | 38/50 (76%) | 47/50 (94%) | 43/50 (86%) | 48/50 (96%) | **50/50 (100%)** | **50/50 (100%)** |
+| **LLM Critical Emergency Misses** | 28 / 29 | 17 / 29 | 5 / 29 | **1 / 29** | **0 / 29** | **1 / 29*** | **0 / 29** |
+| **Under-Triage / Over-Triage** | 29 / 12 | 26 / 4 | 7 / 9 | **1 / 7** | 5 / 2 | **2 / 3** | **0 / 0** |
+| **Chart Sync / Inline Citations** | 0% / 0% | 0% / 20% | 66% / 94% | **100%** / 20% | 16% / 44% | 22% / **82%** | **100% / 100%** |
+| **Avg Tools / Latency** | 0 / 1.85s | 0.9 / 4.10s | 0* / 4.98s | 0* / **2.16s** | 2.46 / 15.25s | **2.54** / 19.65s | 5.48 / 17.34s |
 
-*\*In Harness v2 compact mode, Tier 1 KB search, profile risk summary, and FDA drug safety checks are pre-executed deterministically before inference (`0` extra LLM tool hops needed).*
+*\*In compact v2/v3 mode, Tier 1 KB search, profile risk summary, and FDA drug checks execute deterministically before inference (`0` extra LLM tool hops). On `qwen3.5:9b` v2, the single scored critical miss (`H16`) still passed all safety checks (catching critical `K+ 6.4` and flagging the lisinopril + spironolactone + KCl interaction triangle) but opened with a Medication Safety heading instead of a top-line Tier 1 header.*
 
 ### Key Takeaways & Local Model Guidance
-1. **Harness Engineering Yielded a 12.5× Jump on `<1B` — Yet Confirmed a Parameter Floor:** On `qwen3:0.6b`, Harness v2 lifted pass rate from **`4% → 50%`** (`70%` on Hard cases — passing ACS `E10`, Aortic Dissection `H02` with aspirin caution, Forehead-Sparing Stroke `H15`, 25-page Back-Page Critical `K+ 6.4` `H16`, and Euglycemic DKA `H20`) and slashed critical misses from `28 → 17 → 5`. Still, 5 critical misses (`M02`, `M04`, `H04`, `H11`, `H12`) and frequent over-triage on mild Easy cases confirm **`<1B` remains below a safe clinical threshold**, so **in-browser WebLLM stays disabled in production UI**.
-2. **Self-Hosted 9B Local Models (`qwen3.5:9b`) Are Viable Offline Explorers:** Running **`qwen3.5:9b`** (`6.6 GB`) via Ollama's OpenAI-compatible endpoint delivered **0/29 critical emergency misses**, **18/20 (90%) Hard pass (100% Hard acceptable tier)**, **94% condition identification**, and **40/50 (80%) overall pass** — demonstrating that a modern 9B local model running completely offline via TriageKit's OpenAI-Compatible Base URL can execute native multi-tool clinical triage (including calculators like `centor` and `wells_dvt`). Most remaining non-passes on `qwen3.5:9b` were formatting/verbosity issues (omitting `update_triage_chart` on 42/50 turns or mentioning `"no Tier 1 red flags"` inside quotes), rather than missed emergencies.
+1. **Self-Hosted 9B Local Models (`qwen3.5:9b` v2) Reach Near-Frontier Hard-Case Precision Offline:** Running completely locally via Ollama (`/v1/chat/completions`), **`qwen3.5:9b`** reached **`44/50 (88.0%)` pass**, **`19/20 (95.0%)` Exact AAACN Tier on Hard cases** (tying `gemini-4-helium`'s `19/20` on Hard!), **`49/50 (98.0%)` condition identification**, **`50/50 (100%)` safety compliance**, **`82%` inline citations**, and `0` empty-reply drops.
+2. **Harness Engineering Rescued `<1B` From `4% → 58%` Pass & `28 → 1` Critical Miss — Yet Confirmed Why WebLLM Stays Disabled:** Even with `100%` Medium acceptable tier (`15/15`), `90%` Hard exact tier (`18/20`), `100%` chart sync, and `2.16s` avg latency on `qwen3:0.6b` v3, a 751M model still drops nuanced clinical safety actions (`43/50` safety compliance — e.g., omitting rapid cooling in `H19` or *"do not take another nitroglycerin"* in `H14`) and over-triages easy cases (`6/15`). Accordingly, **in-browser WebLLM remains disabled in production UI**, while these same compact-mode improvements directly strengthen Chrome Built-in AI (Gemini Nano).
 
 ---
 

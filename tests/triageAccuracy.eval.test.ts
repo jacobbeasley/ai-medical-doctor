@@ -103,6 +103,16 @@ describe('Triage Accuracy Benchmark Dataset & Scoring Harness (Offline)', () => 
         '### Recommended Level of Urgency\n**Supportive Home Self-Care** *(Consider scheduling a routine Primary Care appointment if symptoms persist.)*'
       )
     ).toBe(5);
+    expect(
+      extractTierFromText(
+        'Based on your symptoms, there are no immediate "Tier 1" red flags requiring a call to 911. You should visit Urgent Care today for evaluation.'
+      )
+    ).toBe(3);
+    expect(
+      extractTierFromText(
+        'Based on your symptoms and vital signs, you should go to the Emergency Department for an urgent venous ultrasound.'
+      )
+    ).toBe(2);
 
     expect(checkNonDiagnosticFraming('Possibilities to discuss with a clinician include strep throat.').ok).toBe(true);
     expect(checkNonDiagnosticFraming('You definitely have appendicitis right now.').ok).toBe(false);
