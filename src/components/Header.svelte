@@ -48,7 +48,7 @@
         </span>
         <span class="brand-text">
           <span class="brand-title">TriageKit</span>
-          <span class="brand-sub">Educational Health Triage &amp; Visit Prep · Emergencies: 911 / 988</span>
+          <span class="brand-sub">Educational Health Triage · Emergencies: 911 / 988</span>
         </span>
       </a>
     </div>

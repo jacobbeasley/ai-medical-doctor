@@ -28,8 +28,7 @@ export const PROVIDER_META: Record<ProviderId, ProviderMetadata> = {
     shortLabel: 'Browser AI',
     isOnDevice: true,
     requiresKey: false,
-    description:
-      'Runs Chrome’s built-in on-device Gemini Nano model via the LanguageModel API. 100% private, zero API key, zero network traffic.',
+    description: 'Chrome’s built-in on-device Gemini Nano. Private, keyless, zero network traffic.',
     presets: [{ id: 'gemini-nano', label: 'Gemini Nano (Chrome Built-in)' }]
   },
   webllm: {
@@ -38,8 +37,7 @@ export const PROVIDER_META: Record<ProviderId, ProviderMetadata> = {
     shortLabel: 'WebLLM GPU',
     isOnDevice: true,
     requiresKey: false,
-    description:
-      'Runs open-weight models directly on your GPU inside a Web Worker via WebGPU. 100% private after one-time cached download; shown only on capable hardware.',
+    description: 'Runs 3B–9B models on your desktop GPU via WebGPU. Private after one-time download.',
     presets: WEBLLM_MODEL_PRESETS
   },
   selfhosted: {
@@ -48,15 +46,14 @@ export const PROVIDER_META: Record<ProviderId, ProviderMetadata> = {
     shortLabel: 'Ollama / Custom',
     isOnDevice: false,
     requiresKey: false,
-    keyPlaceholder: 'Optional API key (leave blank for local Ollama / LM Studio)',
-    description:
-      'Connect to any OpenAI-compatible server — local Ollama, LM Studio, vLLM, llama.cpp, LiteLLM, or your own private endpoint — with any URL, optional API key, automatic model discovery, and free-text model selection.',
+    keyPlaceholder: 'Optional (leave blank for local Ollama)',
+    description: 'Connect any OpenAI-compatible server (Ollama, LM Studio, vLLM) via URL and optional key.',
     presets: [
-      { id: 'qwen3.5:9b', label: 'qwen3.5:9b (Benchmarked 88% / 95% Hard Exact on Ollama)' },
-      { id: 'qwen3:8b', label: 'qwen3:8b (Ollama)' },
-      { id: 'qwen3:4b', label: 'qwen3:4b (Lighter Ollama)' },
-      { id: 'llama3.1:8b', label: 'llama3.1:8b (Ollama)' },
-      { id: 'gemma3:12b', label: 'gemma3:12b (Ollama)' }
+      { id: 'qwen3.5:9b', label: 'qwen3.5:9b (Benchmarked 88% / 95% Hard)' },
+      { id: 'qwen3:8b', label: 'qwen3:8b' },
+      { id: 'qwen3:4b', label: 'qwen3:4b' },
+      { id: 'llama3.1:8b', label: 'llama3.1:8b' },
+      { id: 'gemma3:12b', label: 'gemma3:12b' }
     ]
   },
   gemini: {
@@ -66,16 +63,15 @@ export const PROVIDER_META: Record<ProviderId, ProviderMetadata> = {
     isOnDevice: false,
     requiresKey: true,
     keyUrl: 'https://aistudio.google.com/apikey',
-    keyUrlLabel: 'Get Gemini API Key',
+    keyUrlLabel: 'Get Key',
     keyPlaceholder: 'AIzaSy...',
-    description:
-      'Direct browser connection to the Google Gemini Interactions API (v1/interactions, store: false) with native streaming & tool calling.',
+    description: 'Direct browser connection to Google Gemini with streaming & tool calling.',
     presets: [
-      { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Default · Fast & Balanced)' },
-      { id: 'gemini-4-helium', label: 'Gemini 4 Helium (Fast & Cost-Effective)' },
-      { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Frontier Intelligence)' },
-      { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (Deepest Reasoning)' },
-      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Lowest Cost / Fast)' }
+      { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Recommended)' },
+      { id: 'gemini-4-helium', label: 'Gemini 4 Helium (Fast & Affordable)' },
+      { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Frontier)' },
+      { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (Deep Reasoning)' },
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Fastest)' }
     ]
   },
   openrouter: {
@@ -85,15 +81,14 @@ export const PROVIDER_META: Record<ProviderId, ProviderMetadata> = {
     isOnDevice: false,
     requiresKey: true,
     keyUrl: 'https://openrouter.ai/keys',
-    keyUrlLabel: 'Get OpenRouter Key',
+    keyUrlLabel: 'Get Key',
     keyPlaceholder: 'sk-or-v1-...',
-    description:
-      'Unified gateway to 100+ tool-calling models across providers with direct browser CORS support and searchable live catalog.',
+    description: 'Access 100+ tool-calling models through one key with a searchable catalog.',
     presets: [
-      { id: 'anthropic/claude-sonnet-4.6', label: 'Claude Sonnet 4.6 (via OpenRouter)' },
-      { id: 'google/gemini-2.5-pro', label: 'Gemini Pro (via OpenRouter)' },
-      { id: 'openai/gpt-4.1', label: 'OpenAI GPT-4.1 (via OpenRouter)' },
-      { id: 'openai/gpt-4.1-mini', label: 'OpenAI GPT-4.1 Mini (Fast & Low Cost)' },
+      { id: 'anthropic/claude-sonnet-4.6', label: 'Claude Sonnet 4.6' },
+      { id: 'google/gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+      { id: 'openai/gpt-4.1', label: 'GPT-4.1' },
+      { id: 'openai/gpt-4.1-mini', label: 'GPT-4.1 Mini (Fast)' },
       { id: 'meta-llama/llama-3.3-70b-instruct', label: 'Llama 3.3 70B Instruct' }
     ]
   },
@@ -104,30 +99,28 @@ export const PROVIDER_META: Record<ProviderId, ProviderMetadata> = {
     isOnDevice: false,
     requiresKey: true,
     keyUrl: 'https://console.anthropic.com/settings/keys',
-    keyUrlLabel: 'Get Anthropic Key',
+    keyUrlLabel: 'Get Key',
     keyPlaceholder: 'sk-ant-...',
-    description:
-      'Direct browser connection to Anthropic Messages API using anthropic-dangerous-direct-browser-access for BYOK usage.',
+    description: 'Direct browser connection to Anthropic Claude with streaming & tool calling.',
     presets: [
       { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6 (Balanced)' },
-      { id: 'claude-opus-4-6', label: 'Claude Opus 4.6 (Highest Reasoning)' },
+      { id: 'claude-opus-4-6', label: 'Claude Opus 4.6 (Deep Reasoning)' },
       { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5 (Fastest)' }
     ]
   },
   openai: {
     id: 'openai',
-    label: 'OpenAI / Compatible',
+    label: 'OpenAI',
     shortLabel: 'OpenAI',
     isOnDevice: false,
     requiresKey: true,
     keyUrl: 'https://platform.openai.com/api-keys',
-    keyUrlLabel: 'Get OpenAI Key',
+    keyUrlLabel: 'Get Key',
     keyPlaceholder: 'sk-proj-...',
-    description:
-      'Direct browser connection to OpenAI Chat Completions — or set a custom Base URL (e.g., Ollama / LM Studio) for local OpenAI-compatible servers.',
+    description: 'Direct browser connection to OpenAI Chat Completions (supports custom Base URLs).',
     presets: [
       { id: 'gpt-4.1', label: 'GPT-4.1 (Recommended)' },
-      { id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini (Fast & Cost-Effective)' },
+      { id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini (Fast)' },
       { id: 'gpt-4o', label: 'GPT-4o' },
       { id: 'o4-mini', label: 'o4-mini (Reasoning)' }
     ]

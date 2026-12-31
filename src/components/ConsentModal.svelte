@@ -74,17 +74,16 @@
   >
     <div class="modal-head">
       <div class="head-badges">
-        <span class="badge tier-3">REQUIRED BEFORE AI CHAT · TERMS v{CONSENT_VERSION}</span>
+        <span class="badge tier-3">TERMS v{CONSENT_VERSION} · REQUIRED FOR AI CHAT</span>
         {#if !blocking && onClose}
-          <button type="button" class="btn btn-sm btn-ghost" onclick={onClose} aria-label="Close terms dialog">
-            ✕ Close
+          <button type="button" class="btn btn-ghost btn-close" onclick={onClose} aria-label="Close terms dialog" title="Close">
+            ✕
           </button>
         {/if}
       </div>
-      <h2 id="consent-title">Important Clinical Safety &amp; Bring-Your-Own-AI Notice</h2>
+      <h2 id="consent-title">Clinical Safety &amp; BYOK Notice</h2>
       <p class="subtitle">
-        TriageKit is an open-source educational health reference and visit-preparation toolkit.
-        Please confirm all four items below before unlocking AI Triage Chat.
+        Confirm all four items below to unlock AI Triage Chat.
       </p>
     </div>
 
@@ -149,7 +148,7 @@
         </button>
       {:else}
         <button type="button" class="btn" onclick={browseWikiOnly}>
-          Browse Medical Wiki Without AI
+          Browse Wiki Only
         </button>
       {/if}
 
@@ -159,7 +158,7 @@
         disabled={!allChecked}
         onclick={() => appState.acceptConsent()}
       >
-        I Understand &amp; Agree — Unlock Triage Chat
+        Agree &amp; Continue
       </button>
     </div>
   </div>

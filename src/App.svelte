@@ -53,7 +53,7 @@
     </span>
     <span class="footer-links">
       <button type="button" class="foot-btn" onclick={() => (appState.consentModalOpen = true)}>
-        Review Consent &amp; BYOK Terms
+        Terms &amp; Consent
       </button>
       <span aria-hidden="true">·</span>
       <span>Tier 2 Encyclopedia: Source: MedlinePlus, National Library of Medicine</span>

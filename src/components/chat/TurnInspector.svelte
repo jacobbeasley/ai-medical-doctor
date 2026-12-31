@@ -104,7 +104,7 @@
         {trace.providerId} · {trace.model} · {trace.compactMode ? 'compact' : 'full'} prompt
       </span>
       <button type="button" class="btn btn-sm" onclick={downloadTraceJson}>
-        ⬇ Download Trace (.json)
+        ⬇ Export JSON
       </button>
     </div>
 
@@ -128,7 +128,7 @@
               class="btn btn-sm"
               onclick={() => copyText('thinking', trace.thinkingSummary)}
             >
-              {copiedKey === 'thinking' ? '✓ Copied' : 'Copy Thinking'}
+              {copiedKey === 'thinking' ? '✓ Copied' : 'Copy'}
             </button>
           </div>
           <pre class="trace-pre">{slicePreview('thinking', trace.thinkingSummary, 4000)}</pre>
@@ -167,7 +167,7 @@
             class="btn btn-sm"
             onclick={() => copyText('sysprompt', trace.systemPrompt)}
           >
-            {copiedKey === 'sysprompt' ? '✓ Copied' : 'Copy System Prompt'}
+            {copiedKey === 'sysprompt' ? '✓ Copied' : 'Copy'}
           </button>
         </div>
         <pre class="trace-pre">{slicePreview('sysprompt', trace.systemPrompt, 3200)}</pre>
@@ -190,7 +190,7 @@
       <div class="sub-content">
         <div class="sub-actions">
           <button type="button" class="btn btn-sm" onclick={() => appState.openWikiSkills(true)}>
-            View All 10 Nursing Skills in Wiki →
+            View All in Wiki →
           </button>
         </div>
         {#if trace.loadedSkills.length === 0}
@@ -286,7 +286,7 @@
 
         <details class="nested-acc">
           <summary class="nested-sum">
-            <span>All {CLINICAL_TOOLS.length} Registered Tool Schemas Sent to Model</span>
+            <span>Registered Tool Schemas ({CLINICAL_TOOLS.length})</span>
             <span class="sub-badge mono">JSON Schema</span>
           </summary>
           <div class="nested-body">
@@ -297,7 +297,7 @@
                 class="btn btn-sm"
                 onclick={() => copyText('all-tools', toPrettyJson(CLINICAL_TOOLS))}
               >
-                {copiedKey === 'all-tools' ? '✓ Copied' : 'Copy Schemas'}
+                {copiedKey === 'all-tools' ? '✓ Copied' : 'Copy'}
               </button>
             </div>
             <pre class="trace-pre">{slicePreview('all-tools', toPrettyJson(CLINICAL_TOOLS), 3000)}</pre>
@@ -355,7 +355,7 @@
                     class="btn btn-sm"
                     onclick={() => copyText(`req-${r.round}`, toPrettyJson(r.exchange.requestBody))}
                   >
-                    {copiedKey === `req-${r.round}` ? '✓ Copied' : 'Copy JSON'}
+                    {copiedKey === `req-${r.round}` ? '✓ Copied' : 'Copy'}
                   </button>
                 </div>
                 <pre class="trace-pre">{slicePreview(`req-${r.round}`, toPrettyJson(r.exchange.requestBody), 3000)}</pre>
@@ -376,7 +376,7 @@
                     class="btn btn-sm"
                     onclick={() => copyText(`resp-${r.round}`, toPrettyJson(r.exchange.responsePayload))}
                   >
-                    {copiedKey === `resp-${r.round}` ? '✓ Copied' : 'Copy JSON'}
+                    {copiedKey === `resp-${r.round}` ? '✓ Copied' : 'Copy'}
                   </button>
                 </div>
                 <pre class="trace-pre">{slicePreview(`resp-${r.round}`, toPrettyJson(r.exchange.responsePayload), 3000)}</pre>

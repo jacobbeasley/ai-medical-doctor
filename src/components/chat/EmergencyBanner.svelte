@@ -51,7 +51,7 @@
         class="btn btn-sm"
         onclick={() => appState.openWikiArticle(topAlert.kbArticleId!, true)}
       >
-        Open Red-Flag Protocol →
+        View Protocol →
       </button>
     {/if}
   </div>

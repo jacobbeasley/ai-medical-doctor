@@ -72,7 +72,7 @@
       </div>
 
       <button type="button" class="btn btn-primary btn-sm" onclick={startTriageOnArticle}>
-        💬 Discuss in Triage Chat
+        💬 Discuss in Chat
       </button>
     </div>
 

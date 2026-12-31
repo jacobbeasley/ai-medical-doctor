@@ -42,11 +42,9 @@
 
 <div class="starter-wrap">
   <div class="welcome-head">
-    <h2>Start a Systematic Health Triage</h2>
+    <h2>Start a Health Triage</h2>
     <p>
-      Describe your symptoms in plain English. TriageKit checks deterministic red flags first, walks
-      through nursing <strong>OLD CARTS</strong> questions (1–2 at a time), consults our local
-      Medical Knowledge Base, and builds an exportable <strong>SBAR</strong> clinician handoff.
+      Describe your symptoms to screen red flags, walk through structured follow-ups, and build an exportable <strong>SBAR</strong> clinician handoff.
     </p>
   </div>
 
@@ -67,7 +65,7 @@
             class="btn btn-primary btn-sm"
             onclick={() => settingsStore.setProvider('browser')}
           >
-            ✨ Use Free On-Device Chrome AI
+            ✨ Use Chrome AI
           </button>
         {/if}
 
@@ -77,7 +75,7 @@
             class="btn btn-primary btn-sm"
             onclick={() => settingsStore.setProvider('webllm')}
           >
-            ⚡ Use Free Local WebGPU (WebLLM)
+            ⚡ Use Local WebGPU
           </button>
         {/if}
 
@@ -86,7 +84,7 @@
           class="btn btn-sm"
           onclick={() => (appState.settingsModalOpen = true)}
         >
-          🔑 Configure AI Provider (Ollama / Gemini / Claude / OpenAI / OpenRouter)
+          🔑 Configure AI Provider
         </button>
       </div>
     </div>

@@ -213,13 +213,13 @@
   >
     <div class="settings-head">
       <div>
-        <h2 id="settings-title">Bring Your Own AI — Provider Settings</h2>
+        <h2 id="settings-title">AI Provider Settings</h2>
         <p class="subtitle">
-          100% direct browser connection · Zero backend proxy · Keys go only from your browser to your chosen API.
+          Direct browser connection · No proxy · Keys stay on your device.
         </p>
       </div>
-      <button type="button" class="btn btn-sm btn-ghost close-btn" onclick={onClose} aria-label="Close settings">
-        ✕ Close
+      <button type="button" class="btn btn-ghost btn-close" onclick={onClose} aria-label="Close settings" title="Close">
+        ✕
       </button>
     </div>
 
@@ -235,9 +235,7 @@
         >
           <span>{PROVIDER_META[pid].shortLabel}</span>
           {#if PROVIDER_META[pid].isOnDevice}
-            <span class="on-device-tag">Free · Local</span>
-          {:else if pid === 'selfhosted'}
-            <span class="on-device-tag">URL + Key</span>
+            <span class="on-device-tag">Local</span>
           {/if}
         </button>
       {/each}
@@ -245,21 +243,21 @@
 
     <!-- Selected Provider Config Panel -->
     <div class="provider-body" role="tabpanel">
-      <div class="prov-desc-row">
-        <div>
+      <div class="prov-desc-block">
+        <div class="prov-title-row">
           <h3>{activeMeta.label}</h3>
-          <p class="desc">{activeMeta.description}</p>
+          {#if activeMeta.keyUrl}
+            <a
+              href={activeMeta.keyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-sm get-key-btn"
+            >
+              {activeMeta.keyUrlLabel} ↗
+            </a>
+          {/if}
         </div>
-        {#if activeMeta.keyUrl}
-          <a
-            href={activeMeta.keyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-sm"
-          >
-            {activeMeta.keyUrlLabel} ↗
-          </a>
-        {/if}
+        <p class="desc">{activeMeta.description}</p>
       </div>
 
       {#if selectedTab === 'browser'}
@@ -276,7 +274,7 @@
               </strong>
             </span>
             <button type="button" class="btn btn-sm" onclick={refreshBrowserAi}>
-              Re-check Browser AI
+              Re-check
             </button>
           </div>
           <p class="hint">{settingsStore.browserAiStatus.detail}</p>
@@ -296,12 +294,12 @@
             </span>
           </div>
           <p class="hint">
-            <strong>Experimental On-Device GPU Mode:</strong> Runs 3B–9B open-weight models directly in a browser Web Worker using TriageKit’s pre-grounded compact harness (weights download once into browser cache; sub-1B models are excluded). For maximum clinical reasoning depth, prefer a 9B+ local Ollama server or a frontier cloud model.
+            Runs 3B–9B models in a Web Worker using TriageKit’s compact harness (weights cache once; sub-1B excluded).
           </p>
 
           <div>
             <label class="field-label" for="webllm-model-select">
-              Compatible WebGPU Model ({compatibleWebLLMModels.length} available for this GPU)
+              WebGPU Model ({compatibleWebLLMModels.length} compatible)
             </label>
             <select
               id="webllm-model-select"
@@ -317,7 +315,7 @@
 
           <div class="cache-row">
             <button type="button" class="btn btn-sm btn-danger" onclick={handleClearWebLLMCache}>
-              Delete Cached WebLLM Models
+              Clear Model Cache
             </button>
             {#if cacheMsg}
               <span class="hint">{cacheMsg}</span>
@@ -328,7 +326,7 @@
         <div class="cloud-fields">
           <div>
             <label class="field-label" for="selfhosted-base-url">
-              Server Base URL (Ollama, LM Studio, vLLM, llama.cpp, or any OpenAI-compatible API)
+              Server Base URL
             </label>
             <input
               id="selfhosted-base-url"
@@ -371,7 +369,7 @@
 
           <div>
             <label class="field-label" for="selfhosted-api-key">
-              API Key (Optional — leave blank for local Ollama / LM Studio)
+              API Key (Optional)
             </label>
             <input
               id="selfhosted-api-key"
@@ -386,14 +384,14 @@
 
           <div>
             <label class="field-label" for="selfhosted-model-input">
-              Model ID (Pick from discovered models below or type any model name)
+              Model ID
             </label>
             <div class="self-model-row">
               <input
                 id="selfhosted-model-input"
                 type="text"
                 class="field-input mono"
-                placeholder="e.g. qwen3.5:9b, llama3.1:8b, gemma3:12b..."
+                placeholder="qwen3.5:9b, llama3.1:8b..."
                 value={settingsStore.data.models.selfhosted}
                 oninput={(e) => settingsStore.setModel('selfhosted', e.currentTarget.value)}
               />
@@ -403,7 +401,7 @@
                 disabled={selfModelsLoading}
                 onclick={loadSelfHostedModels}
               >
-                {selfModelsLoading ? 'Listing...' : '🔍 List Models'}
+                {selfModelsLoading ? 'Listing...' : 'List Models'}
               </button>
             </div>
           </div>
@@ -462,7 +460,7 @@
           <!-- Reasoning Depth (Thinking Level) -->
           <div>
             <label class="field-label" for="selfhosted-reasoning-depth">
-              Reasoning Depth (For thinking models like Qwen3 / Qwen3.5 / DeepSeek-R1)
+              Reasoning Depth
             </label>
             <select
               id="selfhosted-reasoning-depth"
@@ -473,21 +471,21 @@
                   e.currentTarget.value as 'auto' | 'low' | 'medium' | 'high'
                 )}
             >
-              <option value="auto">Auto (Recommended — Fast tool calls, Deep for emergencies &amp; PDFs)</option>
-              <option value="low">Fast / Low Thinking</option>
-              <option value="medium">Balanced / Medium Thinking</option>
-              <option value="high">Deep / High Thinking</option>
+              <option value="auto">Auto (Recommended)</option>
+              <option value="low">Low (Fastest)</option>
+              <option value="medium">Medium (Balanced)</option>
+              <option value="high">High (Deepest)</option>
             </select>
           </div>
 
           <p class="hint">
-            <strong>CORS &amp; HTTPS Tip:</strong> Local loopback (<code>http://127.0.0.1</code> / <code>localhost</code>) works from HTTPS sites like GitHub Pages when CORS is enabled (for Ollama, launch with <code>OLLAMA_ORIGINS=*</code>). Remote non-localhost servers must use <code>https://</code>.
+            <strong>Tip:</strong> Local servers need CORS (Ollama: <code>OLLAMA_ORIGINS=*</code>). Remote servers require <code>https://</code>.
           </p>
         </div>
       {:else}
         <div class="cloud-fields">
           <div>
-            <label class="field-label" for="api-key-input">{activeMeta.label} API Key</label>
+            <label class="field-label" for="api-key-input">API Key</label>
             <input
               id="api-key-input"
               type="password"
@@ -505,7 +503,7 @@
 
           <div class="model-grid">
             <div>
-              <label class="field-label" for="model-preset-select">Recommended Model</label>
+              <label class="field-label" for="model-preset-select">Model Preset</label>
               <select
                 id="model-preset-select"
                 class="field-select"
@@ -524,7 +522,7 @@
             </div>
 
             <div>
-              <label class="field-label" for="model-custom-input">Custom Model ID</label>
+              <label class="field-label" for="model-custom-input">Model ID</label>
               <input
                 id="model-custom-input"
                 type="text"
@@ -538,7 +536,7 @@
           {#if selectedTab === 'openai'}
             <div>
               <label class="field-label" for="openai-base-url">
-                Base URL (Optional — set for local Ollama / LM Studio)
+                Base URL (Optional)
               </label>
               <input
                 id="openai-base-url"
@@ -560,13 +558,13 @@
                   disabled={orCatalogLoading}
                   onclick={loadOpenRouterModels}
                 >
-                  {orCatalogLoading ? 'Loading catalog...' : 'Browse Live Tool-Capable Models'}
+                  {orCatalogLoading ? 'Loading...' : 'Browse Models'}
                 </button>
                 {#if orCatalog.length > 0}
                   <input
                     type="search"
                     class="field-input or-search"
-                    placeholder="Filter OpenRouter models..."
+                    placeholder="Filter models..."
                     bind:value={orSearch}
                   />
                 {/if}
@@ -593,7 +591,7 @@
           <!-- Reasoning Depth (Thinking Level) -->
           <div>
             <label class="field-label" for="reasoning-depth-select">
-              Reasoning Depth (Thinking Level · Prevents Output Cutoffs)
+              Reasoning Depth
             </label>
             <select
               id="reasoning-depth-select"
@@ -604,14 +602,11 @@
                   e.currentTarget.value as 'auto' | 'low' | 'medium' | 'high'
                 )}
             >
-              <option value="auto">Auto (Recommended — Fast tool calls, Deep for emergencies &amp; PDFs)</option>
-              <option value="low">Fast / Low Thinking (Lowest latency &amp; cost)</option>
-              <option value="medium">Balanced / Medium Thinking</option>
-              <option value="high">Deep / High Thinking (Max clinical reasoning depth)</option>
+              <option value="auto">Auto (Recommended)</option>
+              <option value="low">Low (Fastest)</option>
+              <option value="medium">Medium (Balanced)</option>
+              <option value="high">High (Deepest)</option>
             </select>
-            <p class="hint">
-              Controls model reasoning effort while keeping generous output token headroom so safety netting &amp; tool calls never truncate.
-            </p>
           </div>
         </div>
       {/if}
@@ -624,7 +619,7 @@
           disabled={testing || (selectedTab === 'browser' && settingsStore.browserAiStatus.availability === 'unavailable')}
           onclick={handleTestConnection}
         >
-          {testing ? 'Testing...' : '⚡ Test Connection'}
+          {testing ? 'Testing...' : 'Test Connection'}
         </button>
         {#if testResult}
           <span
@@ -642,7 +637,7 @@
     <div class="storage-footer">
       <fieldset class="storage-radios">
         <legend class="sr-only">API Key Storage Mode</legend>
-        <span class="storage-label">API key storage:</span>
+        <span class="storage-label">Key storage:</span>
         <label>
           <input
             type="radio"
@@ -651,7 +646,7 @@
             checked={settingsStore.data.keyStorageMode === 'local'}
             onchange={() => settingsStore.setKeyStorageMode('local')}
           />
-          Remember on this device
+          This device
         </label>
         <label>
           <input
@@ -661,7 +656,7 @@
             checked={settingsStore.data.keyStorageMode === 'session'}
             onchange={() => settingsStore.setKeyStorageMode('session')}
           />
-          Session only (forget on tab close)
+          Session only
         </label>
       </fieldset>
 
@@ -677,7 +672,7 @@
           Clear Keys
         </button>
         <button type="button" class="btn btn-primary" onclick={onClose}>
-          Save &amp; Done
+          Done
         </button>
       </div>
     </div>
@@ -702,12 +697,7 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
-  }
-
-  .close-btn {
-    flex-shrink: 0;
-    white-space: nowrap;
+    gap: 10px;
   }
 
   h2 {
@@ -773,12 +763,26 @@
     gap: 12px;
   }
 
-  .prov-desc-row {
+  .prov-desc-block {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .prov-title-row {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
     gap: 10px;
+  }
+
+  .prov-title-row h3 {
+    margin: 0;
+  }
+
+  .get-key-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .local-status-box,

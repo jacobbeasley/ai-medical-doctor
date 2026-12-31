@@ -245,7 +245,7 @@
         <div class="section-head">
           <h2>Current Medications &amp; High-Risk Flags</h2>
           {#if profileStore.hasHighRiskMed}
-            <span class="badge tier-1">High-Risk Red-Flag Auto-Escalation Active</span>
+            <span class="badge tier-1">High-Risk Auto-Escalation</span>
           {/if}
         </div>
         <p class="hint">
@@ -437,7 +437,7 @@
           bind:value={newMemNote}
         ></textarea>
         <button type="submit" class="btn btn-primary btn-sm" disabled={!newMemNote.trim()}>
-          + Save Health Memory
+          + Add Memory
         </button>
       </form>
 

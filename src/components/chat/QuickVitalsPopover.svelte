@@ -56,10 +56,10 @@
 
 <form class="vitals-popover card" onsubmit={handleApply}>
   <div class="vp-head">
-    <strong>Attach Vital Signs to Next Message</strong>
-    <button type="button" class="btn btn-sm btn-ghost" onclick={onClose} aria-label="Close vitals">✕</button>
+    <strong>Add Vitals</strong>
+    <button type="button" class="btn btn-ghost btn-close" onclick={onClose} aria-label="Close vitals" title="Close">✕</button>
   </div>
-  <p class="vp-hint">Optional — evaluated deterministically for danger thresholds before calling your AI.</p>
+  <p class="vp-hint">Optional — screened locally for critical thresholds before calling your AI.</p>
 
   <div class="vp-grid">
     <div>
@@ -97,9 +97,9 @@
         onClose();
       }}
     >
-      Clear Vitals
+      Clear
     </button>
-    <button type="submit" class="btn btn-primary btn-sm">Attach Vitals</button>
+    <button type="submit" class="btn btn-primary btn-sm">Apply</button>
   </div>
 </form>
 

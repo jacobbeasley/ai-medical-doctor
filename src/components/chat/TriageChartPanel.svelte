@@ -220,7 +220,7 @@
   <!-- Possibilities to Discuss (Explicitly Non-Diagnostic) -->
   {#if chart.possibilitiesToDiscuss.length > 0}
     <div class="chart-block">
-      <h3>Possibilities to Discuss (Not a Diagnosis)</h3>
+      <h3>Possibilities (Not a Diagnosis)</h3>
       <div class="poss-list">
         {#each chart.possibilitiesToDiscuss as item}
           <div class="poss-item">
@@ -258,7 +258,7 @@
   <!-- Return Precautions (Safety Netting) -->
   {#if chart.returnPrecautions.length > 0}
     <div class="chart-block">
-      <h3>Return Precautions (Escalate Immediately If)</h3>
+      <h3>Return Precautions</h3>
       <ul class="rp-list">
         {#each chart.returnPrecautions as rp}
           <li>{rp}</li>
@@ -341,10 +341,10 @@
   <!-- SBAR Handoff Export Actions -->
   <div class="chart-footer no-print">
     <button type="button" class="btn btn-sm" onclick={copySbar}>
-      📋 Copy SBAR Summary
+      📋 Copy SBAR
     </button>
     <button type="button" class="btn btn-sm" onclick={printSbar}>
-      🖨️ Print / Save PDF
+      🖨️ Print / PDF
     </button>
   </div>
 

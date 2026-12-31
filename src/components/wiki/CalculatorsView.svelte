@@ -364,7 +364,7 @@
           class="btn btn-sm"
           onclick={() => appState.openWikiArticle(activeMeta.relatedArticleId, appState.cameFromChat)}
         >
-          📖 Read Related Triage Protocol →
+          📖 View Protocol →
         </button>
         <p class="disc">{result.disclaimer}</p>
       </div>

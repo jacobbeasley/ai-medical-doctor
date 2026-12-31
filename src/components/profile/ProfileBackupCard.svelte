@@ -89,7 +89,7 @@
 <!-- Top Backup & Privacy Card -->
 <section class="card backup-bar">
   <div class="backup-info">
-    <h1>Personal Health Profile &amp; Longitudinal Memories</h1>
+    <h1>Health Profile &amp; Memories</h1>
     <p>
       Stored <strong>only in your browser’s <code>localStorage</code></strong> under namespaced
       <code>triagekit_v1_*</code> keys (unencrypted on shared computers). Download a
@@ -121,14 +121,14 @@
 
     {#if confirmWipe}
       <button type="button" class="btn btn-danger btn-sm" onclick={handleWipeAll}>
-        Confirm Wipe All
+        Confirm Wipe
       </button>
       <button type="button" class="btn btn-sm" onclick={() => (confirmWipe = false)}>
         Cancel
       </button>
     {:else}
       <button type="button" class="btn btn-danger btn-sm" onclick={() => (confirmWipe = true)}>
-        Wipe All Local Data
+        Wipe Data
       </button>
     {/if}
   </div>
@@ -160,10 +160,10 @@
     </p>
     <div class="ip-actions">
       <button type="button" class="btn btn-primary btn-sm" onclick={() => applyImport('merge')}>
-        Merge (Keep Existing + Add New)
+        Merge
       </button>
       <button type="button" class="btn btn-danger btn-sm" onclick={() => applyImport('replace')}>
-        Replace All Existing Data
+        Replace All
       </button>
       <button type="button" class="btn btn-sm" onclick={() => (pendingImport = null)}>
         Cancel

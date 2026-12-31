@@ -136,7 +136,7 @@
           class="btn btn-sm"
           onclick={() => (appState.settingsModalOpen = true)}
         >
-          Switch to Vision AI
+          Switch AI
         </button>
       </div>
     {:else if !settingsStore.isLocalProvider}

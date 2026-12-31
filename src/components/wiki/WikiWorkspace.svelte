@@ -57,7 +57,7 @@
     <div class="return-bar">
       <span>Opened from your active Triage Chat session</span>
       <button type="button" class="btn btn-primary btn-sm" onclick={() => appState.setTab('chat')}>
-        ← Return to Triage Chat
+        ← Back to Chat
       </button>
     </div>
   {/if}
@@ -71,7 +71,7 @@
       class={['sub-btn', appState.wikiSubView === 'protocols' && 'active']}
       onclick={() => setSubView('protocols')}
     >
-      📖 Triage Protocols ({MEDICAL_ARTICLES.length})
+      📖 Protocols ({MEDICAL_ARTICLES.length})
     </button>
     <button
       type="button"
@@ -80,7 +80,7 @@
       class={['sub-btn', appState.wikiSubView === 'medlineplus' && 'active']}
       onclick={() => setSubView('medlineplus')}
     >
-      🏛️ NIH MedlinePlus (1,017)
+      🏛️ MedlinePlus
     </button>
     <button
       type="button"
@@ -89,7 +89,7 @@
       class={['sub-btn', appState.wikiSubView === 'drugs' && 'active']}
       onclick={() => setSubView('drugs')}
     >
-      💊 Drug Safety (FDA)
+      💊 Drug Safety
     </button>
     <button
       type="button"
@@ -98,7 +98,7 @@
       class={['sub-btn', appState.wikiSubView === 'skills' && 'active']}
       onclick={() => setSubView('skills')}
     >
-      📋 Nursing Skills ({CLINICAL_SKILLS.length})
+      📋 Skills ({CLINICAL_SKILLS.length})
     </button>
     <button
       type="button"
@@ -166,7 +166,7 @@
                 class="btn btn-sm btn-primary"
                 onclick={() => setSubView('medlineplus')}
               >
-                Search 1,000+ NIH MedlinePlus Topics →
+                Search MedlinePlus →
               </button>
             </div>
           {/each}

@@ -151,7 +151,7 @@
                 class="btn btn-sm"
                 onclick={() => appState.openWikiArticle(String(tc.arguments.article_id), true)}
               >
-                Open Monograph in Wiki →
+                Open in Wiki →
               </button>
             {:else if tc.name === 'load_clinical_skill'}
               <button
@@ -159,7 +159,7 @@
                 class="btn btn-sm"
                 onclick={() => appState.openWikiSkills(true)}
               >
-                View Nursing Skills in Wiki →
+                View in Wiki →
               </button>
             {:else if tc.name === 'run_clinical_calculator' && typeof tc.arguments.calculator === 'string'}
               <button
@@ -167,7 +167,7 @@
                 class="btn btn-sm"
                 onclick={() => appState.openWikiCalculator(String(tc.arguments.calculator), true)}
               >
-                Open Calculator in Wiki →
+                Open Calculator →
               </button>
             {:else if tc.name === 'get_medlineplus_topic' && typeof tc.arguments.topic_id === 'string'}
               <button

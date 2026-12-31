@@ -150,6 +150,18 @@ textarea {
   font-size: 0.8rem;
 }
 
+.btn-close {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+  border-radius: var(--radius-md);
+}
+
 /* Inputs */
 .field-input,
 .field-select,
@@ -342,6 +354,13 @@ textarea {
   .field-select,
   .field-textarea {
     min-height: 44px;
+  }
+
+  .btn-close {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
   }
 
   .field-input,

@@ -328,10 +328,18 @@
 
   let privacyBadge = $derived(
     settingsStore.isLocalProvider
-      ? '🔒 100% On-Device AI'
+      ? '🔒 On-Device'
       : settingsStore.data.activeProvider === 'selfhosted'
-        ? `🖥️ Self-Hosted AI (${settingsStore.data.selfhostedBaseUrl.replace(/^https?:\/\//i, '').split('/')[0]}) · Leaves device`
-        : `☁️ Cloud AI (${PROVIDER_META[settingsStore.data.activeProvider].shortLabel}) · Messages leave device`
+        ? `🖥️ ${settingsStore.data.selfhostedBaseUrl.replace(/^https?:\/\//i, '').split('/')[0]}`
+        : `☁️ Cloud (${PROVIDER_META[settingsStore.data.activeProvider].shortLabel})`
+  );
+
+  let privacyTooltip = $derived(
+    settingsStore.isLocalProvider
+      ? '100% On-Device AI — messages stay on this device'
+      : settingsStore.data.activeProvider === 'selfhosted'
+        ? 'Self-Hosted AI — messages are sent directly to your configured server'
+        : 'Cloud AI — messages leave this device and go directly to your chosen provider'
   );
 </script>
 
@@ -376,10 +384,12 @@
         <strong>Saved Conversations</strong>
         <button
           type="button"
-          class="btn btn-sm btn-ghost"
+          class="btn btn-ghost btn-close"
+          aria-label="Close conversations"
+          title="Close"
           onclick={() => (appState.mobileConversationsOpen = false)}
         >
-          ✕ Close
+          ✕
         </button>
       </div>
       <ConversationList onSelectDone={() => (appState.mobileConversationsOpen = false)} />
@@ -429,7 +439,7 @@
           >
             🔬 Prompt &amp; Tools
           </button>
-          <span class={['badge', settingsStore.isLocalProvider && 'tier-5']}>
+          <span class={['badge', settingsStore.isLocalProvider && 'tier-5']} title={privacyTooltip}>
             {privacyBadge}
           </span>
         </div>
@@ -473,7 +483,7 @@
                 class="btn btn-sm"
                 onclick={() => (appState.settingsModalOpen = true)}
               >
-                Open AI Provider Settings
+                AI Settings
               </button>
               <button type="button" class="btn btn-sm btn-ghost" onclick={() => (errorBanner = '')}>
                 Dismiss
@@ -508,10 +518,12 @@
         <strong>Live Triage Chart</strong>
         <button
           type="button"
-          class="btn btn-sm btn-ghost"
+          class="btn btn-ghost btn-close"
+          aria-label="Close triage chart"
+          title="Close"
           onclick={() => (appState.mobileChartOpen = false)}
         >
-          ✕ Close
+          ✕
         </button>
       </div>
       <TriageChartPanel {session} />
@@ -775,8 +787,8 @@
 
   @media (max-width: 640px) {
     .chat-grid {
-      height: calc(100dvh - 148px);
-      min-height: 480px;
+      height: calc(100dvh - 196px);
+      min-height: 420px;
     }
 
     .context-strip {

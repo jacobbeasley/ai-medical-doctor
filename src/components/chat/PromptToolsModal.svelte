@@ -87,13 +87,13 @@
   >
     <div class="modal-head">
       <div>
-        <h2 id="prompt-inspector-title">🔬 Prompt, Tools &amp; Nursing Skills Inspector</h2>
+        <h2 id="prompt-inspector-title">Prompt, Tools &amp; Skills</h2>
         <p class="subtitle">
-          Inspect the exact live system prompt, all {CLINICAL_TOOLS.length} registered clinical tool schemas, and all {CLINICAL_SKILLS.length} progressive-disclosure nursing skills.
+          Live system prompt, {CLINICAL_TOOLS.length} clinical tools, and {CLINICAL_SKILLS.length} nursing skills.
         </p>
       </div>
-      <button type="button" class="btn btn-sm btn-ghost" onclick={onClose} aria-label="Close inspector">
-        ✕ Close
+      <button type="button" class="btn btn-ghost btn-close" onclick={onClose} aria-label="Close inspector" title="Close">
+        ✕
       </button>
     </div>
 
@@ -105,7 +105,7 @@
         class={['ins-tab', activeTab === 'prompt' && 'active']}
         onclick={() => (activeTab = 'prompt')}
       >
-        📋 Live System Prompt
+        System Prompt
       </button>
       <button
         type="button"
@@ -114,7 +114,7 @@
         class={['ins-tab', activeTab === 'tools' && 'active']}
         onclick={() => (activeTab = 'tools')}
       >
-        🔧 Tools ({CLINICAL_TOOLS.length})
+        Tools ({CLINICAL_TOOLS.length})
       </button>
       <button
         type="button"
@@ -123,7 +123,7 @@
         class={['ins-tab', activeTab === 'skills' && 'active']}
         onclick={() => (activeTab = 'skills')}
       >
-        🩺 Nursing Skills ({CLINICAL_SKILLS.length})
+        Skills ({CLINICAL_SKILLS.length})
       </button>
     </div>
 
@@ -136,7 +136,7 @@
             alerts={session.emergencyAlerts.length}
           </span>
           <button type="button" class="btn btn-sm" onclick={copyPrompt}>
-            {copied ? '✓ Copied Prompt' : 'Copy System Prompt'}
+            {copied ? '✓ Copied' : 'Copy'}
           </button>
         </div>
         <pre class="modal-pre">{liveSystemPrompt}</pre>
@@ -171,7 +171,7 @@
               appState.openWikiSkills(true);
             }}
           >
-            Open Full Skills Tab in Wiki →
+            Open in Wiki →
           </button>
         </div>
         <div class="acc-stack">
