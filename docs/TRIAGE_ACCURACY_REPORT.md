@@ -1,6 +1,6 @@
 # TriageKit Automated Clinical Triage Accuracy Report
 
-> **Educational Benchmark Disclaimer:** These results measure software triage consistency across **50 synthetic, non-diagnostic patient vignettes** using TriageKit's local 3-tier knowledge base, clinical skills, deterministic red-flag pre-screener, and clinical calculators. They are **not** a clinical trial, regulatory clearance, or guarantee of medical accuracy for any real patient or third-party AI model.
+> **Experimental Research & AS-IS Disclaimer:** TriageKit is an **experimental software application offered strictly AS-IS as an independent open-source research project** (Apache-2.0 §§ 7–8, without warranty of any kind) and is **NOT meant for real clinical use**. These results measure software workflow consistency across **50 author-written, synthetic, non-diagnostic vignettes** — they are **not** a clinical trial, medical validation, regulatory clearance, or predictor of real-world accuracy or safety for any patient or AI model.
 
 ---
 
@@ -192,6 +192,29 @@ Before expanding from 30 → 50 vignettes and adding Tier 3 OpenFDA + 22 Tier 1 
 | **Hard Exact Tier** | 8/10 (80.0%) | 10/10 (100%) | **10/10 (100%)** | **+20.0%** |
 | **Deterministic False-Positive Tier 1/2 Banners** | 4 (`E03,E05,M05,H09`) | 0 | **0** | **-100%** |
 | **Avg Skills / Tools / Latency** | 2.93 / 7.53 / 24.7s | 1.17 / 7.00 / 22.7s | **1.00 / 5.60 / 22.1s** | **-66% skills, -26% tools** |
+
+---
+
+## Published Research on Clinician Triage Accuracy & Clinical Standards *(Context Only — Not a Direct Comparison)*
+
+> **Important Methodological Caveat:** Synthetic text vignettes give clean, structured symptoms and vitals up front. Real physicians and triage nurses interview anxious, incomplete, or atypical patients, perform physical examinations, weigh subtle visual/vocal cues, and manage real-world uncertainty across millions of messy clinical encounters. The peer-reviewed studies below are provided strictly as **background clinical context** — **never** as a direct equivalence or claim that TriageKit matches or exceeds licensed clinicians.
+
+### 1. Peer-Reviewed Clinician & Triage Nurse Accuracy Studies
+
+| Study | Setting & Cohort | Published Findings |
+|---|---|---|
+| **[Levine et al., *The Lancet Digital Health* (2024)](https://pubmed.ncbi.nlm.nih.gov/39059888/)** ([DOI](https://doi.org/10.1016/S2589-7500(24)00097-9)) | 48 standardized clinical case vignettes — physicians vs. internet-equipped laypeople vs. GPT-3 | **Physicians:** **91%** triage accuracy (95% CI, 89–93%) and **96%** top-3 diagnostic accuracy. **Laypeople (with internet search):** **74%** triage, **54%** top-3 diagnostic. **GPT-3:** **71%** triage, **88%** top-3 diagnostic. |
+| **[Semigran et al., *JAMA Internal Medicine* (2016)](https://pubmed.ncbi.nlm.nih.gov/27723877/)** ([DOI](https://doi.org/10.1001/jamainternmed.2016.6001)) & **[Semigran et al., *BMJ* (2015)](https://pubmed.ncbi.nlm.nih.gov/26156075/)** ([DOI](https://doi.org/10.1136/bmj.h3480)) | 45 standardized clinical vignettes — practicing physicians vs. 23 online symptom checkers | **Physicians:** **72.1%** listed the correct diagnosis #1 and **84.3%** in the top 3 (**79.1%** on high-acuity cases). **Legacy symptom checkers:** **34%** #1 diagnosis, **51.2%** top 3, and roughly **50%–58%** appropriate triage advice. |
+| **[Huibers et al., *Scandinavian Journal of Primary Health Care* (2011)](https://pubmed.ncbi.nlm.nih.gov/22126218/)** ([DOI](https://doi.org/10.3109/02813432.2011.629150)) | Systematic review of out-of-hours **telephone triage** (predominantly triage nurses) | Safe handling in **~97%** (95% CI, 96.5–97.4%) of unselected contacts, dropping to **~89%** (95% CI, 86.7–90.2%) on **high-urgency** calls (~11% unsafe / under-triage margin when evaluating high-acuity cases remotely). |
+| **[Sax et al., *JAMA Network Open* (2023)](https://pubmed.ncbi.nlm.nih.gov/36930151/)** ([DOI](https://doi.org/10.1001/jamanetworkopen.2023.3404)) | Real-world EHR analysis of **5.3 million U.S. Emergency Department triage nurse encounters** (ESI v4) | **32.2% overall mistriage** (**28.9% overtriage**, **3.3% undertriage**), with **65.9% sensitivity** assigning ESI Level I/II to patients who required life-stabilizing interventions. |
+
+### 2. Formal Triage Error Benchmarks & Board Certification Standards
+- **ACS-COT Trauma Triage Quality Standard:** The American College of Surgeons Committee on Trauma defines acceptable triage performance asymmetrically: **strictly `< 5%` undertriage** (missed severe emergencies) while tolerating **`25%–35%` overtriage**, recognizing that attempting 0% overtriage causes dangerous spikes in missed emergencies. This asymmetry directly informs TriageKit's top-down red-flag design — and highlights why our `<1B` WebLLM test (`17–28` missed emergencies out of 29) falls far below any acceptable triage safety margin.
+- **Medical & Nursing Licensing / Board Exams:** Clinical board exams use criterion-referenced equated scaled scores rather than fixed percentages (and licensure always requires years of supervised clinical training in addition to exam scores):
+  - **USMLE Step 2 CK & Step 3:** Passing scaled scores of **218** and **200** (1–300 scale), which official USMLE guidance notes typically corresponds to answering roughly **`~60%`** of questions correctly.
+  - **ABEM Qualifying Exam (Emergency Medicine):** Equated scaled score **`≥ 77`** (0–100 scale, not a raw percentage).
+  - **ABIM Certification Exam (Internal Medicine):** Equated scaled score **`366–371`** (200–800 scale).
+  - **NCLEX-RN (Registered Nurses):** Computerized Adaptive Testing (85–150 questions) against a fixed passing standard of **`0.00 logits`** via Item Response Theory (no fixed percent-correct score).
 
 ---
 
