@@ -6,6 +6,7 @@
   import type { MemoryProposal } from '../../lib/types/medical';
   import { renderClinicalMarkdown } from '../../lib/utils/markdown';
   import ToolCallTrace from './ToolCallTrace.svelte';
+  import TurnInspector from './TurnInspector.svelte';
 
   interface Props {
     sessionId: string;
@@ -188,6 +189,10 @@
           <p class="aborted-note">Response stopped by user.</p>
         {/if}
       </div>
+
+      {#if message.trace}
+        <TurnInspector trace={message.trace} toolCalls={message.toolCalls} />
+      {/if}
 
       <!-- Inline User-Confirmed Health Memory Proposals -->
       {#if message.memoryProposals && message.memoryProposals.length > 0}

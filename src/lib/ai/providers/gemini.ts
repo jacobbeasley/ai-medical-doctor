@@ -3,13 +3,29 @@ import type {
   AgentMessage,
   EffectiveThinkingLevel,
   ProviderAdapter,
+  ProviderDebugExchange,
   ProviderStreamCallbacks,
   ProviderTurnRequest,
   ProviderTurnResult
 } from '../../types/ai';
+import { redactHeaders, sanitizeForTrace } from '../../utils/traceSanitizer';
 import { parseSseStream } from '../sseParser';
 
 const GEMINI_INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1/interactions';
+
+function extractThoughtSummaryText(content: unknown): string {
+  if (!content) return '';
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content.map(extractThoughtSummaryText).filter(Boolean).join('');
+  }
+  if (typeof content === 'object') {
+    const obj = content as { text?: unknown; content?: unknown };
+    if (typeof obj.text === 'string') return obj.text;
+    if (obj.content !== undefined) return extractThoughtSummaryText(obj.content);
+  }
+  return '';
+}
 
 /**
  * Maps requested reasoning depth to a Gemini Interactions API `thinking_level`
@@ -124,13 +140,18 @@ export const geminiProvider: ProviderAdapter = {
       throw new Error('Google Gemini API key is missing. Add your key in AI Provider Settings.');
     }
 
+    const startedAt = performance.now();
     const body = buildGeminiRequestBody(request);
+    const reqHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': request.apiKey
+    };
+    const sanitizedReqBody = sanitizeForTrace(body);
+    const redactedHeaders = redactHeaders(reqHeaders);
+
     const res = await fetch(GEMINI_INTERACTIONS_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': request.apiKey
-      },
+      headers: reqHeaders,
       body: JSON.stringify(body),
       signal
     });
@@ -142,7 +163,18 @@ export const geminiProvider: ProviderAdapter = {
 
     if (!res.body) {
       const json = (await res.json()) as { steps?: Array<Record<string, unknown>> };
-      return extractFromGeminiSteps(json.steps ?? [], callbacks);
+      const extracted = extractFromGeminiSteps(json.steps ?? [], callbacks);
+      const debugExchange: ProviderDebugExchange = {
+        endpoint: GEMINI_INTERACTIONS_URL,
+        method: 'POST',
+        headers: redactedHeaders,
+        requestBody: sanitizedReqBody,
+        httpStatus: res.status,
+        durationMs: Math.round(performance.now() - startedAt),
+        thinkingText: extracted.thinkingText,
+        responsePayload: sanitizeForTrace(json)
+      };
+      return { ...extracted, debugExchange };
     }
 
     interface StreamStepBuilder {
@@ -158,6 +190,8 @@ export const geminiProvider: ProviderAdapter = {
     }
 
     let text = '';
+    let thinkingText = '';
+    let hasEncryptedThoughtSignature = false;
     const stepBuilders = new Map<number, StreamStepBuilder>();
     const orderedStepIndices: number[] = [];
     const finalizedCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
@@ -224,9 +258,15 @@ export const geminiProvider: ProviderAdapter = {
         } else if (deltaType === 'thought_signature' && typeof delta?.signature === 'string') {
           const entry = getOrCreateBuilder(index, 'thought');
           entry.signature += delta.signature;
+          if (delta.signature.length > 0) hasEncryptedThoughtSignature = true;
         } else if (deltaType === 'thought_summary' && delta?.content) {
           const entry = getOrCreateBuilder(index, 'thought');
           entry.summaryParts.push(delta.content);
+          const chunk = extractThoughtSummaryText(delta.content);
+          if (chunk) {
+            thinkingText += chunk;
+            callbacks.onThinkingDelta?.(chunk);
+          }
         }
       } else if (eventType === 'interaction.completed') {
         const interaction = evt.interaction as { steps?: unknown[]; status?: string } | undefined;
@@ -285,19 +325,41 @@ export const geminiProvider: ProviderAdapter = {
 
     const truncated = interactionStatus === 'incomplete' || malformedToolCallCount > 0;
 
+    const durationMs = Math.round(performance.now() - startedAt);
+
     // If interaction.completed contained steps we didn't get via deltas, recover them
     if (finalizedCalls.length === 0 && finalInteractionSteps) {
       const recovered = extractFromGeminiSteps(
         finalInteractionSteps as Array<Record<string, unknown>>,
         text ? {} : callbacks
       );
+      const finalThinking = thinkingText || recovered.thinkingText || '';
+      const debugExchange: ProviderDebugExchange = {
+        endpoint: GEMINI_INTERACTIONS_URL,
+        method: 'POST',
+        headers: redactedHeaders,
+        requestBody: sanitizedReqBody,
+        httpStatus: res.status,
+        durationMs,
+        stopReason: interactionStatus || undefined,
+        truncated: truncated || undefined,
+        malformedToolCallCount: malformedToolCallCount || undefined,
+        thinkingText: finalThinking || undefined,
+        hasEncryptedThoughtSignature: hasEncryptedThoughtSignature || undefined,
+        responsePayload: sanitizeForTrace({
+          status: interactionStatus || 'completed',
+          steps: finalInteractionSteps
+        })
+      };
       return {
         text: text || recovered.text,
         toolCalls: recovered.toolCalls,
         rawGeminiSteps: finalInteractionSteps,
         truncated: truncated || undefined,
         stopReason: interactionStatus || undefined,
-        malformedToolCallCount: malformedToolCallCount || undefined
+        malformedToolCallCount: malformedToolCallCount || undefined,
+        thinkingText: finalThinking || undefined,
+        debugExchange
       };
     }
 
@@ -315,13 +377,33 @@ export const geminiProvider: ProviderAdapter = {
             }))
           ]);
 
+    const debugExchange: ProviderDebugExchange = {
+      endpoint: GEMINI_INTERACTIONS_URL,
+      method: 'POST',
+      headers: redactedHeaders,
+      requestBody: sanitizedReqBody,
+      httpStatus: res.status,
+      durationMs,
+      stopReason: interactionStatus || undefined,
+      truncated: truncated || undefined,
+      malformedToolCallCount: malformedToolCallCount || undefined,
+      thinkingText: thinkingText || undefined,
+      hasEncryptedThoughtSignature: hasEncryptedThoughtSignature || undefined,
+      responsePayload: sanitizeForTrace({
+        status: interactionStatus || 'completed',
+        steps: rawSteps
+      })
+    };
+
     return {
       text,
       toolCalls: finalizedCalls,
       rawGeminiSteps: rawSteps,
       truncated: truncated || undefined,
       stopReason: interactionStatus || undefined,
-      malformedToolCallCount: malformedToolCallCount || undefined
+      malformedToolCallCount: malformedToolCallCount || undefined,
+      thinkingText: thinkingText || undefined,
+      debugExchange
     };
   }
 };
@@ -331,10 +413,14 @@ function extractFromGeminiSteps(
   callbacks: ProviderStreamCallbacks
 ): ProviderTurnResult {
   let text = '';
+  let thinkingText = '';
   const toolCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
 
   for (const step of steps) {
-    if (step.type === 'model_output' && Array.isArray(step.content)) {
+    if (step.type === 'thought' && step.summary) {
+      const t = extractThoughtSummaryText(step.summary);
+      if (t) thinkingText += (thinkingText ? '\n' : '') + t;
+    } else if (step.type === 'model_output' && Array.isArray(step.content)) {
       for (const item of step.content as Array<Record<string, unknown>>) {
         if (item.type === 'text' && typeof item.text === 'string') {
           text += item.text;
@@ -353,5 +439,5 @@ function extractFromGeminiSteps(
     }
   }
 
-  return { text, toolCalls, rawGeminiSteps: steps };
+  return { text, toolCalls, rawGeminiSteps: steps, thinkingText: thinkingText || undefined };
 }

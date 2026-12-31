@@ -1,17 +1,22 @@
 import { evaluateRedFlags, extractProfileRiskFlags } from '../kb/redFlags';
+import { getSkillById } from '../kb/skills';
 import { evaluateInputSafety, evaluateOutputWatchdog } from '../safety/guardrails';
 import type { ChartPatch } from '../stores/sessions.svelte';
 import { createId } from '../stores/storage';
 import type {
   AgentMessage,
+  AgentRoundTrace,
   ChatAttachment,
   ChatMessage,
   EffectiveThinkingLevel,
+  LoadedSkillSnapshot,
   ProviderAdapter,
+  ProviderDebugExchange,
   ProviderId,
   ReasoningDepth,
   SafetyIntercept,
-  ToolCallRecord
+  ToolCallRecord,
+  TurnIntrospectionTrace
 } from '../types/ai';
 import type {
   CalculatorResult,
@@ -53,6 +58,7 @@ export interface RunAgentTurnOptions {
   onChartPatch?: (patch: ChartPatch) => void;
   onCitation?: (kind: 'kb' | 'mp' | 'drug', id: string) => void;
   onMemoryProposal?: (proposal: MemoryProposal) => void;
+  onTraceUpdate?: (trace: TurnIntrospectionTrace) => void;
 }
 
 export interface RunAgentTurnResult {
@@ -61,6 +67,7 @@ export interface RunAgentTurnResult {
   assistantText: string;
   toolCalls: ToolCallRecord[];
   memoryProposals: MemoryProposal[];
+  trace?: TurnIntrospectionTrace;
   redactedByWatchdog?: boolean;
   watchdogIntercept?: SafetyIntercept;
   aborted?: boolean;
@@ -89,7 +96,7 @@ export function resolveEffectiveThinkingLevel(opts: {
   return 'medium';
 }
 
-function summarizeChartForSystemContext(chart?: TriageChart): string | undefined {
+export function summarizeChartForSystemContext(chart?: TriageChart): string | undefined {
   if (!chart) return undefined;
   const parts: string[] = [];
   if (chart.chiefComplaint) parts.push(`Chief complaint: ${chart.chiefComplaint}`);
@@ -226,9 +233,26 @@ export async function runTriageAgentTurn(
   const executedToolRecords: ToolCallRecord[] = [];
   const proposals: MemoryProposal[] = [];
   const seenCallSignatures = new Set<string>();
+  const turnStarted = performance.now();
+  const traceRounds: AgentRoundTrace[] = [];
+  const traceLoadedSkills: LoadedSkillSnapshot[] = [];
+  let streamedThinking = '';
   let finalAssistantText = '';
   let continuationUsed = false;
   let malformedRetries = 0;
+
+  const buildTraceSnapshot = (): TurnIntrospectionTrace => ({
+    providerId: options.providerId,
+    model: options.model,
+    reasoningDepthSetting: options.reasoningDepth ?? 'auto',
+    compactMode,
+    systemPrompt,
+    preScreenAlertsCount: preScreenAlerts.length,
+    loadedSkills: [...traceLoadedSkills],
+    thinkingSummary: streamedThinking.trim(),
+    rounds: traceRounds.map((r) => ({ ...r, toolCallIds: [...r.toolCallIds] })),
+    totalDurationMs: Math.round(performance.now() - turnStarted)
+  });
 
   const watchdogController = new AbortController();
   const forwardAbort = () => watchdogController.abort();
@@ -244,6 +268,7 @@ export async function runTriageAgentTurn(
           assistantText: finalAssistantText,
           toolCalls: executedToolRecords,
           memoryProposals: proposals,
+          trace: buildTraceSnapshot(),
           aborted: true
         };
       }
@@ -255,6 +280,9 @@ export async function runTriageAgentTurn(
       );
 
       let roundText = '';
+      let roundThinkingStreamed = false;
+      const roundStartedAtIso = new Date().toISOString();
+      const roundStartMs = performance.now();
       const hasCriticalFlags = preScreenAlerts.some((a) => a.tier <= 2);
       const thinkingLevel = resolveEffectiveThinkingLevel({
         reasoningDepth: options.reasoningDepth,
@@ -278,6 +306,14 @@ export async function runTriageAgentTurn(
         {
           onStatus: options.onStatus,
           onDownloadProgress: options.onDownloadProgress,
+          onThinkingDelta: (delta) => {
+            if (!roundThinkingStreamed && streamedThinking) {
+              streamedThinking += `\n\n--- Step ${round + 1} ---\n`;
+            }
+            roundThinkingStreamed = true;
+            streamedThinking += delta;
+            options.onTraceUpdate?.(buildTraceSnapshot());
+          },
           onTextDelta: (delta) => {
             roundText += delta;
             const combinedSoFar = finalAssistantText
@@ -295,6 +331,36 @@ export async function runTriageAgentTurn(
         },
         watchdogController.signal
       );
+
+      const roundDurationMs = Math.round(performance.now() - roundStartMs);
+      if (!roundThinkingStreamed && turnResult.thinkingText?.trim()) {
+        streamedThinking +=
+          (streamedThinking ? `\n\n--- Step ${round + 1} ---\n` : '') + turnResult.thinkingText.trim();
+      }
+      const exchange: ProviderDebugExchange = turnResult.debugExchange ?? {
+        endpoint: `${PROVIDER_META[options.providerId].label} (${options.model})`,
+        method: compactMode ? 'LOCAL_API' : 'POST',
+        headers: {},
+        durationMs: roundDurationMs,
+        stopReason: turnResult.stopReason,
+        truncated: turnResult.truncated,
+        malformedToolCallCount: turnResult.malformedToolCallCount,
+        thinkingText: turnResult.thinkingText,
+        responsePayload: {
+          text: turnResult.text,
+          toolCalls: turnResult.toolCalls
+        }
+      };
+      const currentRoundTrace: AgentRoundTrace = {
+        round,
+        thinkingLevel,
+        startedAt: roundStartedAtIso,
+        durationMs: roundDurationMs,
+        exchange,
+        toolCallIds: []
+      };
+      traceRounds.push(currentRoundTrace);
+      options.onTraceUpdate?.(buildTraceSnapshot());
 
       if (watchdogIntercept) {
         return {
@@ -380,7 +446,22 @@ export async function runTriageAgentTurn(
           status: 'running'
         };
         executedToolRecords.push(record);
+        currentRoundTrace.toolCallIds.push(record.id);
         options.onToolCallStart?.(record);
+
+        if (tc.name === 'load_clinical_skill' && typeof tc.arguments?.skill_id === 'string') {
+          const skillObj = getSkillById(tc.arguments.skill_id);
+          if (skillObj && !traceLoadedSkills.some((s) => s.id === skillObj.id)) {
+            traceLoadedSkills.push({
+              id: skillObj.id,
+              title: skillObj.title,
+              phase: skillObj.phase,
+              purpose: skillObj.summary,
+              checklist: [...skillObj.checklist],
+              pitfallsToAvoid: [...skillObj.pitfallsToAvoid]
+            });
+          }
+        }
 
         const started = performance.now();
         try {
@@ -435,6 +516,8 @@ export async function runTriageAgentTurn(
         }
       }
 
+      options.onTraceUpdate?.(buildTraceSnapshot());
+
       if (allDuplicates) {
         // Force final user-facing synthesis if model gets stuck repeating a tool
         agentMessages.push({
@@ -444,13 +527,16 @@ export async function runTriageAgentTurn(
       }
     }
 
+    const finalTrace = buildTraceSnapshot();
+    options.onTraceUpdate?.(finalTrace);
     return {
       preScreenAlerts,
       assistantText:
         finalAssistantText ||
         'I gathered the clinical details above. Could you tell me a bit more about when this started and how severe it feels right now?',
       toolCalls: executedToolRecords,
-      memoryProposals: proposals
+      memoryProposals: proposals,
+      trace: finalTrace
     };
   } catch (err) {
     if (watchdogIntercept) {
@@ -459,6 +545,7 @@ export async function runTriageAgentTurn(
         assistantText: '',
         toolCalls: executedToolRecords,
         memoryProposals: proposals,
+        trace: buildTraceSnapshot(),
         redactedByWatchdog: true,
         watchdogIntercept
       };
@@ -472,6 +559,7 @@ export async function runTriageAgentTurn(
         assistantText: finalAssistantText,
         toolCalls: executedToolRecords,
         memoryProposals: proposals,
+        trace: buildTraceSnapshot(),
         aborted: true
       };
     }

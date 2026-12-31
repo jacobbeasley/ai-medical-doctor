@@ -44,7 +44,7 @@ Inspired by publicly described telehealth triage frameworks (**AAACN**, **WHO/IC
 - **Review Photos, Multi-Page PDFs & Pasted Lab Notes:**
   - Attach, drag-and-drop, or paste **photos** (rashes, wounds, medication bottles, device screens) for multimodal AI review.
   - Upload **PDF lab panels, visit summaries, or hospital discharge notes** (up to 60 text pages, plus automatic scanned-PDF page rendering) or paste long clinical notes — designed to surface abnormal/critical lab values, vitals, allergies, and medications while minimizing silent truncation (**always verify lab results directly against your official patient portal or clinician report**).
-- **Transparent Reasoning & Citations:** Inspect every clinical skill, calculator, medical monograph, NIH topic, and OpenFDA label snapshot the AI consulted, with clickable inline citation chips directly inside every answer.
+- **Full Turn Introspection (`🔬 Inspect AI Trace` & `🔬 Prompt & Tools`):** Expandable accordions beneath every AI reply let you audit the exact dynamic **System Prompt**, **Model Thinking / Reasoning** (Gemini, Claude, OpenRouter, Ollama), **Loaded Nursing Skills**, **All Tool Calls & 12 JSON Schemas**, and sanitized per-round **Raw API Requests & Responses** (with API keys automatically `[REDACTED]` and base64 images omitted) — plus 1-click `.json` trace export and a pre-chat **Prompt & Tools** modal.
 
 ### 2. Interactive Medical Wiki, OpenFDA Drug Safety & Clinical Calculators *(No AI Required)*
 Every reference tool works immediately with **no AI key and no login**:
@@ -78,7 +78,7 @@ Connect whichever AI you prefer with no middleman server or account:
 
 ## Automated Testing & Clinical Triage Accuracy Results
 
-TriageKit includes both a fast **offline deterministic test suite** (`61/61` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across both a cloud model (**`gemini-4-helium`**) and a sub-1B local WebLLM-equivalent model (**`qwen3:0.6b`**, `751M` params via local Ollama server + TriageKit's `webllmProvider` JSON-schema harness).
+TriageKit includes both a fast **offline deterministic test suite** (`64/64` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across both a cloud model (**`gemini-4-helium`**) and a sub-1B local WebLLM-equivalent model (**`qwen3:0.6b`**, `751M` params via local Ollama server + TriageKit's `webllmProvider` JSON-schema harness).
 
 ### Live 50-Case Synthetic Benchmark: Cloud vs. Sub-1B Local WebLLM (Harness vs. Raw)
 

@@ -10,7 +10,7 @@ import type {
   TriageChart,
   VitalSigns
 } from '../types/medical';
-import type { ChatMessage, ChatSession } from '../types/ai';
+import type { ChatMessage, ChatSession, TurnIntrospectionTrace } from '../types/ai';
 import {
   createId,
   getLocalStorage,
@@ -19,6 +19,7 @@ import {
   STORAGE_KEYS
 } from './storage';
 import { compactAttachmentsForStorage } from '../utils/attachments';
+import { compactTraceForStorage } from '../utils/traceSanitizer';
 
 export const SESSIONS_SCHEMA_VERSION = 1;
 
@@ -163,11 +164,16 @@ class SessionsStore {
   persist(): void {
     const compactedSessions = this.sessions.map((s) => ({
       ...s,
-      messages: s.messages.map((m) =>
-        m.attachments?.length
-          ? { ...m, attachments: compactAttachmentsForStorage(m.attachments) }
-          : m
-      )
+      messages: s.messages.map((m) => {
+        const next: ChatMessage = { ...m };
+        if (m.attachments?.length) {
+          next.attachments = compactAttachmentsForStorage(m.attachments);
+        }
+        if (m.trace) {
+          next.trace = compactTraceForStorage(m.trace);
+        }
+        return next;
+      })
     }));
     const payload: PersistedSessionsState = {
       schemaVersion: SESSIONS_SCHEMA_VERSION,
@@ -238,6 +244,13 @@ class SessionsStore {
     }
     session.updatedAt = new Date().toISOString();
     this.persist();
+  }
+
+  updateMessageTrace(sessionId: string, messageId: string, trace: TurnIntrospectionTrace): void {
+    const session = this.sessions.find((s) => s.id === sessionId);
+    const msg = session?.messages.find((m) => m.id === messageId);
+    if (!msg) return;
+    msg.trace = trace;
   }
 
   addEmergencyAlerts(sessionId: string, alerts: RedFlagAlert[]): void {

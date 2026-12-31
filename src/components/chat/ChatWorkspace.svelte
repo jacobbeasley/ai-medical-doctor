@@ -20,6 +20,7 @@
   import ConversationList from './ConversationList.svelte';
   import EmergencyBanner from './EmergencyBanner.svelte';
   import MessageBubble from './MessageBubble.svelte';
+  import PromptToolsModal from './PromptToolsModal.svelte';
   import QuickVitalsPopover from './QuickVitalsPopover.svelte';
   import ScenarioStarters from './ScenarioStarters.svelte';
   import TriageChartPanel from './TriageChartPanel.svelte';
@@ -30,6 +31,7 @@
   let parsingFiles = $state(false);
   let dragActive = $state(false);
   let showVitals = $state(false);
+  let showPromptInspector = $state(false);
   let sending = $state(false);
   let statusLine = $state('');
   let downloadProgress = $state<{ pct: number; text: string } | null>(null);
@@ -329,6 +331,12 @@
           if (m) {
             m.memoryProposals = [...(m.memoryProposals ?? []), prop];
           }
+        },
+        onTraceUpdate: (trace) => {
+          ensureAssistantMsg();
+          if (assistantMsgId) {
+            sessionsStore.updateMessageTrace(sessionId, assistantMsgId, trace);
+          }
         }
       });
 
@@ -359,6 +367,9 @@
         const m = getAssistantMsg();
         if (m) {
           m.content = result.assistantText;
+          if (result.trace) {
+            m.trace = result.trace;
+          }
           m.streaming = false;
           m.aborted = result.aborted;
           sessionsStore.persist();
@@ -485,9 +496,19 @@
           </span>
         </label>
 
-        <span class={['badge', settingsStore.isLocalProvider && 'tier-5']}>
-          {privacyBadge}
-        </span>
+        <div class="context-right">
+          <button
+            type="button"
+            class="btn btn-sm"
+            onclick={() => (showPromptInspector = true)}
+            title="Inspect the live system prompt, all 12 tool schemas, and all 10 nursing skills"
+          >
+            🔬 Prompt &amp; Tools
+          </button>
+          <span class={['badge', settingsStore.isLocalProvider && 'tier-5']}>
+            {privacyBadge}
+          </span>
+        </div>
       </div>
 
       <!-- Model-Independent Emergency Banner -->
@@ -662,6 +683,10 @@
   ></div>
 {/if}
 
+{#if showPromptInspector}
+  <PromptToolsModal {session} onClose={() => (showPromptInspector = false)} />
+{/if}
+
 <style>
   .chat-shell {
     display: flex;
@@ -744,6 +769,13 @@
     justify-content: space-between;
     gap: 8px;
     font-size: 0.82rem;
+  }
+
+  .context-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
   }
 
   .profile-toggle {

@@ -1,6 +1,7 @@
 import type {
   BrowserAiStatus,
   ProviderAdapter,
+  ProviderDebugExchange,
   ProviderStreamCallbacks,
   ProviderTurnRequest,
   ProviderTurnResult
@@ -148,6 +149,7 @@ export const browserAiProvider: ProviderAdapter = {
       }
     });
 
+    const startedAt = performance.now();
     try {
       const promptPayload = `${historyText}\n\nRespond strictly in the JSON format (call_tool or respond):`;
       let rawOutput = '';
@@ -166,7 +168,26 @@ export const browserAiProvider: ProviderAdapter = {
       if (parsed.text && parsed.toolCalls.length === 0) {
         callbacks.onTextDelta?.(parsed.text);
       }
-      return parsed;
+      const debugExchange: ProviderDebugExchange = {
+        endpoint: 'Chrome LanguageModel API (On-Device)',
+        method: 'LOCAL_API',
+        headers: {},
+        requestBody: {
+          systemPrompt: systemText,
+          prompt: promptPayload,
+          responseConstraint: LOCAL_TOOL_RESPONSE_SCHEMA
+        },
+        durationMs: Math.round(performance.now() - startedAt),
+        stopReason: parsed.stopReason || 'stop',
+        truncated: parsed.truncated,
+        malformedToolCallCount: parsed.malformedToolCallCount,
+        responsePayload: {
+          rawOutput,
+          parsedText: parsed.text,
+          parsedToolCalls: parsed.toolCalls
+        }
+      };
+      return { ...parsed, debugExchange };
     } finally {
       session.destroy?.();
     }

@@ -123,6 +123,7 @@ export interface ChatMessage {
   vitalsSnapshot?: VitalSigns;
   attachments?: ChatAttachment[];
   toolCalls?: ToolCallRecord[];
+  trace?: TurnIntrospectionTrace;
   providerLabel?: string;
   modelLabel?: string;
   safetyIntercept?: SafetyIntercept;
@@ -183,8 +184,56 @@ export interface ProviderTurnRequest {
   maxOutputTokens?: number;
 }
 
+export interface ProviderDebugExchange {
+  endpoint: string;
+  method: 'POST' | 'LOCAL_API';
+  headers: Record<string, string>;
+  requestBody?: unknown;
+  httpStatus?: number;
+  durationMs: number;
+  stopReason?: string;
+  truncated?: boolean;
+  malformedToolCallCount?: number;
+  thinkingText?: string;
+  hasEncryptedThoughtSignature?: boolean;
+  responsePayload?: unknown;
+}
+
+export interface LoadedSkillSnapshot {
+  id: string;
+  title: string;
+  phase: string;
+  purpose: string;
+  checklist: string[];
+  pitfallsToAvoid: string[];
+}
+
+export interface AgentRoundTrace {
+  round: number;
+  thinkingLevel: EffectiveThinkingLevel;
+  startedAt: string;
+  durationMs: number;
+  exchange: ProviderDebugExchange;
+  toolCallIds: string[];
+}
+
+export interface TurnIntrospectionTrace {
+  providerId: ProviderId;
+  model: string;
+  reasoningDepthSetting: ReasoningDepth;
+  compactMode: boolean;
+  systemPrompt: string;
+  preScreenAlertsCount: number;
+  loadedSkills: LoadedSkillSnapshot[];
+  thinkingSummary: string;
+  rounds: AgentRoundTrace[];
+  totalDurationMs: number;
+  compactedFromStorage?: boolean;
+}
+
 export interface ProviderStreamCallbacks {
   onTextDelta?: (delta: string) => void;
+  onThinkingDelta?: (delta: string) => void;
   onStatus?: (status: string) => void;
   onDownloadProgress?: (progress: number, text?: string) => void;
 }
@@ -197,6 +246,8 @@ export interface ProviderTurnResult {
   truncated?: boolean;
   stopReason?: string;
   malformedToolCallCount?: number;
+  thinkingText?: string;
+  debugExchange?: ProviderDebugExchange;
 }
 
 export interface ProviderAdapter {

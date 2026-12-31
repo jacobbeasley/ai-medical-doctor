@@ -2,10 +2,12 @@ import { createId } from '../../stores/storage';
 import type {
   AgentMessage,
   ProviderAdapter,
+  ProviderDebugExchange,
   ProviderStreamCallbacks,
   ProviderTurnRequest,
   ProviderTurnResult
 } from '../../types/ai';
+import { redactHeaders, sanitizeForTrace } from '../../utils/traceSanitizer';
 import { parseSseStream } from '../sseParser';
 
 export function buildOpenAiMessages(systemPrompt: string, messages: AgentMessage[]): unknown[] {
@@ -97,12 +99,17 @@ export async function runOpenAiCompatibleTurn(
     body.max_tokens = request.maxOutputTokens ?? 8192;
   }
 
+  const startedAt = performance.now();
+  const reqHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...headers
+  };
+  const sanitizedReqBody = sanitizeForTrace(body);
+  const redactedHeaders = redactHeaders(reqHeaders);
+
   const res = await fetch(endpointUrl, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...headers
-    },
+    headers: reqHeaders,
     body: JSON.stringify(body),
     signal
   });
@@ -115,8 +122,11 @@ export async function runOpenAiCompatibleTurn(
   if (!res.body) {
     const json = (await res.json()) as {
       choices?: Array<{
+        finish_reason?: string | null;
         message?: {
           content?: string;
+          reasoning?: string;
+          reasoning_content?: string;
           tool_calls?: Array<{
             id?: string;
             function?: { name?: string; arguments?: string };
@@ -126,6 +136,8 @@ export async function runOpenAiCompatibleTurn(
     };
     const msg = json.choices?.[0]?.message;
     const text = msg?.content ?? '';
+    const thinkingText = msg?.reasoning_content || msg?.reasoning || '';
+    if (thinkingText) callbacks.onThinkingDelta?.(thinkingText);
     if (text) callbacks.onTextDelta?.(text);
     const toolCalls = (msg?.tool_calls ?? []).map((tc) => {
       let args: Record<string, unknown> = {};
@@ -140,10 +152,22 @@ export async function runOpenAiCompatibleTurn(
         arguments: args
       };
     });
-    return { text, toolCalls };
+    const debugExchange: ProviderDebugExchange = {
+      endpoint: endpointUrl,
+      method: 'POST',
+      headers: redactedHeaders,
+      requestBody: sanitizedReqBody,
+      httpStatus: res.status,
+      durationMs: Math.round(performance.now() - startedAt),
+      stopReason: json.choices?.[0]?.finish_reason || undefined,
+      thinkingText: thinkingText || undefined,
+      responsePayload: sanitizeForTrace(json)
+    };
+    return { text, toolCalls, thinkingText: thinkingText || undefined, debugExchange };
   }
 
   let text = '';
+  let thinkingText = '';
   let finishReason = '';
   let malformedToolCallCount = 0;
   const partialCalls = new Map<number, { id: string; name: string; argsRaw: string }>();
@@ -155,6 +179,8 @@ export async function runOpenAiCompatibleTurn(
         finish_reason?: string | null;
         delta?: {
           content?: string | null;
+          reasoning?: string | null;
+          reasoning_content?: string | null;
           tool_calls?: Array<{
             index?: number;
             id?: string;
@@ -175,6 +201,17 @@ export async function runOpenAiCompatibleTurn(
     }
     const delta = choice?.delta;
     if (!delta) continue;
+
+    const reasoningDelta =
+      typeof delta.reasoning_content === 'string' && delta.reasoning_content
+        ? delta.reasoning_content
+        : typeof delta.reasoning === 'string' && delta.reasoning
+          ? delta.reasoning
+          : '';
+    if (reasoningDelta) {
+      thinkingText += reasoningDelta;
+      callbacks.onThinkingDelta?.(reasoningDelta);
+    }
 
     if (typeof delta.content === 'string' && delta.content) {
       text += delta.content;
@@ -218,12 +255,33 @@ export async function runOpenAiCompatibleTurn(
     .filter((tc) => tc.name.length > 0);
 
   const truncated = finishReason === 'length' || malformedToolCallCount > 0;
+  const debugExchange: ProviderDebugExchange = {
+    endpoint: endpointUrl,
+    method: 'POST',
+    headers: redactedHeaders,
+    requestBody: sanitizedReqBody,
+    httpStatus: res.status,
+    durationMs: Math.round(performance.now() - startedAt),
+    stopReason: finishReason || undefined,
+    truncated: truncated || undefined,
+    malformedToolCallCount: malformedToolCallCount || undefined,
+    thinkingText: thinkingText || undefined,
+    responsePayload: sanitizeForTrace({
+      finish_reason: finishReason || 'stop',
+      ...(thinkingText ? { reasoning: thinkingText } : {}),
+      content: text,
+      tool_calls: toolCalls
+    })
+  };
+
   return {
     text,
     toolCalls,
     truncated: truncated || undefined,
     stopReason: finishReason || undefined,
-    malformedToolCallCount: malformedToolCallCount || undefined
+    malformedToolCallCount: malformedToolCallCount || undefined,
+    thinkingText: thinkingText || undefined,
+    debugExchange
   };
 }
 

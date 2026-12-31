@@ -10,6 +10,11 @@ import { getCompatibleWebLLMModels, probeWebGPUCapability } from '../src/lib/ai/
 import { CLINICAL_TOOLS } from '../src/lib/ai/toolDefinitions';
 import { createEmptyProfile } from '../src/lib/stores/profile.svelte';
 import { settingsStore } from '../src/lib/stores/settings.svelte';
+import {
+  compactTraceForStorage,
+  redactHeaders,
+  sanitizeForTrace
+} from '../src/lib/utils/traceSanitizer';
 import type { ProviderAdapter, ProviderTurnRequest } from '../src/lib/types/ai';
 import type { CalculatorResult, MemoryProposal } from '../src/lib/types/medical';
 
@@ -403,5 +408,136 @@ describe('End-to-End Multi-Round Agent Tool Loop', () => {
     expect(callNum).toBe(2);
     expect(res.assistantText).toContain('viral URI');
     expect(res.assistantText).toContain('Return Precautions');
+  });
+
+  it('redacts API keys, auth headers, and base64 image blobs cleanly from debug traces', () => {
+    const redacted = redactHeaders({
+      'Content-Type': 'application/json',
+      'x-goog-api-key': 'AIzaSyFakeKeyForUnitTest123456789012345',
+      'x-api-key': 'sk-ant-fakekeyforunittest1234567890',
+      Authorization: 'Bearer sk-proj-fakekeyforunittest1234567890'
+    });
+    expect(redacted['Content-Type']).toBe('application/json');
+    expect(redacted['x-goog-api-key']).toBe('[REDACTED]');
+    expect(redacted['x-api-key']).toBe('[REDACTED]');
+    expect(redacted.Authorization).toBe('[REDACTED]');
+
+    const bigB64 = 'A'.repeat(2048);
+    const cleaned = sanitizeForTrace({
+      apiKey: 'AIzaSyFakeKeyForUnitTest123456789012345',
+      imageUrl: `data:image/jpeg;base64,${bigB64}`,
+      nested: { data: bigB64, safe: 'clinical text' }
+    }) as Record<string, unknown>;
+    expect(cleaned.apiKey).toBe('[REDACTED]');
+    expect(String(cleaned.imageUrl)).toContain('[base64 image/jpeg omitted');
+    expect(String((cleaned.nested as Record<string, unknown>).data)).toContain('[data omitted');
+    expect((cleaned.nested as Record<string, unknown>).safe).toBe('clinical text');
+  });
+
+  it('captures Gemini thinking summaries, OpenAI reasoning deltas, and redacted HTTP debugExchange', async () => {
+    const fakeFetch = vi.fn(async (url: string) => {
+      if (String(url).includes('interactions')) {
+        return makeSseResponse([
+          'data: {"event_type":"step.start","index":0,"step":{"type":"thought"}}\n\n',
+          'data: {"event_type":"step.delta","index":0,"delta":{"type":"thought_summary","content":{"type":"text","text":"Evaluating chest pain red flags."}}}\n\n',
+          'data: {"event_type":"step.delta","index":0,"delta":{"type":"thought_signature","signature":"opaque_sig_abc"}}\n\n',
+          'data: {"event_type":"step.delta","index":1,"delta":{"type":"text","text":"Please call 911."}}\n\n',
+          'data: {"event_type":"interaction.completed","interaction":{"status":"completed"}}\n\n'
+        ]);
+      }
+      return makeSseResponse([
+        'data: {"choices":[{"delta":{"reasoning_content":"Checking Centor criteria."}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"Consider urgent care."},"finish_reason":"stop"}]}\n\n',
+        'data: [DONE]\n\n'
+      ]);
+    });
+    vi.stubGlobal('fetch', fakeFetch);
+
+    try {
+      const gRes = await geminiProvider.runTurn(sampleReq, {});
+      expect(gRes.thinkingText).toContain('Evaluating chest pain red flags.');
+      expect(gRes.debugExchange?.headers['x-goog-api-key']).toBe('[REDACTED]');
+      expect(gRes.debugExchange?.hasEncryptedThoughtSignature).toBe(true);
+      expect(gRes.debugExchange?.requestBody).toBeTruthy();
+
+      const oRes = await openaiProvider.runTurn(sampleReq, {});
+      expect(oRes.thinkingText).toContain('Checking Centor criteria.');
+      expect(oRes.debugExchange?.headers.Authorization).toBe('[REDACTED]');
+      expect(oRes.debugExchange?.stopReason).toBe('stop');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('assembles full TurnIntrospectionTrace with system prompt, loaded skills, thinking, and storage compaction', async () => {
+    let step = 0;
+    const traceAdapter: ProviderAdapter = {
+      id: 'gemini',
+      async runTurn(_req, callbacks) {
+        step++;
+        if (step === 1) {
+          callbacks.onThinkingDelta?.('Need to load pediatric & OB triage skill.');
+          return {
+            text: '',
+            thinkingText: 'Need to load pediatric & OB triage skill.',
+            toolCalls: [
+              { id: 'tc-skill', name: 'load_clinical_skill', arguments: { skill_id: 'pediatric-and-ob-triage' } }
+            ],
+            debugExchange: {
+              endpoint: 'https://generativelanguage.googleapis.com/v1/interactions',
+              method: 'POST',
+              headers: { 'x-goog-api-key': '[REDACTED]' },
+              requestBody: { model: 'gemini-4-helium', round: 0 },
+              httpStatus: 200,
+              durationMs: 420,
+              responsePayload: { steps: ['call'] }
+            }
+          };
+        }
+        callbacks.onTextDelta?.('Seek prompt evaluation.');
+        return {
+          text: 'Seek prompt evaluation.',
+          toolCalls: [],
+          debugExchange: {
+            endpoint: 'https://generativelanguage.googleapis.com/v1/interactions',
+            method: 'POST',
+            headers: { 'x-goog-api-key': '[REDACTED]' },
+            requestBody: { model: 'gemini-4-helium', round: 1 },
+            httpStatus: 200,
+            durationMs: 510,
+            responsePayload: { steps: ['answer'] }
+          }
+        };
+      }
+    };
+
+    const traceUpdates: number[] = [];
+    const res = await runTriageAgentTurn({
+      userText: 'My 2-year-old has a mild barking cough only at night, breathing calmly.',
+      priorMessages: [],
+      providerId: 'gemini',
+      model: 'gemini-4-helium',
+      includeProfile: false,
+      profile: null,
+      serializeProfile: () => ({}),
+      adapterOverride: traceAdapter,
+      onTraceUpdate: (t) => traceUpdates.push(t.rounds.length)
+    });
+
+    expect(res.trace).toBeDefined();
+    expect(res.trace?.systemPrompt).toContain('TriageKit');
+    expect(res.trace?.thinkingSummary).toContain('pediatric & OB triage skill');
+    expect(res.trace?.loadedSkills.some((s) => s.id === 'pediatric-and-ob-triage')).toBe(true);
+    expect(res.trace?.rounds).toHaveLength(2);
+    expect(res.trace?.rounds[0].toolCallIds).toContain('tc-skill');
+    expect(traceUpdates.length).toBeGreaterThanOrEqual(2);
+
+    // Compacting for localStorage drops bulky wire bodies while keeping prompt, skills & thinking
+    const compacted = compactTraceForStorage(res.trace!);
+    expect(compacted.compactedFromStorage).toBe(true);
+    expect(compacted.systemPrompt).toContain('TriageKit');
+    expect(compacted.loadedSkills).toHaveLength(1);
+    expect(compacted.rounds[0].exchange.requestBody).toBeUndefined();
+    expect(compacted.rounds[0].exchange.responsePayload).toBeUndefined();
   });
 });

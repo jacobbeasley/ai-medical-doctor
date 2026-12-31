@@ -2,10 +2,12 @@ import { createId } from '../../stores/storage';
 import type {
   AgentMessage,
   ProviderAdapter,
+  ProviderDebugExchange,
   ProviderStreamCallbacks,
   ProviderTurnRequest,
   ProviderTurnResult
 } from '../../types/ai';
+import { redactHeaders, sanitizeForTrace } from '../../utils/traceSanitizer';
 import { parseSseStream } from '../sseParser';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
@@ -108,14 +110,19 @@ export const anthropicProvider: ProviderAdapter = {
       body.thinking = { type: 'enabled', budget_tokens: thinkingBudget };
     }
 
+    const startedAt = performance.now();
+    const reqHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'x-api-key': request.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    };
+    const sanitizedReqBody = sanitizeForTrace(body);
+    const redactedHeaders = redactHeaders(reqHeaders);
+
     const res = await fetch(ANTHROPIC_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': request.apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
+      headers: reqHeaders,
       body: JSON.stringify(body),
       signal
     });
@@ -129,12 +136,24 @@ export const anthropicProvider: ProviderAdapter = {
 
     if (!res.body) {
       const json = (await res.json()) as {
-        content?: Array<{ type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }>;
+        stop_reason?: string;
+        content?: Array<{
+          type: string;
+          text?: string;
+          thinking?: string;
+          id?: string;
+          name?: string;
+          input?: Record<string, unknown>;
+        }>;
       };
       let text = '';
+      let thinkingText = '';
       const toolCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
       for (const blk of json.content ?? []) {
-        if (blk.type === 'text' && blk.text) {
+        if (blk.type === 'thinking' && blk.thinking) {
+          thinkingText += (thinkingText ? '\n' : '') + blk.thinking;
+          callbacks.onThinkingDelta?.(blk.thinking);
+        } else if (blk.type === 'text' && blk.text) {
           text += blk.text;
           callbacks.onTextDelta?.(blk.text);
         } else if (blk.type === 'tool_use' && blk.name) {
@@ -145,10 +164,22 @@ export const anthropicProvider: ProviderAdapter = {
           });
         }
       }
-      return { text, toolCalls };
+      const debugExchange: ProviderDebugExchange = {
+        endpoint: ANTHROPIC_URL,
+        method: 'POST',
+        headers: redactedHeaders,
+        requestBody: sanitizedReqBody,
+        httpStatus: res.status,
+        durationMs: Math.round(performance.now() - startedAt),
+        stopReason: json.stop_reason,
+        thinkingText: thinkingText || undefined,
+        responsePayload: sanitizeForTrace(json)
+      };
+      return { text, toolCalls, thinkingText: thinkingText || undefined, debugExchange };
     }
 
     let text = '';
+    let thinkingText = '';
     const activeToolBlocks = new Map<number, { id: string; name: string; jsonRaw: string }>();
     const activeThinkingBlocks = new Map<number, { thinking: string; signature: string }>();
     const rawBlocks: unknown[] = [];
@@ -193,6 +224,8 @@ export const anthropicProvider: ProviderAdapter = {
         } else if (delta?.type === 'thinking_delta' && typeof delta.thinking === 'string') {
           const entry = activeThinkingBlocks.get(idx);
           if (entry) entry.thinking += delta.thinking;
+          thinkingText += delta.thinking;
+          callbacks.onThinkingDelta?.(delta.thinking);
         } else if (delta?.type === 'signature_delta' && typeof delta.signature === 'string') {
           const entry = activeThinkingBlocks.get(idx);
           if (entry) entry.signature += delta.signature;
@@ -250,13 +283,32 @@ export const anthropicProvider: ProviderAdapter = {
     }
 
     const truncated = stopReason === 'max_tokens' || malformedToolCallCount > 0;
+    const debugExchange: ProviderDebugExchange = {
+      endpoint: ANTHROPIC_URL,
+      method: 'POST',
+      headers: redactedHeaders,
+      requestBody: sanitizedReqBody,
+      httpStatus: res.status,
+      durationMs: Math.round(performance.now() - startedAt),
+      stopReason: stopReason || undefined,
+      truncated: truncated || undefined,
+      malformedToolCallCount: malformedToolCallCount || undefined,
+      thinkingText: thinkingText || undefined,
+      responsePayload: sanitizeForTrace({
+        stop_reason: stopReason || 'end_turn',
+        content: rawBlocks
+      })
+    };
+
     return {
       text,
       toolCalls: finalizedCalls,
       rawAnthropicBlocks: rawBlocks.length > 0 ? rawBlocks : undefined,
       truncated: truncated || undefined,
       stopReason: stopReason || undefined,
-      malformedToolCallCount: malformedToolCallCount || undefined
+      malformedToolCallCount: malformedToolCallCount || undefined,
+      thinkingText: thinkingText || undefined,
+      debugExchange
     };
   }
 };
