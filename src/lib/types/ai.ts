@@ -1,4 +1,10 @@
-import type { MemoryProposal, RedFlagAlert, TriageChart, VitalSigns } from './medical';
+import type {
+  DispositionTier,
+  MemoryProposal,
+  RedFlagAlert,
+  TriageChart,
+  VitalSigns
+} from './medical';
 
 export type ProviderId =
   | 'browser'
@@ -241,6 +247,11 @@ export interface ProviderStreamCallbacks {
 export interface ProviderTurnResult {
   text: string;
   toolCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }>;
+  structuredChart?: {
+    dispositionTier?: DispositionTier;
+    possibilities?: string[];
+    returnPrecautions?: string[];
+  };
   rawGeminiSteps?: unknown[];
   rawAnthropicBlocks?: unknown[];
   truncated?: boolean;

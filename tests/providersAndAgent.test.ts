@@ -8,6 +8,7 @@ import { openrouterProvider } from '../src/lib/ai/providers/openrouter';
 import { setWebLLMLoaderForTests, webllmProvider } from '../src/lib/ai/providers/webllm';
 import { getCompatibleWebLLMModels, probeWebGPUCapability } from '../src/lib/ai/providers/webllmHardware';
 import { CLINICAL_TOOLS } from '../src/lib/ai/toolDefinitions';
+import { executeClinicalTool } from '../src/lib/ai/toolExecutor';
 import { createEmptyProfile } from '../src/lib/stores/profile.svelte';
 import { settingsStore } from '../src/lib/stores/settings.svelte';
 import {
@@ -539,5 +540,136 @@ describe('End-to-End Multi-Round Agent Tool Loop', () => {
     expect(compacted.loadedSkills).toHaveLength(1);
     expect(compacted.rounds[0].exchange.requestBody).toBeUndefined();
     expect(compacted.rounds[0].exchange.responsePayload).toBeUndefined();
+  });
+
+  it('coerces string/numeric tool arguments and preserves pre-screen emergency floor in check_red_flags', async () => {
+    const preAlert = {
+      ruleId: 'rf-dvt',
+      title: 'Possible Deep Vein Thrombosis (DVT)',
+      tier: 2 as const,
+      reason: 'Unilateral swollen warm calf after long flight.',
+      immediateAction: 'Go to the Emergency Department now for urgent venous ultrasound.',
+      kbArticleId: 'deep-vein-thrombosis',
+      source: 'deterministic_prescreen' as const
+    };
+
+    const res = (await executeClinicalTool(
+      'check_red_flags',
+      {
+        symptoms: 'swelling, warm, firm, tender',
+        age_years: '54',
+        vitals: { hr: '86', spo2: '98', tempF: '98.7' },
+        pregnant: 'false'
+      },
+      {
+        compactMode: true,
+        includeProfile: false,
+        profile: null,
+        serializeProfile: () => ({}),
+        existingPreScreenAlerts: [preAlert]
+      }
+    )) as { highestTier: number | null; criticalAlerts: Array<{ ruleId: string }> };
+
+    expect(res.highestTier).toBe(2);
+    expect(res.criticalAlerts.some((a) => a.ruleId === 'rf-dvt')).toBe(true);
+  });
+
+  it('pre-grounds compact local turns with KB + Profile + user-adjacent safety alerts and syncs inline structured chart fields', async () => {
+    let seenUserMessage = '';
+    let seenSystemPrompt = '';
+    const patchedCharts: Array<Record<string, unknown>> = [];
+
+    const mockCompactAdapter: ProviderAdapter = {
+      id: 'browser',
+      async runTurn(req, callbacks) {
+        seenSystemPrompt = req.systemPrompt;
+        seenUserMessage = req.messages[req.messages.length - 1]?.content ?? '';
+        const text = 'Go to the Emergency Department now for urgent evaluation of your head bump while taking Apixaban [[kb:head-injury-concussion]].';
+        callbacks.onTextDelta?.(text);
+        return {
+          text,
+          toolCalls: [],
+          structuredChart: {
+            dispositionTier: 2,
+            possibilities: ['Intracranial hemorrhage risk on anticoagulant', 'Concussion'],
+            returnPrecautions: ['Call 911 for confusion, vomiting, or worsening headache']
+          }
+        };
+      }
+    };
+
+    const seniorProfile = createEmptyProfile();
+    seniorProfile.ageYears = 74;
+    seniorProfile.medications = [
+      {
+        id: 'm1',
+        name: 'Apixaban (Eliquis)',
+        dose: '5 mg',
+        frequency: 'BID',
+        purpose: 'AFib',
+        highRiskFlag: 'anticoagulant'
+      }
+    ];
+
+    const out = await runTriageAgentTurn({
+      userText: 'I bumped my head on a kitchen cabinet an hour ago and have a mild headache.',
+      priorMessages: [],
+      providerId: 'browser',
+      model: 'gemini-nano',
+      includeProfile: true,
+      profile: seniorProfile,
+      serializeProfile: () => ({}),
+      adapterOverride: mockCompactAdapter,
+      onChartPatch: (patch) => patchedCharts.push(patch as Record<string, unknown>)
+    });
+
+    expect(seenSystemPrompt).toContain('DETERMINISTIC RED-FLAG PRE-SCREENER ALERTS');
+    expect(seenUserMessage).toContain('[PATIENT PROFILE SUMMARY]:');
+    expect(seenUserMessage).toContain('Apixaban (Eliquis) [HIGH-RISK: anticoagulant]');
+    expect(seenUserMessage).toContain('[GROUNDED LOCAL KB REFERENCE]:');
+    expect(seenUserMessage).toContain('[DETERMINISTIC SAFETY ALERTS ALREADY TRIGGERED');
+    expect(out.preScreenAlerts.some((a) => a.tier <= 2)).toBe(true);
+    expect(patchedCharts.some((p) => p.dispositionTier === 2)).toBe(true);
+  });
+
+  it('recovers from an empty strict-schema WebLLM completion by retrying plain json_object', async () => {
+    let calls = 0;
+    setWebLLMLoaderForTests(async (_model, onProgress) => {
+      onProgress(100, 'Ready');
+      return {
+        chat: {
+          completions: {
+            create: async () => {
+              calls++;
+              if (calls === 1) {
+                return { choices: [{ finish_reason: 'stop', message: { content: '' } }] };
+              }
+              return {
+                choices: [
+                  {
+                    finish_reason: 'stop',
+                    message: {
+                      content: JSON.stringify({
+                        action: 'respond',
+                        disposition_tier: 1,
+                        possibilities: ['Acute Coronary Syndrome'],
+                        message: 'Call 911 immediately. Do not drive yourself.'
+                      })
+                    }
+                  }
+                ]
+              };
+            }
+          }
+        }
+      };
+    });
+
+    const out = await webllmProvider.runTurn({ ...sampleReq, model: 'qwen3:0.6b', compactMode: true }, {});
+    expect(calls).toBe(2);
+    expect(out.text).toContain('Call 911 immediately');
+    expect(out.structuredChart?.dispositionTier).toBe(1);
+    expect(out.structuredChart?.possibilities).toEqual(['Acute Coronary Syndrome']);
+    setWebLLMLoaderForTests(null);
   });
 });

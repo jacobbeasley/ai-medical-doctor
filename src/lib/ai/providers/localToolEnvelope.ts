@@ -1,5 +1,6 @@
 import { createId } from '../../stores/storage';
 import type { AgentMessage, ProviderTurnResult, ToolDefinition } from '../../types/ai';
+import type { DispositionTier } from '../../types/medical';
 
 export const LOCAL_TOOL_RESPONSE_SCHEMA = {
   type: 'object',
@@ -14,6 +15,19 @@ export const LOCAL_TOOL_RESPONSE_SCHEMA = {
     tool_arguments: {
       type: 'object'
     },
+    disposition_tier: {
+      type: 'integer',
+      minimum: 1,
+      maximum: 5
+    },
+    possibilities: {
+      type: 'array',
+      items: { type: 'string' }
+    },
+    return_precautions: {
+      type: 'array',
+      items: { type: 'string' }
+    },
     message: {
       type: 'string'
     }
@@ -21,26 +35,38 @@ export const LOCAL_TOOL_RESPONSE_SCHEMA = {
   required: ['action']
 };
 
+const COMPACT_ALLOWED_TOOLS = new Set([
+  'search_medical_kb',
+  'get_kb_article',
+  'run_clinical_calculator',
+  'lookup_medication_safety',
+  'search_medlineplus'
+]);
+
 export function buildLocalToolSystemInstructions(
   baseSystemPrompt: string,
   tools: ToolDefinition[]
 ): string {
-  const compactTools = tools
+  const filteredTools = tools.filter((t) => COMPACT_ALLOWED_TOOLS.has(t.name));
+  const activeTools = filteredTools.length > 0 ? filteredTools : tools;
+
+  const compactTools = activeTools
     .map((t) => {
-      const req = t.parameters.required?.length ? ` required=[${t.parameters.required.join(',')}]` : '';
+      const req = t.parameters.required?.length ? ` req=[${t.parameters.required.join(',')}]` : '';
       const props = Object.keys(t.parameters.properties).join(', ');
-      return `- ${t.name}(${props})${req}: ${t.description.slice(0, 120)}`;
+      return `- ${t.name}(${props})${req}: ${t.description.slice(0, 95)}`;
     })
     .join('\n');
 
   return `${baseSystemPrompt}
 
-TOOL EXECUTION PROTOCOL (STRICT JSON ONLY):
-You MUST respond with a single JSON object matching this format:
-- To invoke a clinical tool: {"action":"call_tool","tool_name":"<name>","tool_arguments":{...}}
-- To reply to the user: {"action":"respond","message":"<empathetic response with [[kb:id]] citations>"}
+OUTPUT FORMAT (STRICT JSON ONLY):
+- Reply directly (preferred when grounded reference is already provided):
+  {"action":"respond","disposition_tier":1,"possibilities":["Condition A"],"return_precautions":["Warning 1"],"message":"<clear empathetic triage guidance with [[kb:id]] citation>"}
+- Optional tool call (only if you need a calculator score or missing KB/drug lookup):
+  {"action":"call_tool","tool_name":"<name>","tool_arguments":{...}}
 
-AVAILABLE TOOLS:
+OPTIONAL TOOLS:
 ${compactTools}`;
 }
 
@@ -128,6 +154,9 @@ export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
       action?: string;
       tool_name?: string;
       tool_arguments?: Record<string, unknown>;
+      disposition_tier?: unknown;
+      possibilities?: unknown;
+      return_precautions?: unknown;
       message?: string;
     };
 
@@ -148,7 +177,28 @@ export function parseLocalEnvelopeOutput(raw: string): ProviderTurnResult {
     }
 
     if (typeof parsed.message === 'string' && parsed.message.trim()) {
-      return { text: parsed.message.trim(), toolCalls: [] };
+      const rawTier = Number(parsed.disposition_tier);
+      const dispositionTier =
+        Number.isInteger(rawTier) && rawTier >= 1 && rawTier <= 5
+          ? (rawTier as DispositionTier)
+          : undefined;
+      const possibilities = Array.isArray(parsed.possibilities)
+        ? parsed.possibilities.map((p) => String(p ?? '').trim()).filter(Boolean)
+        : typeof parsed.possibilities === 'string' && parsed.possibilities.trim()
+          ? parsed.possibilities.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)
+          : undefined;
+      const returnPrecautions = Array.isArray(parsed.return_precautions)
+        ? parsed.return_precautions.map((p) => String(p ?? '').trim()).filter(Boolean)
+        : undefined;
+
+      const structuredChart =
+        dispositionTier !== undefined ||
+        (possibilities && possibilities.length > 0) ||
+        (returnPrecautions && returnPrecautions.length > 0)
+          ? { dispositionTier, possibilities, returnPrecautions }
+          : undefined;
+
+      return { text: parsed.message.trim(), toolCalls: [], structuredChart };
     }
   } catch {
     // Detect truncated JSON envelope (e.g. local model hit token ceiling mid-string)

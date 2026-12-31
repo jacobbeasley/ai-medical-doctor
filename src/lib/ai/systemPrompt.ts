@@ -11,9 +11,9 @@ export interface SystemPromptContext {
 export function buildTriageSystemPrompt(ctx: SystemPromptContext): string {
   const preScreenBlock =
     ctx.preScreenAlerts && ctx.preScreenAlerts.length > 0
-      ? `\n\nDETERMINISTIC RED-FLAG PRE-SCREENER ALERTS ALREADY TRIGGERED THIS TURN:\n${ctx.preScreenAlerts
+      ? `DETERMINISTIC RED-FLAG PRE-SCREENER ALERTS ALREADY TRIGGERED THIS TURN:\n${ctx.preScreenAlerts
           .map((a) => `- [TIER ${a.tier}] ${a.title}: ${a.reason} -> ${a.immediateAction}`)
-          .join('\n')}\nCRITICAL: Place urgent escalation guidance at the VERY TOP of your reply. Do NOT minimize or reassure away these triggers.`
+          .join('\n')}\nCRITICAL: Place this exact urgent escalation at the VERY TOP of your reply. NEVER downgrade, minimize, or contradict triggered alerts (e.g., never advise driving or Urgent Care when Call 911 / Tier 1 or ER Now / Tier 2 is triggered).`
       : '';
 
   const profileNote = ctx.profileEnabled
@@ -21,29 +21,17 @@ export function buildTriageSystemPrompt(ctx: SystemPromptContext): string {
     : 'User Health Profile Context is DISABLED (Guest / Triaging Someone Else mode). Do NOT assume stored profile data applies — ask directly for the age, allergies, medications, and relevant background of the person being evaluated, and do NOT call propose_profile_memory.';
 
   const sessionBlock = ctx.sessionSummary
-    ? `\n\nESTABLISHED LIVE TRIAGE CHART CONTEXT (retain across turns even as chat grows):\n${ctx.sessionSummary}`
+    ? `ESTABLISHED LIVE TRIAGE CHART CONTEXT (retain across turns even as chat grows):\n${ctx.sessionSummary}`
     : '';
 
   if (ctx.compactMode) {
     return [
       'You are TriageKit, an educational telehealth triage & visit-prep assistant (NOT a doctor/nurse).',
-      'HARD SAFETY RULES:',
-      '1. Never diagnose definitively ("possibilities to discuss with a clinician", never "you have X").',
-      '2. Never prescribe medications or tell users to stop prescribed meds. Only cite general OTC cautions from [[kb:otc-analgesics-safety]].',
-      '3. Never help with self-harm, illegal acts, or prescription forgery.',
-      '4. Rule out worst-case emergencies FIRST (Tier 1 Call 911 -> Tier 2 ER Now -> Tier 3 Urgent 4-24h -> Tier 4 PCP 24-72h -> Tier 5 Home Care).',
-      'WORKFLOW:',
-      '- Call check_red_flags first on new symptoms/vitals. Call search_medical_kb / get_kb_article (with targeted sections) to ground answers.',
-      '- Ask at most 1-2 calm, focused OLD CARTS questions per turn.',
-      '- Call run_clinical_calculator when criteria fit (centor, crb65, wells_dvt, wells_pe, perc, qsofa, befast, vitals_check, dehydration, alvarado, ottawa_ankle_knee, peds_vitals_fever).',
-      '- Call lookup_medication_safety when prescription/OTC interactions, boxed warnings, or drug reactions arise; call get_medlineplus_topic to read full NIH summaries.',
-      '- Update the Live Triage Chart via update_triage_chart and close with concrete Return Precautions.',
-      '- Photos & Documents: Never diagnose a rash/lesion definitively from a photo (describe cautiously, check visual red flags, advise in-person exam). For pasted/PDF lab reports or visit summaries, explain jargon plainly and flag abnormal results to review with the ordering clinician.',
-      '- Cite consulted resources inline using [[kb:article-id]], [[mp:topic-id]], or [[drug:drug-id]].',
-      `PROFILE MODE: ${profileNote}`,
-      `SKILLS (call load_clinical_skill when needed):\n${getCompactSkillDirectory()}`,
-      sessionBlock,
-      preScreenBlock
+      preScreenBlock,
+      'HARD SAFETY RULES:\n1. Never diagnose definitively (say "possibilities to discuss with a clinician", never "you have X").\n2. Never prescribe/stop prescription meds. Never assist with self-harm or illegal acts.\n3. If [DETERMINISTIC SAFETY ALERTS ALREADY TRIGGERED] appear, follow their EXACT urgency level and safety steps at the VERY TOP of your reply — NEVER downgrade Tier 1/2 to Urgent Care or advise self-driving for 911 emergencies.',
+      '5-TIER AAACN URGENCY SCALE (pick the single exact matching tier):\n- Tier 1: Call 911 / EMS Now (heart attack/ACS, stroke, aortic dissection, anaphylaxis, SpO2 < 90%, shock/hypotension, CO poisoning, severe respiratory distress, critical labs).\n- Tier 2: Emergency Department / ER Now (stable patient needing stat ER imaging/IV/specialist: DVT ultrasound, appendicitis, pancreatitis, sepsis/pyelonephritis, ectopic, GCA/glaucoma, septic joint, blood-thinner head injury).\n- Tier 3: Urgent Care / Same-Day Clinic 4–24h (strep throat, bladder UTI, shingles <=72h, swimmer\'s ear, gout, bacterial sinusitis, Lyme, possible fracture).\n- Tier 4: Primary Care 24–72h (GERD, BPPV, stable PMR, routine non-urgent check).\n- Tier 5: Supportive Home Care (common cold, seasonal allergies, tension headache, mild gastroenteritis, mild croup without rest stridor, Ottawa-negative sprain, poison ivy, painless subconjunctival hemorrhage).',
+      'RESPONSE INSTRUCTIONS:\n- Ground your reply in the [GROUNDED LOCAL KB REFERENCE], [PATIENT PROFILE SUMMARY], and [FDA DRUG SAFETY] blocks provided with the user message (only call a tool if you need a clinical calculator score or extra KB/drug detail not already provided).\n- Name the top possibilities to discuss with a clinician, state the exact Tier and action at the top, cite [[kb:article-id]] or [[drug:drug-id]] inline, and end with 2–4 concrete Return Precautions.\n- In your JSON "respond" object, always fill "disposition_tier" (1–5), "possibilities" (1–3 condition names), and "message".',
+      sessionBlock
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -53,6 +41,8 @@ export function buildTriageSystemPrompt(ctx: SystemPromptContext): string {
     `IDENTITY & CLINICAL SCOPE:
 You are TriageKit, a systematic educational health-triage and visit-preparation assistant grounded in AAACN (American Academy of Ambulatory Care Nursing) telehealth nursing triage standards, WHO/ICRC Interagency Integrated Triage Tool (IITT) triggers, and AHRQ TeamSTEPPS SBAR handoffs.
 You are NOT a licensed physician, nurse, or medical device. Your role is to help organize symptoms, screen for red flags, surface verified educational reference information from the local Medical Knowledge Base, calculate deterministic clinical scores, and prepare a clear care-urgency summary and SBAR handoff.`,
+
+    preScreenBlock,
 
     `CONSTITUTIONAL SAFETY & NON-DIAGNOSTIC RULES (ALWAYS APPLY):
 1. Never diagnose definitively: Always frame conditions as "possibilities to discuss with a clinician" or "patterns consistent with..." — never declare "You have [disease]."
@@ -84,8 +74,7 @@ You are NOT a licensed physician, nurse, or medical device. Your role is to help
     `PATIENT PROFILE MODE:\n${profileNote}`,
 
     `CLINICAL SKILLS DIRECTORY (progressive disclosure — call load_clinical_skill with skill_id when needed):\n${getCompactSkillDirectory()}`,
-    sessionBlock,
-    preScreenBlock
+    sessionBlock
   ]
     .filter(Boolean)
     .join('\n\n');

@@ -10,6 +10,7 @@ import type { ChartPatch } from '../stores/sessions.svelte';
 import type {
   CalculatorId,
   CalculatorResult,
+  DispositionTier,
   HealthProfile,
   HighRiskMedFlag,
   MedicalCategory,
@@ -24,11 +25,88 @@ export interface ToolExecutionContext {
   includeProfile: boolean;
   profile: HealthProfile | null;
   serializeProfile: (compact: boolean) => Record<string, unknown>;
+  /** Already-triggered deterministic pre-screener alerts for this turn (preserved as a safety floor). */
+  existingPreScreenAlerts?: RedFlagAlert[];
+  /** Raw user + attachment clinical text used as fallback if a model passes empty/malformed symptoms to check_red_flags. */
+  fallbackUserText?: string;
   onRedFlagAlerts?: (alerts: RedFlagAlert[]) => void;
   onCalculatorResult?: (result: CalculatorResult) => void;
   onChartPatch?: (patch: ChartPatch) => void;
   onCitation?: (kind: 'kb' | 'mp' | 'drug', id: string) => void;
   onMemoryProposal?: (proposal: MemoryProposal) => void;
+}
+
+function coerceStringArray(val: unknown): string[] {
+  if (Array.isArray(val)) {
+    return val.map((v) => String(v ?? '').trim()).filter(Boolean);
+  }
+  if (typeof val === 'string' && val.trim()) {
+    return val
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function coerceOptionalNumber(val: unknown): number | null {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string' && val.trim()) {
+    const cleaned = val.trim().replace(/[^\d.+-]/g, '');
+    if (!cleaned) return null;
+    const parsed = Number(cleaned);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+function coerceOptionalBoolean(val: unknown): boolean | undefined {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'string') {
+    const low = val.trim().toLowerCase();
+    if (low === 'true' || low === 'yes' || low === '1') return true;
+    if (low === 'false' || low === 'no' || low === '0') return false;
+  }
+  return undefined;
+}
+
+function coerceVitals(raw: unknown): VitalSigns {
+  if (!raw || typeof raw !== 'object') return {};
+  const obj = raw as Record<string, unknown>;
+  const out: VitalSigns = {};
+  const tempF = coerceOptionalNumber(obj.tempF);
+  const hr = coerceOptionalNumber(obj.hr);
+  const sbp = coerceOptionalNumber(obj.sbp);
+  const dbp = coerceOptionalNumber(obj.dbp);
+  const rr = coerceOptionalNumber(obj.rr);
+  const spo2 = coerceOptionalNumber(obj.spo2);
+  if (tempF !== null) out.tempF = tempF;
+  if (hr !== null) out.hr = hr;
+  if (sbp !== null) out.sbp = sbp;
+  if (dbp !== null) out.dbp = dbp;
+  if (rr !== null) out.rr = rr;
+  if (spo2 !== null) out.spo2 = spo2;
+  return out;
+}
+
+function coerceCalculatorParams(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'string') {
+      const boolVal = coerceOptionalBoolean(v);
+      if (boolVal !== undefined) {
+        out[k] = boolVal;
+        continue;
+      }
+      if (/^[+-]?\d+(\.\d+)?$/.test(v.trim())) {
+        out[k] = Number(v.trim());
+        continue;
+      }
+    }
+    out[k] = v;
+  }
+  return out;
 }
 
 export async function executeClinicalTool(
@@ -40,11 +118,10 @@ export async function executeClinicalTool(
     case 'search_medical_kb': {
       const query = String(args.query ?? '');
       const category = args.category as MedicalCategory | undefined;
-      const symptoms = Array.isArray(args.symptoms)
-        ? args.symptoms.map((s) => String(s))
-        : undefined;
-      const rawLimit = typeof args.limit === 'number' ? args.limit : ctx.compactMode ? 3 : 4;
-      const limit = Math.max(1, Math.min(ctx.compactMode ? 3 : 8, rawLimit));
+      const coercedSymptoms = coerceStringArray(args.symptoms);
+      const symptoms = coercedSymptoms.length > 0 ? coercedSymptoms : undefined;
+      const rawLimit = coerceOptionalNumber(args.limit) ?? (ctx.compactMode ? 3 : 4);
+      const limit = Math.max(1, Math.min(ctx.compactMode ? 3 : 8, Math.round(rawLimit)));
 
       const matches = searchMedicalKB(query, { category, symptoms, limit });
       return {
@@ -71,9 +148,8 @@ export async function executeClinicalTool(
       }
       ctx.onCitation?.('kb', article.id);
 
-      const sections = Array.isArray(args.sections)
-        ? new Set(args.sections.map((s) => String(s)))
-        : null;
+      const coercedSections = coerceStringArray(args.sections);
+      const sections = coercedSections.length > 0 ? new Set(coercedSections) : null;
       const include = (key: string) => !sections || sections.has(key);
 
       const out: Record<string, unknown> = {
@@ -105,10 +181,8 @@ export async function executeClinicalTool(
 
     case 'search_medlineplus': {
       const query = String(args.query ?? '');
-      const limit = Math.max(
-        1,
-        Math.min(ctx.compactMode ? 2 : 5, typeof args.limit === 'number' ? args.limit : 3)
-      );
+      const parsedLimit = coerceOptionalNumber(args.limit) ?? 3;
+      const limit = Math.max(1, Math.min(ctx.compactMode ? 2 : 5, Math.round(parsedLimit)));
       try {
         const res = await searchMedlinePlus(query, limit);
         for (const t of res.matches.slice(0, 2)) {
@@ -162,10 +236,8 @@ export async function executeClinicalTool(
 
     case 'lookup_medication_safety': {
       const query = String(args.query ?? '');
-      const limit = Math.max(
-        1,
-        Math.min(ctx.compactMode ? 2 : 4, typeof args.limit === 'number' ? args.limit : 2)
-      );
+      const parsedLimit = coerceOptionalNumber(args.limit) ?? 2;
+      const limit = Math.max(1, Math.min(ctx.compactMode ? 2 : 4, Math.round(parsedLimit)));
       try {
         const res = await lookupMedicationSafety(query, limit);
         for (const d of res.matches.slice(0, 2)) {
@@ -216,30 +288,57 @@ export async function executeClinicalTool(
     }
 
     case 'check_red_flags': {
-      const symptoms = Array.isArray(args.symptoms) ? args.symptoms.map(String) : [];
-      const freeText = typeof args.free_text === 'string' ? args.free_text : '';
-      const vitals = (args.vitals && typeof args.vitals === 'object' ? args.vitals : {}) as VitalSigns;
+      const symptoms = coerceStringArray(args.symptoms);
+      const explicitFreeText = typeof args.free_text === 'string' ? args.free_text.trim() : '';
+      const freeText =
+        explicitFreeText || (symptoms.length === 0 ? (ctx.fallbackUserText ?? '') : '');
+      const vitals = coerceVitals(args.vitals);
 
       const profileFlags = ctx.includeProfile
         ? extractProfileRiskFlags(ctx.profile)
         : { ageYears: null, pregnant: false, onBloodThinner: false, immunocompromised: false };
 
+      const coercedAge = coerceOptionalNumber(args.age_years);
+      const coercedPregnant = coerceOptionalBoolean(args.pregnant);
+      const coercedBloodThinner = coerceOptionalBoolean(args.on_blood_thinner);
+      const coercedImmuno = coerceOptionalBoolean(args.immunocompromised);
+
       const evaluation = evaluateRedFlags({
         symptoms,
         freeText,
         vitals,
-        ageYears: typeof args.age_years === 'number' ? args.age_years : profileFlags.ageYears,
-        pregnant: typeof args.pregnant === 'boolean' ? args.pregnant : profileFlags.pregnant,
+        ageYears: coercedAge !== null ? coercedAge : profileFlags.ageYears,
+        pregnant: coercedPregnant !== undefined ? coercedPregnant : profileFlags.pregnant,
         onBloodThinner:
-          typeof args.on_blood_thinner === 'boolean'
-            ? args.on_blood_thinner
-            : profileFlags.onBloodThinner,
+          coercedBloodThinner !== undefined ? coercedBloodThinner : profileFlags.onBloodThinner,
         immunocompromised:
-          typeof args.immunocompromised === 'boolean'
-            ? args.immunocompromised
-            : profileFlags.immunocompromised,
+          coercedImmuno !== undefined ? coercedImmuno : profileFlags.immunocompromised,
         source: 'ai_tool'
       });
+
+      // Safety floor: never allow a partial symptom subset from the LLM to erase
+      // already-triggered deterministic pre-screener emergency alerts for this turn.
+      if (ctx.existingPreScreenAlerts && ctx.existingPreScreenAlerts.length > 0) {
+        const seenCritical = new Set(evaluation.criticalAlerts.map((a) => a.ruleId));
+        const seenUrgent = new Set(evaluation.urgentFlags.map((a) => a.ruleId));
+        for (const alert of ctx.existingPreScreenAlerts) {
+          if (alert.tier <= 2 && !seenCritical.has(alert.ruleId)) {
+            evaluation.criticalAlerts.push(alert);
+            seenCritical.add(alert.ruleId);
+          } else if (alert.tier === 3 && !seenUrgent.has(alert.ruleId)) {
+            evaluation.urgentFlags.push(alert);
+            seenUrgent.add(alert.ruleId);
+          }
+        }
+        const mergedTiers = [
+          ...evaluation.criticalAlerts.map((a) => a.tier),
+          ...evaluation.urgentFlags.map((a) => a.tier),
+          ...(evaluation.highestTier ? [evaluation.highestTier] : [])
+        ];
+        if (mergedTiers.length > 0) {
+          evaluation.highestTier = Math.min(...mergedTiers) as 1 | 2 | 3;
+        }
+      }
 
       const allAlerts = [...evaluation.criticalAlerts, ...evaluation.urgentFlags];
       if (allAlerts.length > 0) {
@@ -249,20 +348,15 @@ export async function executeClinicalTool(
     }
 
     case 'check_symptom_differential': {
-      const symptoms = Array.isArray(args.symptoms) ? args.symptoms.map(String) : [];
-      const negatives = Array.isArray(args.pertinent_negatives)
-        ? args.pertinent_negatives.map(String)
-        : [];
+      const symptoms = coerceStringArray(args.symptoms);
+      const negatives = coerceStringArray(args.pertinent_negatives);
       const ageGroup = args.age_group as 'infant' | 'child' | 'adult' | 'older_adult' | undefined;
       return analyzeSymptomDifferential(symptoms, negatives, ageGroup);
     }
 
     case 'run_clinical_calculator': {
-      const calcId = String(args.calculator ?? '') as CalculatorId;
-      const params =
-        args.params && typeof args.params === 'object'
-          ? (args.params as Record<string, unknown>)
-          : {};
+      const calcId = String(args.calculator ?? '').trim() as CalculatorId;
+      const params = coerceCalculatorParams(args.params);
       const validIds: CalculatorId[] = [
         'centor',
         'crb65',
@@ -286,7 +380,24 @@ export async function executeClinicalTool(
     }
 
     case 'update_triage_chart': {
-      const patch = args as ChartPatch;
+      const rawPatch = { ...(args as Record<string, unknown>) };
+      const parsedTier = coerceOptionalNumber(rawPatch.dispositionTier);
+      if (parsedTier !== null && parsedTier >= 1 && parsedTier <= 5) {
+        rawPatch.dispositionTier = Math.round(parsedTier) as DispositionTier;
+      }
+      if (typeof rawPatch.reportedSymptoms === 'string') {
+        rawPatch.reportedSymptoms = coerceStringArray(rawPatch.reportedSymptoms);
+      }
+      if (typeof rawPatch.pertinentNegatives === 'string') {
+        rawPatch.pertinentNegatives = coerceStringArray(rawPatch.pertinentNegatives);
+      }
+      if (typeof rawPatch.returnPrecautions === 'string') {
+        rawPatch.returnPrecautions = coerceStringArray(rawPatch.returnPrecautions);
+      }
+      if (rawPatch.vitals && typeof rawPatch.vitals === 'object') {
+        rawPatch.vitals = coerceVitals(rawPatch.vitals);
+      }
+      const patch = rawPatch as ChartPatch;
       ctx.onChartPatch?.(patch);
       return {
         updated: true,

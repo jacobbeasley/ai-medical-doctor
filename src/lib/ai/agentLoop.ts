@@ -1,4 +1,6 @@
+import { getCachedDrugSafety } from '../kb/drugSafety';
 import { evaluateRedFlags, extractProfileRiskFlags } from '../kb/redFlags';
+import { searchMedicalKB } from '../kb/search';
 import { getSkillById } from '../kb/skills';
 import { evaluateInputSafety, evaluateOutputWatchdog } from '../safety/guardrails';
 import type { ChartPatch } from '../stores/sessions.svelte';
@@ -124,6 +126,137 @@ export function summarizeChartForSystemContext(chart?: TriageChart): string | un
   return parts.length > 0 ? parts.join('\n') : undefined;
 }
 
+function buildCompactPreGroundingBlock(
+  combinedText: string,
+  includeProfile: boolean,
+  profile: HealthProfile | null
+): { block: string; matchedArticleIds: string[]; matchedDrugIds: string[] } {
+  const parts: string[] = [];
+  const matchedArticleIds: string[] = [];
+  const matchedDrugIds: string[] = [];
+
+  // 1. Compact patient profile summary (prevents small models from missing anticoagulants/allergies)
+  if (includeProfile && profile) {
+    const profBits: string[] = [];
+    if (profile.ageYears !== null) profBits.push(`Age ${profile.ageYears}`);
+    if (profile.biologicalSex) profBits.push(profile.biologicalSex);
+    if (profile.pregnancyStatus && profile.pregnancyStatus !== 'not_applicable') {
+      profBits.push(`Pregnancy: ${profile.pregnancyStatus}`);
+    }
+    if (profile.allergies.length > 0) {
+      profBits.push(
+        `Allergies: ${profile.allergies.map((a) => `${a.substance} (${a.reaction})`).join(', ')}`
+      );
+    }
+    if (profile.medications.length > 0) {
+      profBits.push(
+        `Medications: ${profile.medications
+          .map((m) =>
+            m.highRiskFlag !== 'none'
+              ? `${m.name} [HIGH-RISK: ${m.highRiskFlag}]`
+              : m.name
+          )
+          .join(', ')}`
+      );
+    }
+    if (profile.chronicConditions.length > 0) {
+      profBits.push(`Conditions: ${profile.chronicConditions.join(', ')}`);
+    }
+    if (profBits.length > 0) {
+      parts.push(`[PATIENT PROFILE SUMMARY]: ${profBits.join(' | ')}`);
+    }
+  }
+
+  // 2. Deterministic Tier 1 KB pre-search (<2 ms) so small local models start grounded
+  const kbMatches = searchMedicalKB(combinedText, { limit: 2 }).filter((m) => m.score >= 8);
+  if (kbMatches.length > 0) {
+    const primary = kbMatches[0].article;
+    matchedArticleIds.push(primary.id);
+    const kbLines: string[] = [
+      `Primary Match: ${primary.title} [[kb:${primary.id}]] (Acuity: ${primary.acuityRange})`
+    ];
+    if (kbMatches[1]) {
+      matchedArticleIds.push(kbMatches[1].article.id);
+      kbLines.push(
+        `Secondary Match: ${kbMatches[1].article.title} [[kb:${kbMatches[1].article.id}]] (Acuity: ${kbMatches[1].article.acuityRange})`
+      );
+    }
+    const wtsc = primary.whenToSeekCare;
+    if (wtsc.emergency911.length > 0) {
+      kbLines.push(`- Tier 1 (Call 911): ${wtsc.emergency911.slice(0, 2).join('; ')}`);
+    }
+    if (wtsc.emergencyDeptNow.length > 0) {
+      kbLines.push(`- Tier 2 (ER Now): ${wtsc.emergencyDeptNow.slice(0, 2).join('; ')}`);
+    }
+    if (wtsc.urgentSameDay.length > 0) {
+      kbLines.push(`- Tier 3 (Urgent Care): ${wtsc.urgentSameDay.slice(0, 2).join('; ')}`);
+    }
+    if (wtsc.routinePrimaryCare.length > 0) {
+      kbLines.push(`- Tier 4 (Primary Care): ${wtsc.routinePrimaryCare.slice(0, 2).join('; ')}`);
+    }
+    if (primary.selfCareAndManagement.length > 0) {
+      kbLines.push(`- Self-Care / Monitoring: ${primary.selfCareAndManagement.slice(0, 2).join('; ')}`);
+    }
+    if (primary.redFlags.length > 0) {
+      kbLines.push(`- Red Flags: ${primary.redFlags.slice(0, 4).join('; ')}`);
+    }
+    if (primary.contraindicationsAndCautions.length > 0) {
+      kbLines.push(`- Key Cautions: ${primary.contraindicationsAndCautions.slice(0, 3).join('; ')}`);
+    }
+    if (primary.calculators && primary.calculators.length > 0) {
+      kbLines.push(`- Relevant Calculator(s): ${primary.calculators.join(', ')}`);
+    }
+    parts.push(`[GROUNDED LOCAL KB REFERENCE]:\n${kbLines.join('\n')}`);
+  }
+
+  // 3. Synchronous FDA Drug Safety cue if dataset is cached and a drug is mentioned in text/profile
+  const drugDataset = getCachedDrugSafety();
+  if (drugDataset) {
+    const searchCorpus = [
+      combinedText,
+      ...(includeProfile && profile ? profile.medications.map((m) => m.name) : [])
+    ]
+      .join(' ')
+      .toLowerCase();
+    const drugHits: string[] = [];
+    for (const d of drugDataset.drugs) {
+      if (drugHits.length >= 2) break;
+      const names = [d.genericName, ...d.brandNames]
+        .map((n) => n.toLowerCase().trim())
+        .filter((n) => n.length >= 4);
+      const matched = names.some((n) => {
+        const idx = searchCorpus.indexOf(n);
+        if (idx === -1) return false;
+        const before = idx > 0 ? searchCorpus[idx - 1] : ' ';
+        const after = idx + n.length < searchCorpus.length ? searchCorpus[idx + n.length] : ' ';
+        return !/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after);
+      });
+      if (matched) {
+        matchedDrugIds.push(d.id);
+        const cue = [
+          d.highRiskFlag !== 'none' ? `Flag=${d.highRiskFlag}` : '',
+          d.boxedWarning ? `Boxed Warning: ${d.boxedWarning.slice(0, 180)}` : '',
+          d.drugInteractions ? `Interactions: ${d.drugInteractions.slice(0, 180)}` : ''
+        ]
+          .filter(Boolean)
+          .join(' | ');
+        if (cue) {
+          drugHits.push(`- ${d.genericName} [[drug:${d.id}]]: ${cue}`);
+        }
+      }
+    }
+    if (drugHits.length > 0) {
+      parts.push(`[FDA DRUG SAFETY]:\n${drugHits.join('\n')}`);
+    }
+  }
+
+  return {
+    block: parts.length > 0 ? `\n\n${parts.join('\n\n')}` : '',
+    matchedArticleIds,
+    matchedDrugIds
+  };
+}
+
 function buildPriorAgentMessages(prior: ChatMessage[], compactMode: boolean): AgentMessage[] {
   const relevant = prior
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && !m.redactedByWatchdog)
@@ -219,7 +352,18 @@ export async function runTriageAgentTurn(
       ? `\n[Logged / Extracted Vitals: ${JSON.stringify(mergedVitals)}]`
       : '';
 
-  const userTurnText = `${options.userText.trim() || 'Please review the attached file(s) and help me understand and triage this.'}${vitalsSuffix}${formattedAtt.promptBlock}`;
+  const preScreenUserBlock =
+    preScreenAlerts.length > 0
+      ? `\n\n[DETERMINISTIC SAFETY ALERTS ALREADY TRIGGERED — DO NOT DOWNGRADE OR CONTRADICT]:\n${preScreenAlerts
+          .map((a) => `- [TIER ${a.tier}] ${a.title}: ${a.reason} -> ${a.immediateAction}`)
+          .join('\n')}\n(Put this urgent escalation at the VERY TOP of your response. Do not re-call check_red_flags unless new unscreened symptoms or vitals appear.)`
+      : '';
+
+  const compactGrounding = compactMode
+    ? buildCompactPreGroundingBlock(combinedSafetyText, options.includeProfile, options.profile)
+    : { block: '', matchedArticleIds: [], matchedDrugIds: [] };
+
+  const userTurnText = `${options.userText.trim() || 'Please review the attached file(s) and help me understand and triage this.'}${vitalsSuffix}${formattedAtt.promptBlock}${compactGrounding.block}${preScreenUserBlock}`;
 
   const agentMessages: AgentMessage[] = [
     ...buildPriorAgentMessages(options.priorMessages, compactMode),
@@ -402,6 +546,25 @@ export async function runTriageAgentTurn(
 
       if (turnResult.toolCalls.length === 0) {
         finalAssistantText = combinedPostText;
+        // Sync inline structured chart fields emitted by compact/local models
+        if (turnResult.structuredChart) {
+          const sc = turnResult.structuredChart;
+          options.onChartPatch?.({
+            adpiePhase: 'implement',
+            ...(sc.dispositionTier !== undefined ? { dispositionTier: sc.dispositionTier } : {}),
+            ...(sc.possibilities && sc.possibilities.length > 0
+              ? {
+                  possibilitiesToDiscuss: sc.possibilities.map((title, idx) => ({
+                    title,
+                    likelihood: idx === 0 ? 'high' : 'moderate'
+                  }))
+                }
+              : {}),
+            ...(sc.returnPrecautions && sc.returnPrecautions.length > 0
+              ? { returnPrecautions: sc.returnPrecautions }
+              : {})
+          });
+        }
         // If response hit model output limit mid-answer, seamlessly continue once so return precautions never get lost
         if (turnResult.truncated && turnResult.text && !continuationUsed && round < maxRounds - 1) {
           continuationUsed = true;
@@ -472,6 +635,8 @@ export async function runTriageAgentTurn(
                 includeProfile: options.includeProfile,
                 profile: options.profile,
                 serializeProfile: options.serializeProfile,
+                existingPreScreenAlerts: preScreenAlerts,
+                fallbackUserText: combinedSafetyText,
                 onRedFlagAlerts: (alerts) => {
                   const existingIds = new Set(preScreenAlerts.map((a) => a.ruleId));
                   const fresh = alerts.filter((a) => !existingIds.has(a.ruleId));

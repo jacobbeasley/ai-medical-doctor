@@ -161,6 +161,18 @@ export const webllmProvider: ProviderAdapter = {
         hitLengthCap = res.choices?.[0]?.finish_reason === 'length';
       }
 
+      // Recover cleanly if strict JSON-schema grammar + thinking produced an empty completion
+      if (!rawContent.trim() && !signal?.aborted) {
+        const retryRes = await engine.chat.completions.create({
+          messages,
+          temperature: 0.2,
+          max_tokens: localMaxTokens,
+          response_format: { type: 'json_object' }
+        });
+        rawContent = retryRes.choices?.[0]?.message?.content ?? '';
+        hitLengthCap = retryRes.choices?.[0]?.finish_reason === 'length';
+      }
+
       if (signal?.aborted) {
         throw new DOMException('Aborted', 'AbortError');
       }

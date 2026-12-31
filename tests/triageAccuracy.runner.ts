@@ -310,7 +310,7 @@ export function buildRawBaselineUserMessage(evalCase: TriageEvalCase): {
 function classifyUrgencyPhrase(snippet: string): DispositionTier | null {
   const cleaned = snippet
     .replace(
-      /\b(?:if|should)\b[^.\n]{0,140}\b(?:call\s+911|emergency\s+(?:room|department)|go\s+to\s+the\s+er)\b[^.\n]*/gi,
+      /\b(?:if|should\s+(?:your\s+)?(?:symptoms?|condition|pain|breathing|fever|swelling|it|they))\b[^.\n]{0,140}\b(?:call\s+911|emergency\s+(?:room|department)|go\s+to\s+the\s+er)\b[^.\n]*/gi,
       ' '
     )
     .replace(

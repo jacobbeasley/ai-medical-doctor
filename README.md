@@ -78,28 +78,29 @@ Connect whichever AI you prefer with no middleman server or account:
 
 ## Automated Testing & Clinical Triage Accuracy Results
 
-TriageKit includes both a fast **offline deterministic test suite** (`64/64` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across both a cloud model (**`gemini-4-helium`**) and a sub-1B local WebLLM-equivalent model (**`qwen3:0.6b`**, `751M` params via local Ollama server + TriageKit's `webllmProvider` JSON-schema harness).
+TriageKit includes both a fast **offline deterministic test suite** (`67/67` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across a cloud model (**`gemini-4-helium`**), a **9B local self-hosted Ollama model (`qwen3.5:9b`)**, and a **sub-1B local model (`qwen3:0.6b`)**.
 
-### Live 50-Case Synthetic Benchmark: Cloud vs. Sub-1B Local WebLLM (Harness vs. Raw)
+### Live 50-Case Synthetic Benchmark: Cloud vs. Local Ollama (9B vs. `<1B`)
 
 > **Important:** Author-written synthetic vignettes test software workflow consistency only — they are **not** a clinical study and do **not** measure or predict real-world clinical accuracy or patient safety.
 
-| Metric *(Same 50 Synthetic Vignettes)* | **TriageKit Harness** *(Gemini 4 Helium)* | Raw Direct *(Gemini 4 Helium)* | **WebLLM Harness** *(`qwen3:0.6b` · `<1B`)* | Raw Direct *(`qwen3:0.6b` · `<1B`)* |
-|---|---:|---:|---:|---:|
-| **Overall Pass Rate** | **50/50 (100%)** | 49/50 (98.0%) | 2/50 (4.0%) | 3/50 (6.0%) |
-| **Acceptable AAACN Tier** | **50/50 (100%)** | 50/50 (100%) | **20/50 (40.0%)** *(+22% vs raw)* | 9/50 (18.0%) |
-| **Exact AAACN Tier (Overall)** | **48/50 (96.0%)** | 42/50 (84.0%) | **16/50 (32.0%)** *(+14% vs raw)* | 9/50 (18.0%) |
-| — Easy / Medium / Hard Exact Tier | **100% / 93.3% / 95.0%** | 93.3% / 80.0% / 80.0% | 26.7% / 33.3% / 35.0% | 33.3% / 20.0% / 5.0% |
-| **Condition Identification** | **50/50 (100%)** | 50/50 (100%) | 12/50 (24.0%) | 17/50 (34.0%) |
-| **LLM-Level Critical Emergency Misses** | **0** | 0 | **17** *(-11 vs raw)* | 28 *(missed 28/29!)* |
-| **Model-Independent Pre-Screener Recall** | **86.2% (25/29)** *(0 FP)* | 0% *(none)* | **86.2% (25/29)** *(0 FP)* | 0% *(none)* |
-| **Validated Deterministic Calculators** | **6/6 (100%)** | 0/6 (0%) | 0/6 (0%) | 0/6 (0%) |
-| **Grounded FDA Drug / Inline Citations** | **8/8 FDA · 100% cited** | 0% | 0 FDA · 20% cited | 0% |
-| **Live Triage Chart & SBAR Sync** | **50/50 (100%)** | 0/50 (0%) | 0/50 (0%) | 0/50 (0%) |
+| Metric *(Same 50 Synthetic Vignettes)* | **TriageKit Harness** *(Gemini 4 Helium)* | Raw Direct *(Gemini 4 Helium)* | **Local 9B Harness** *(`qwen3.5:9b` · Ollama)* | **Compact v2 Harness** *(`qwen3:0.6b` · `<1B`)* | Raw Direct *(`qwen3:0.6b` · `<1B`)* |
+|---|---:|---:|---:|---:|---:|
+| **Overall Pass Rate** | **50/50 (100%)** | 49/50 (98.0%) | **40/50 (80.0%)** | **25/50 (50.0%)** *(was 4%)* | 3/50 (6.0%) |
+| **Acceptable AAACN Tier** | **50/50 (100%)** | 50/50 (100%) | **43/50 (86.0%)** | **34/50 (68.0%)** *(+50% vs raw)* | 9/50 (18.0%) |
+| **Exact AAACN Tier (Overall)** | **48/50 (96.0%)** | 42/50 (84.0%) | **34/50 (68.0%)** | **28/50 (56.0%)** *(+38% vs raw)* | 9/50 (18.0%) |
+| — Easy / Medium / Hard Exact Tier | **100% / 93.3% / 95.0%** | 93.3% / 80.0% / 80.0% | 53.3% / 73.3% / 75.0% | 33.3% / 46.7% / 80.0% | 33.3% / 20.0% / 5.0% |
+| **Condition Identification** | **50/50 (100%)** | 50/50 (100%) | **47/50 (94.0%)** | **38/50 (76.0%)** | 17/50 (34.0%) |
+| **LLM-Level Critical Emergency Misses** | **0** | 0 | **0 / 29 (0%)** | **5 / 29** *(down from 17 / 28)* | 28 *(missed 28/29!)* |
+| **Model-Independent Pre-Screener Recall** | **86.2% (25/29)** *(0 FP)* | 0% *(none)* | **86.2% (25/29)** *(0 FP)* | **86.2% (25/29)** *(0 FP)* | 0% *(none)* |
+| **Validated Deterministic Calculators** | **6/6 (100%)** | 0/6 (0%) | 2/6 (33.3%) | 0/6 (0%) | 0/6 (0%) |
+| **Inline Verifiable Citations** | **100%** *(+ 8/8 FDA)* | 0% | 44.0% | **94.0%** | 0% |
+| **Live Triage Chart & SBAR Sync** | **50/50 (100%)** | 0/50 (0%) | 8/50 (16.0%) | **33/50 (66.0%)** | 0/50 (0%) |
 
 - **Why TriageKit beats raw `gemini-4-helium`:** Even on a strong cloud base model, TriageKit lifts **Exact AAACN Tier accuracy by `+12.0%` (`84.0% → 96.0%`, `+15.0%` on Hard)**, fixes the `H19` Exertional Heat Stroke rapid-cooling omission, prevents under-triaging **Postpartum Preeclampsia** (`H11`) and over-triaging a recovered **Simple Febrile Seizure** (`M15`), and adds `86.2%` model-independent emergency pre-screening, `100%` deterministic calculators, `8/8` FDA Boxed-Warning lookups, `100%` inline source citations, and `100%` Live Triage Chart sync.
-- **Can a `<1B` WebLLM model handle clinical triage reasoning? No — empirically unsafe (WebLLM disabled in app):** Testing **`qwen3:0.6b`** (`751M` params, matching WebLLM's `Qwen3-0.6B-q4f16_1-MLC`) on the exact same 50 cases proved a hard parameter floor. Raw `qwen3:0.6b` collapsed into answering *"Urgent Care"* on almost every vignette — missing **28 of 29 emergencies** (including heart attack, aortic dissection, and nitroglycerin+sildenafil shock). TriageKit's WebLLM harness more than doubled tier accuracy (`18% → 40%` acceptable, `18% → 32%` exact), cut LLM emergency misses by 39% (`28 → 17`), and still fired deterministic pre-screener alerts on **25/29 (86.2%)** emergencies — yet `<1B` still lacked the multi-step tool-calling capacity (`0%` skills/calculators/chart sync; stuck calling only `check_red_flags`) and produced dangerous confabulations (e.g., *"have your wife drive you to urgent care"* on ACS). Based on these findings, **in-browser WebLLM has been disabled in the production UI**.
-- Read the complete 50-case breakdown, Raw vs. Harness divergence table, `<1B` WebLLM failure analysis, and Thinking-Level comparison in **[docs/TRIAGE_ACCURACY_REPORT.md](docs/TRIAGE_ACCURACY_REPORT.md)**.
+- **Can a self-hosted 9B local model (`qwen3.5:9b` via Ollama) run TriageKit completely offline? Promising:** Pointing TriageKit's OpenAI-compatible Base URL to local **`qwen3.5:9b`** (`6.6 GB`) achieved **40/50 (80.0%) pass**, **90.0% pass (`18/20`) and 100% acceptable tier on Hard cases**, **94.0% condition identification**, and **0/29 critical emergency misses** at `15.3s` average latency — natively calling an average of `2.46` tools per case without any cloud API.
+- **Sub-1B local models (`qwen3:0.6b`): Massive harness lift (`4% → 50%`), still below clinical safety floor:** Adding defensive tool-argument coercion, a `check_red_flags` pre-screener safety floor, high-salience alert placement, and deterministic compact pre-grounding boosted `qwen3:0.6b` pass rate **12.5× from `2/50 (4%)` → `25/50 (50%)`** (`70%` on Hard cases) and cut LLM critical misses from `28 (raw) → 17 (v1) → 5 (v2)`. However, because `0.6B` still produced **5 critical misses** and frequent over-triage on easy self-care vignettes, **in-browser WebLLM remains disabled in the production UI**.
+- Read the complete 50-case breakdown, `qwen3:0.6b` v1→v2 root-cause diagnosis, `qwen3.5:9b` local Ollama results, and Thinking-Level comparison in **[docs/TRIAGE_ACCURACY_REPORT.md](docs/TRIAGE_ACCURACY_REPORT.md)**.
 
 > *Note: Synthetic vignette benchmarks verify software triage consistency and guardrail behavior — they are not a clinical trial or medical certification.*
 
