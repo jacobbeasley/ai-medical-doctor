@@ -79,7 +79,7 @@ Connect whichever AI you prefer with no middleman server or account:
 
 ## Automated Testing & Clinical Triage Accuracy Results
 
-TriageKit includes both a fast **offline deterministic test suite** (`72/72` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across a cloud model (**`gemini-4-helium`**), a **9B local self-hosted Ollama model (`qwen3.5:9b`)**, and a **sub-1B local model (`qwen3:0.6b`)**.
+TriageKit includes both a fast **offline deterministic test suite** (`73/73` tests passing via `npm test`) and a **50-case live clinical triage benchmark** (`15 Easy`, `15 Medium`, `20 Hard` — none of which name the condition in the prompt) evaluated across a cloud model (**`gemini-4-helium`**), a **9B local self-hosted Ollama model (`qwen3.5:9b`)**, and a **sub-1B local model (`qwen3:0.6b`)** (plus 4 WebLLM preset families in **[docs/WEBLLM_BENCHMARK_APPENDIX.md](docs/WEBLLM_BENCHMARK_APPENDIX.md)**).
 
 ### Live 50-Case Synthetic Benchmark: Cloud vs. Local Ollama (9B vs. `<1B`)
 
@@ -141,7 +141,7 @@ npm run test:eval
 npm run test:eval:raw
 npm run test:eval:compare
 
-# Run the 50-case local <1B WebLLM stress test via Ollama server (default: qwen3:0.6b)
+# Run the 50-case local WebLLM compact-harness benchmark via Ollama server (e.g. qwen3.5:4b, qwen3.5:9b, qwen3:0.6b)
 # Env vars: OLLAMA_BASE_URL, WEBLLM_OLLAMA_MODEL, WEBLLM_OLLAMA_THINK (0|1), WEBLLM_EVAL_MODE (compare|harness|raw)
 npm run test:eval:local
 
