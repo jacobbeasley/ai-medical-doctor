@@ -522,11 +522,16 @@
             </div>
 
             <div>
-              <label class="field-label" for="model-custom-input">Model ID</label>
+              <label class="field-label" for="model-custom-input">
+                {selectedTab === 'openrouter' ? 'Model ID (type any model name)' : 'Model ID'}
+              </label>
               <input
                 id="model-custom-input"
                 type="text"
                 class="field-input mono"
+                placeholder={selectedTab === 'openrouter'
+                  ? 'e.g., openrouter/free or meta-llama/llama-3.3-70b-instruct:free'
+                  : 'Type any exact model ID...'}
                 value={settingsStore.data.models[selectedTab]}
                 oninput={(e) => settingsStore.setModel(selectedTab, e.currentTarget.value)}
               />
