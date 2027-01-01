@@ -1,0 +1,26 @@
+{
+  "name": "TriageKit — Educational Health-Triage Explorer & Medical Wiki",
+  "short_name": "TriageKit",
+  "description": "100% client-side, zero-backend BYOK educational health-triage toolkit, 4-tier Medical Wiki, clinical calculators, and local Personal Health Profile.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0d6e6e",
+  "background_color": "#f4f7f7",
+  "categories": ["education", "medical", "utilities"],
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
